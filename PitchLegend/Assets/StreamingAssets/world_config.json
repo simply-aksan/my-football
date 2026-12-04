@@ -1,0 +1,90 @@
+{
+  "worldName": "Euro-Global Football Pyramid",
+  "continentalCupName": "Continental Champions Cup",
+  "nationalities": [
+    "Indonesia",
+    "England",
+    "Spain",
+    "Brazil",
+    "Argentina",
+    "France",
+    "Germany",
+    "Italy",
+    "Japan",
+    "South Korea",
+    "Netherlands",
+    "Portugal"
+  ],
+  "divisions": [
+    {
+      "tier": 1,
+      "id": "div_1",
+      "name": "Apex Premier Division",
+      "shortName": "DIV 1",
+      "promoteCount": 0,
+      "relegateCount": 2,
+      "continentalSpots": 4,
+      "baseSalaryMin": 35000,
+      "baseSalaryMax": 120000,
+      "championPrize": 250000
+    },
+    {
+      "tier": 2,
+      "id": "div_2",
+      "name": "National Championship",
+      "shortName": "DIV 2",
+      "promoteCount": 2,
+      "relegateCount": 2,
+      "continentalSpots": 0,
+      "baseSalaryMin": 12000,
+      "baseSalaryMax": 35000,
+      "championPrize": 100000
+    },
+    {
+      "tier": 3,
+      "id": "div_3",
+      "name": "Regional Development League",
+      "shortName": "DIV 3",
+      "promoteCount": 2,
+      "relegateCount": 0,
+      "continentalSpots": 0,
+      "baseSalaryMin": 2500,
+      "baseSalaryMax": 11000,
+      "championPrize": 35000
+    }
+  ],
+  "clubs": [
+    { "id": "c_solaris", "name": "Real Solaris", "shortName": "SOL", "divisionTier": 1, "rating": 88, "facilities": 5, "primaryColor": "#F59E0B", "secondaryColor": "#1E293B" },
+    { "id": "c_albion", "name": "Royal Albion FC", "shortName": "ALB", "divisionTier": 1, "rating": 86, "facilities": 5, "primaryColor": "#EF4444", "secondaryColor": "#FFFFFF" },
+    { "id": "c_nordic", "name": "Nordic Bayern", "shortName": "NOR", "divisionTier": 1, "rating": 85, "facilities": 5, "primaryColor": "#DC2626", "secondaryColor": "#0F172A" },
+    { "id": "c_lumiere", "name": "Olympique Lumiere", "shortName": "LUM", "divisionTier": 1, "rating": 84, "facilities": 4, "primaryColor": "#2563EB", "secondaryColor": "#F8FAFC" },
+    { "id": "c_valoria", "name": "AC Valoria", "shortName": "VAL", "divisionTier": 1, "rating": 82, "facilities": 4, "primaryColor": "#7C3AED", "secondaryColor": "#F8FAFC" },
+    { "id": "c_ironport", "name": "Ironport United", "shortName": "IRN", "divisionTier": 1, "rating": 80, "facilities": 4, "primaryColor": "#0EA5E9", "secondaryColor": "#0F172A" },
+    { "id": "c_verona", "name": "Atletico Verona", "shortName": "VER", "divisionTier": 1, "rating": 78, "facilities": 4, "primaryColor": "#10B981", "secondaryColor": "#064E3B" },
+    { "id": "c_caspian", "name": "Caspian Sporting", "shortName": "CAS", "divisionTier": 1, "rating": 76, "facilities": 3, "primaryColor": "#14B8A6", "secondaryColor": "#F8FAFC" },
+    { "id": "c_redstone", "name": "Redstone Rovers", "shortName": "RED", "divisionTier": 1, "rating": 75, "facilities": 3, "primaryColor": "#E11D48", "secondaryColor": "#1E293B" },
+    { "id": "c_harbor", "name": "Harbor Athletic", "shortName": "HAR", "divisionTier": 1, "rating": 74, "facilities": 3, "primaryColor": "#3B82F6", "secondaryColor": "#FACC15" },
+
+    { "id": "c_westbridge", "name": "Westbridge Town", "shortName": "WST", "divisionTier": 2, "rating": 72, "facilities": 3, "primaryColor": "#F97316", "secondaryColor": "#1E293B" },
+    { "id": "c_kestrel", "name": "Kestrel Wanderers", "shortName": "KES", "divisionTier": 2, "rating": 71, "facilities": 3, "primaryColor": "#06B6D4", "secondaryColor": "#0F172A" },
+    { "id": "c_silverlake", "name": "Silverlake FC", "shortName": "SLV", "divisionTier": 2, "rating": 70, "facilities": 3, "primaryColor": "#64748B", "secondaryColor": "#F8FAFC" },
+    { "id": "c_montclair", "name": "SC Montclair", "shortName": "MNT", "divisionTier": 2, "rating": 69, "facilities": 3, "primaryColor": "#8B5CF6", "secondaryColor": "#FFFFFF" },
+    { "id": "c_oakfield", "name": "Oakfield Albion", "shortName": "OAK", "divisionTier": 2, "rating": 68, "facilities": 2, "primaryColor": "#22C55E", "secondaryColor": "#14532D" },
+    { "id": "c_brimstone", "name": "Brimstone City", "shortName": "BRM", "divisionTier": 2, "rating": 67, "facilities": 2, "primaryColor": "#B91C1C", "secondaryColor": "#FEF08A" },
+    { "id": "c_marina", "name": "Marina Bay FC", "shortName": "MAR", "divisionTier": 2, "rating": 66, "facilities": 2, "primaryColor": "#0284C7", "secondaryColor": "#E0F2FE" },
+    { "id": "c_highland", "name": "Highland Thistle", "shortName": "HGH", "divisionTier": 2, "rating": 65, "facilities": 2, "primaryColor": "#15803D", "secondaryColor": "#FFFFFF" },
+    { "id": "c_castleton", "name": "Castleton County", "shortName": "CST", "divisionTier": 2, "rating": 64, "facilities": 2, "primaryColor": "#D97706", "secondaryColor": "#1E293B" },
+    { "id": "c_rivermouth", "name": "Rivermouth FC", "shortName": "RIV", "divisionTier": 2, "rating": 63, "facilities": 2, "primaryColor": "#4F46E5", "secondaryColor": "#FFFFFF" },
+
+    { "id": "c_pinewood", "name": "Pinewood Youth FC", "shortName": "PIN", "divisionTier": 3, "rating": 61, "facilities": 2, "primaryColor": "#16A34A", "secondaryColor": "#FFFFFF" },
+    { "id": "c_eastvale", "name": "Eastvale United", "shortName": "EST", "divisionTier": 3, "rating": 60, "facilities": 2, "primaryColor": "#2563EB", "secondaryColor": "#DBEAFE" },
+    { "id": "c_millbrook", "name": "Millbrook Athletic", "shortName": "MIL", "divisionTier": 3, "rating": 59, "facilities": 2, "primaryColor": "#EA580C", "secondaryColor": "#FFFFFF" },
+    { "id": "c_sunridge", "name": "Sunridge Rovers", "shortName": "SUN", "divisionTier": 3, "rating": 58, "facilities": 1, "primaryColor": "#CA8A04", "secondaryColor": "#1E293B" },
+    { "id": "c_garuda", "name": "Nusantara Strikers", "shortName": "NUS", "divisionTier": 3, "rating": 58, "facilities": 2, "primaryColor": "#DC2626", "secondaryColor": "#FFFFFF" },
+    { "id": "c_stonegate", "name": "Stonegate FC", "shortName": "STN", "divisionTier": 3, "rating": 57, "facilities": 1, "primaryColor": "#475569", "secondaryColor": "#F8FAFC" },
+    { "id": "c_clearwater", "name": "Clearwater Town", "shortName": "CLR", "divisionTier": 3, "rating": 56, "facilities": 1, "primaryColor": "#0891B2", "secondaryColor": "#FFFFFF" },
+    { "id": "c_meadows", "name": "Green Meadows FC", "shortName": "GRN", "divisionTier": 3, "rating": 55, "facilities": 1, "primaryColor": "#059669", "secondaryColor": "#ECFDF5" },
+    { "id": "c_brookside", "name": "Brookside Rangers", "shortName": "BRK", "divisionTier": 3, "rating": 54, "facilities": 1, "primaryColor": "#9333EA", "secondaryColor": "#FFFFFF" },
+    { "id": "c_portside", "name": "Portside Juniors", "shortName": "PRT", "divisionTier": 3, "rating": 53, "facilities": 1, "primaryColor": "#0369A1", "secondaryColor": "#F8FAFC" }
+  ]
+}

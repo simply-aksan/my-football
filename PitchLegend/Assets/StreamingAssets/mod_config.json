@@ -1,0 +1,10 @@
+{
+  "xpMultiplier": 1.0,
+  "salaryMultiplier": 1.0,
+  "unlimitedStamina": false,
+  "noInjuries": false,
+  "alwaysStarter": false,
+  "easyTransferOffers": false,
+  "boostKeyMomentOdds": false,
+  "fastSimSpeed": 1
+}
