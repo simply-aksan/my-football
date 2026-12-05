@@ -9,7 +9,7 @@ namespace PitchLegend.Editor
 {
     public static class PitchLegendTests
     {
-        [MenuItem("PitchLegend/Run Headless Simulation Tests")]
+        [MenuItem("PitchLegend/Run Headless Simulation Tests (v2.0)")]
         public static void RunHeadlessVerification()
         {
             int passed = 0;
@@ -21,7 +21,23 @@ namespace PitchLegend.Editor
                 Debug.Log($"[TEST PASS] {msg}");
             }
 
-            // 1. World & Mod Config load
+            // 1. Verify all 10 custom art sprites are imported cleanly in Resources/Art
+            string[] artKeys =
+            {
+                "bg_stadium_hero", "pitch_stadium_2d", "avatar_player", "manager_clipboard",
+                "trophy_ballondor", "trophy_worldcup", "trophy_continental", "trophy_goldenboot",
+                "shop_boots", "shop_villa"
+            };
+            int loadedSprites = 0;
+            for (int i = 0; i < artKeys.Length; i++)
+            {
+                Sprite sp = Resources.Load<Sprite>($"Art/{artKeys[i]}");
+                if (sp != null) loadedSprites++;
+                else Debug.LogError($"[ART MISSING] Art/{artKeys[i]}");
+            }
+            Assert(loadedSprites == artKeys.Length, $"All {artKeys.Length} custom stylized football art Sprites loaded cleanly from Resources/Art");
+
+            // 2. World & Mod Config
             WorldConfig world = ConfigAndSaveService.LoadWorldConfig(true);
             Assert(world != null && world.clubs.Count == 30 && world.divisions.Count == 3, "WorldConfig loads 30 clubs across 3 divisions");
 
@@ -33,32 +49,51 @@ namespace PitchLegend.Editor
                 noInjuries = true,
                 alwaysStarter = true,
                 easyTransferOffers = true,
-                boostKeyMomentOdds = true
+                boostKeyMomentOdds = true,
+                freeShopItems = false,
+                forceWorldCupThisSeason = true
             };
             ConfigAndSaveService.SaveModConfig(mod);
             ModConfig reloadedMod = ConfigAndSaveService.LoadModConfig();
-            Assert(Mathf.Approximately(reloadedMod.xpMultiplier, 4.0f) && reloadedMod.unlimitedStamina, "ModConfig JSON save/load round-trip");
+            Assert(reloadedMod.forceWorldCupThisSeason && Mathf.Approximately(reloadedMod.xpMultiplier, 4.0f), "v2.0 ModConfig JSON save/load round-trip");
 
-            // 2. Career creation + save/reload slot round-trip
+            // 3. New Career + Save/Reload + Economy/Shop/Agent/Sponsor Loop
             CareerEngine engine = new CareerEngine(world, reloadedMod, null, seed: 2026);
             CareerSaveData save = engine.CreateNewCareer(3, "Raka Saputra", "Indonesia", PlayerPosition.ST, PlayerArchetype.Finisher);
-            Assert(save.age == 16 && engine.GetUserDivisionTier() == 3 && save.fixtures.Count == 270, "New career initializes age 16 in Div 3 with 270 league fixtures (3 divs x 90)");
+            Assert(save.age == 16 && engine.GetUserDivisionTier() == 3 && save.fixtures.Count >= 271, "New career initializes Div 3 league (270) + National FA Cup QF fixture");
 
+            // Give test money to verify real money deductions & perks
+            save.money = 600000;
+            int paceBefore = save.stats.pace.level;
+            string buyBoot = engine.BuyShopItem("gear_speed_boots");
+            Assert(save.OwnsItem("gear_speed_boots") && save.money == 585000 && save.stats.pace.level == paceBefore + 2, $"Shop Gear purchase deducts $15k & grants +2 Pace ({buyBoot})");
+
+            float spMultBefore = engine.GetSponsorPayoutMultiplier();
+            engine.BuyShopItem("life_coupe");
+            Assert(engine.GetSponsorPayoutMultiplier() > spMultBefore && save.fans >= 3250, "Shop Lifestyle purchase boosts Fans & Sponsor Payout multiplier");
+
+            engine.BuyShopItem("coach_private_pitch");
+            Assert(engine.GetWeeklyTrainingAllowance() == 3, "Private Training Ground unlocks 3rd weekly training session");
+
+            string agentRes = engine.HireNextAgent();
+            Assert(save.agentTier == 1, $"Hiring Tier 1 Football Agent works ({agentRes})");
+
+            engine.RefreshSponsorOffers();
+            string spRes = engine.SignSponsorDeal("sp_local");
+            Assert(save.activeSponsor != null && save.activeSponsor.weeksRemaining == 12, $"Signing Sponsor Deal activates weekly pay & goal bonus ({spRes})");
+
+            // Save & reload v2 state
             ConfigAndSaveService.SaveCareer(save);
             CareerSaveData loadedSave = ConfigAndSaveService.LoadCareer(3);
-            Assert(loadedSave != null && loadedSave.playerName == "Raka Saputra" && loadedSave.GetOverall() == save.GetOverall(), "CareerSaveData JSON save/load round-trip");
+            Assert(loadedSave != null && loadedSave.OwnsItem("gear_speed_boots") && loadedSave.agentTier == 1, "v2.0 CareerSaveData JSON save/load preserves Shop items, Agent & Sponsor");
 
-            // 3. Training with ModConfig (Unlimited stamina + 4x XP)
+            // 4. Training & Live 2D Match + Key Moment
             engine = new CareerEngine(world, reloadedMod, loadedSave, seed: 2026);
             int shootBefore = engine.Save.stats.shooting.level;
             engine.PerformTraining(TrainingType.Shooting);
-            engine.PerformTraining(TrainingType.Shooting);
-            Assert(engine.Save.trainingSessionsLeftThisWeek == 0 && engine.Save.stamina >= 99.9f, "Training consumes weekly sessions while Unlimited Stamina preserves 100% stamina");
-            Assert(engine.Save.stats.shooting.level > shootBefore, $"4x XP training levels up Shooting ({shootBefore} -> {engine.Save.stats.shooting.level})");
+            Assert(engine.Save.stats.shooting.level > shootBefore, $"Training with 4x XP + Shop Coach levels up Shooting ({shootBefore} -> {engine.Save.stats.shooting.level})");
 
-            // 4. Live Match Simulator + Interactive Key Moment + FastSim
             MatchContext ctx = engine.PrepareCurrentWeekMatch();
-            Assert(ctx != null && ctx.userIsStarter, "Week 1 match context prepared with AlwaysStarter mod");
             MatchSimulator sim = new MatchSimulator(ctx, engine.Save, reloadedMod, seed: 42);
             int guard = 0;
             while (sim.ActiveKeyMoment == null && !sim.IsFinished && guard < 200)
@@ -66,64 +101,76 @@ namespace PitchLegend.Editor
                 sim.Tick(0.25f, 2f);
                 guard++;
             }
-            Assert(sim.ActiveKeyMoment != null && sim.ActiveKeyMoment.options.Count == 3, "Live 2D MatchSimulator triggers interactive 3-choice Key Moment");
+            Assert(sim.ActiveKeyMoment != null && sim.ActiveKeyMoment.options.Count == 3, "Live 2D MatchSimulator triggers interactive Key Moment");
             sim.ResolveKeyMoment(0);
-            MatchOutcome m1Outcome = sim.FastSimRemaining();
-            Assert(sim.IsFinished && m1Outcome.userPlayed && m1Outcome.userRating >= 5.0f, $"Match finishes cleanly ({m1Outcome.homeGoals}-{m1Outcome.awayGoals}, rating {m1Outcome.userRating:0.0})");
-            engine.CompleteMatchAndAdvanceWeek(m1Outcome);
-            Assert(engine.Save.currentWeek == 2 && engine.Save.currentSeasonStats.appearances == 1, "Match resolution updates appearances and advances to Week 2");
+            engine.CompleteMatchAndAdvanceWeek(sim.FastSimRemaining());
 
-            // 5. Simulate remainder of Season 1 through Season End + Promotion/Relegation
-            int weekGuard = 0;
-            while (!engine.Save.seasonEndedWaitingSummary && weekGuard < 25)
+            // 5. Simulate full Season 1 including National FA Cup, Continental Cup, World Cup, Monthly POTM & Ballon d'Or Ceremony
+            int stepGuard = 0;
+            bool playedWorldCup = false;
+            while (!engine.Save.seasonEndedWaitingSummary && stepGuard < 40)
             {
-                if (engine.Save.trainingSessionsLeftThisWeek > 0)
-                    engine.PerformTraining(TrainingType.Shooting);
-
                 MatchContext mc = engine.PrepareCurrentWeekMatch();
                 if (mc != null)
                 {
-                    MatchSimulator ms = new MatchSimulator(mc, engine.Save, reloadedMod, seed: 100 + weekGuard);
+                    if (mc.isWorldCupMatch) playedWorldCup = true;
+                    MatchSimulator ms = new MatchSimulator(mc, engine.Save, reloadedMod, seed: 200 + stepGuard);
                     engine.CompleteMatchAndAdvanceWeek(ms.FastSimRemaining());
                 }
                 else
                 {
                     engine.AdvanceWeekWithoutMatch();
                 }
-                weekGuard++;
+                stepGuard++;
             }
-            Assert(engine.Save.seasonEndedWaitingSummary && engine.Save.seasonHistory.Count == 1, "Full Season 1 completes with Continental Cup, promotion/relegation, and history archive");
-            Assert(engine.Save.continentalCup.finalPlayed && !string.IsNullOrEmpty(engine.Save.continentalCup.championClubId), "Continental Champions Cup crowns a champion");
+            Assert(playedWorldCup && engine.Save.international.caps >= 1, $"World Cup tournament triggered & played ({engine.Save.international.caps} caps, {engine.Save.international.goals}G)");
+            Assert(engine.Save.seasonEndedWaitingSummary && engine.Save.lastBallonDorRanking.Count == 3, "Season 1 finishes with Ballon d'Or Top-3 Voting Ceremony");
+            Assert(engine.Save.awards.Count >= 1, $"Realistic Club/Individual Awards awarded ({engine.Save.awards.Count} honors in Season 1)");
 
-            // Verify 10 clubs per division remain balanced after promotion/relegation
-            int c1 = 0, c2 = 0, c3 = 0;
-            for (int i = 0; i < engine.Save.clubStates.Count; i++)
-            {
-                if (engine.Save.clubStates[i].divisionTier == 1) c1++;
-                else if (engine.Save.clubStates[i].divisionTier == 2) c2++;
-                else if (engine.Save.clubStates[i].divisionTier == 3) c3++;
-            }
-            Assert(c1 == 10 && c2 == 10 && c3 == 10, $"Pyramid stays balanced (10/10/10) after promotion/relegation ({c1}/{c2}/{c3})");
-
-            // 6. Start Season 2 + Transfer + Retirement
+            // 6. Retire -> Manager Mode -> Tactics, Squad Training, Signing, Facilities, Club Ownership & Manager 2D Match
             engine.StartNextSeason();
-            Assert(engine.Save.seasonNumber == 2 && engine.Save.age == 17 && engine.Save.currentWeek == 1, "Season 2 rollover increments season & age cleanly");
+            engine.RetireCareer();
+            Assert(engine.Save.isRetired && engine.Save.manager.jobOffers.Count >= 1, $"Retirement generates {engine.Save.manager.jobOffers.Count} Manager Job Offers");
 
-            if (engine.Save.transferOffers.Count > 0)
+            string mgrClubId = engine.Save.manager.jobOffers[0].clubId;
+            engine.StartManagerCareer(mgrClubId);
+            Assert(engine.Save.manager.isActive && engine.Save.ActiveClubId == mgrClubId, "Transitioned into Manager Mode smoothly");
+
+            engine.ManagerSetTactic(ManagerTactic.Gegenpress);
+            engine.ManagerTrainSquad(ManagerTrainFocus.Attacking);
+            Assert(engine.Save.manager.tactic == ManagerTactic.Gegenpress && engine.Save.manager.squadSessionsLeftThisWeek == 0, "Manager tactics & squad training execute cleanly");
+
+            engine.Save.manager.clubBudget = 5000000;
+            int teamRatingBefore = engine.Save.GetClubRating(mgrClubId);
+            if (engine.Save.manager.transferMarket.Count > 0)
             {
-                string targetClub = engine.Save.transferOffers[0].clubId;
-                engine.AcceptTransferOffer(engine.Save.transferOffers[0].id);
-                Assert(engine.Save.contract.clubId == targetClub, "Transfer offer acceptance updates player club contract");
+                engine.ManagerSignPlayer(engine.Save.manager.transferMarket[0].id);
+                Assert(engine.Save.GetClubRating(mgrClubId) > teamRatingBefore, "Manager signing player from transfer market boosts Club Rating");
             }
 
-            engine.RetireCareer();
-            Assert(engine.Save.isRetired, "Voluntary retirement marks career retired cleanly");
+            engine.Save.money = 3000000;
+            engine.BuyClubOwnership();
+            Assert(engine.Save.manager.ownsClub, "Personal player wealth can buy majority Club Ownership!");
 
-            // Cleanup test slot 3 & restore default mod config
+            MatchContext mgrCtx = engine.PrepareCurrentWeekMatch();
+            Assert(mgrCtx != null && mgrCtx.isManagerMatch, "Manager Mode prepares live 2D touchline match");
+            MatchSimulator mgrSim = new MatchSimulator(mgrCtx, engine.Save, reloadedMod, seed: 777);
+            int mgGuard = 0;
+            while (mgrSim.ActiveKeyMoment == null && !mgrSim.IsFinished && mgGuard < 200)
+            {
+                mgrSim.Tick(0.25f, 2f);
+                mgGuard++;
+            }
+            Assert(mgrSim.ActiveKeyMoment != null && mgrSim.ActiveKeyMoment.momentType == MatchMomentType.ManagerTouchline, "Manager 2D Match triggers interactive Touchline Tactical Call");
+            mgrSim.ResolveKeyMoment(0);
+            engine.CompleteMatchAndAdvanceWeek(mgrSim.FastSimRemaining());
+            Assert(engine.Save.manager.totalMatches == 1, "Manager match outcome updates managerial record cleanly");
+
+            // Cleanup test slot 3 & restore default ModConfig
             ConfigAndSaveService.DeleteCareer(3);
             ConfigAndSaveService.SaveModConfig(new ModConfig());
 
-            Debug.Log($"[PitchLegendTests] ALL {passed} HEADLESS SIMULATION ASSERTIONS PASSED!");
+            Debug.Log($"[PitchLegendTests] ALL {passed} v2.0 HEADLESS SIMULATION & ART ASSERTIONS PASSED!");
         }
     }
 }

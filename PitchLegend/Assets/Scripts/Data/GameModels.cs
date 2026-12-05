@@ -52,14 +52,54 @@ namespace PitchLegend.Data
         ThroughPass = 1,
         DribbleRun = 2,
         FreeKick = 3,
-        DefensiveDuel = 4
+        DefensiveDuel = 4,
+        ManagerTouchline = 5
     }
 
     public enum CompetitionType
     {
         League = 0,
         ContinentalSemi = 1,
-        ContinentalFinal = 2
+        ContinentalFinal = 2,
+        NationalCupQF = 3,
+        NationalCupSF = 4,
+        NationalCupFinal = 5,
+        WorldCupQF = 6,
+        WorldCupSF = 7,
+        WorldCupFinal = 8
+    }
+
+    public enum ShopCategory
+    {
+        Gear = 0,
+        Coaching = 1,
+        Lifestyle = 2,
+        Medical = 3
+    }
+
+    public enum AwardCategory
+    {
+        ClubTrophy = 0,
+        IndividualMonthly = 1,
+        IndividualSeason = 2,
+        WorldHonor = 3,
+        ManagerAward = 4
+    }
+
+    public enum ManagerTactic
+    {
+        Balanced = 0,
+        Gegenpress = 1,
+        FastCounter = 2,
+        LowBlock = 3
+    }
+
+    public enum ManagerTrainFocus
+    {
+        Attacking = 0,
+        Defensive = 1,
+        Fitness = 2,
+        YouthAcademy = 3
     }
 
     [Serializable]
@@ -72,6 +112,8 @@ namespace PitchLegend.Data
         public bool alwaysStarter = false;
         public bool easyTransferOffers = false;
         public bool boostKeyMomentOdds = false;
+        public bool freeShopItems = false;
+        public bool forceWorldCupThisSeason = false;
         public int fastSimSpeed = 1;
 
         public ModConfig Clone()
@@ -85,6 +127,8 @@ namespace PitchLegend.Data
                 alwaysStarter = alwaysStarter,
                 easyTransferOffers = easyTransferOffers,
                 boostKeyMomentOdds = boostKeyMomentOdds,
+                freeShopItems = freeShopItems,
+                forceWorldCupThisSeason = forceWorldCupThisSeason,
                 fastSimSpeed = fastSimSpeed
             };
         }
@@ -126,10 +170,43 @@ namespace PitchLegend.Data
     }
 
     [Serializable]
+    public class ShopItemConfig
+    {
+        public string id;
+        public string name;
+        public string description;
+        public ShopCategory category;
+        public int cost;
+        public bool isConsumable;
+        public string iconKey;
+
+        public int shootingBonus;
+        public int passingBonus;
+        public int dribblingBonus;
+        public int paceBonus;
+        public int physicalBonus;
+        public int defendingBonus;
+
+        public float xpBonusPct;
+        public float staminaDrainReductionPct;
+        public float weeklyStaminaBonus;
+        public float keyMomentOddsBonus;
+        public int extraTrainingSessions;
+        public float sponsorPayoutPct;
+
+        public int fanGrant;
+        public float moraleGrant;
+        public float coachTrustGrant;
+        public float instantStamina;
+        public bool clearsInjury;
+    }
+
+    [Serializable]
     public class WorldConfig
     {
         public string worldName;
         public string continentalCupName;
+        public string nationalCupName = "National FA Cup";
         public List<string> nationalities = new List<string>();
         public List<DivisionConfig> divisions = new List<DivisionConfig>();
         public List<ClubConfig> clubs = new List<ClubConfig>();
@@ -278,6 +355,18 @@ namespace PitchLegend.Data
     }
 
     [Serializable]
+    public class SponsorDeal
+    {
+        public string id;
+        public string brandName;
+        public string tierLabel;
+        public int weeklyPay;
+        public int goalBonus;
+        public int weeksRemaining;
+        public long minFansRequired;
+    }
+
+    [Serializable]
     public class ClubStanding
     {
         public string clubId;
@@ -304,6 +393,8 @@ namespace PitchLegend.Data
         public CompetitionType competition;
         public string homeClubId;
         public string awayClubId;
+        public string homeDisplayName;
+        public string awayDisplayName;
         public bool played;
         public int homeGoals;
         public int awayGoals;
@@ -343,9 +434,71 @@ namespace PitchLegend.Data
         public int goals;
         public int assists;
         public int motmCount;
+        public int cleanSheets;
+        public int spectacularGoals;
         public float ratingSum;
 
+        // Monthly rolling trackers for POTM
+        public int monthApps;
+        public int monthGoals;
+        public int monthAssists;
+        public float monthRatingSum;
+
         public float AverageRating => appearances > 0 ? ratingSum / appearances : 0f;
+        public float MonthAverageRating => monthApps > 0 ? monthRatingSum / monthApps : 0f;
+
+        public void ResetMonth()
+        {
+            monthApps = 0;
+            monthGoals = 0;
+            monthAssists = 0;
+            monthRatingSum = 0f;
+        }
+    }
+
+    [Serializable]
+    public class InternationalStats
+    {
+        public bool calledUp;
+        public int caps;
+        public int goals;
+        public int assists;
+        public int worldCupTitles;
+        public int worldCupGoalsThisTournament;
+        public int worldCupAssistsThisTournament;
+        public float worldCupRatingSum;
+        public int worldCupAppsThisTournament;
+    }
+
+    [Serializable]
+    public class WorldCupState
+    {
+        public bool active;
+        public int stage; // 0=none, 1=QF, 2=SF, 3=Final, 4=Complete
+        public string userNation;
+        public string currentOpponentNation;
+        public int currentOpponentRating;
+        public string championNation;
+        public List<string> logLines = new List<string>();
+    }
+
+    [Serializable]
+    public class NationalCupState
+    {
+        public bool active;
+        public int userRoundReached; // 0=out, 1=QF, 2=SF, 3=Final, 4=Champion
+        public string championClubId;
+        public string runnerUpClubId;
+    }
+
+    [Serializable]
+    public class BallonDorNominee
+    {
+        public string playerName;
+        public string clubName;
+        public int votePoints;
+        public string summary;
+        public bool isUser;
     }
 
     [Serializable]
@@ -361,6 +514,7 @@ namespace PitchLegend.Data
         public int goals;
         public int assists;
         public float averageRating;
+        public bool isManagerSeason;
         public string highlights;
     }
 
@@ -368,8 +522,11 @@ namespace PitchLegend.Data
     public class AwardRecord
     {
         public int seasonNumber;
+        public int week;
+        public AwardCategory category;
         public string title;
         public string detail;
+        public string iconKey;
     }
 
     [Serializable]
@@ -413,12 +570,63 @@ namespace PitchLegend.Data
         public string clubId;
         public int divisionTier;
         public int rating;
+        public int facilities;
+    }
+
+    [Serializable]
+    public class ManagerTransferTarget
+    {
+        public string id;
+        public string playerName;
+        public PlayerPosition position;
+        public int age;
+        public int rating;
+        public int fee;
+        public int squadRatingBoost;
+    }
+
+    [Serializable]
+    public class ManagerJobOffer
+    {
+        public string clubId;
+        public string clubName;
+        public int divisionTier;
+        public int clubRating;
+        public int transferBudget;
+    }
+
+    [Serializable]
+    public class ManagerState
+    {
+        public bool isActive;
+        public string clubId;
+        public long clubBudget;
+        public float squadMorale = 75f;
+        public float boardConfidence = 68f;
+        public bool ownsClub = false;
+        public ManagerTactic tactic = ManagerTactic.Balanced;
+        public ManagerTrainFocus trainingFocus = ManagerTrainFocus.Attacking;
+        public int squadSessionsLeftThisWeek = 1;
+
+        public int totalMatches;
+        public int totalWins;
+        public int totalDraws;
+        public int totalLosses;
+        public int managerTrophies;
+        public int seasonWins;
+        public int seasonDraws;
+        public int seasonLosses;
+        public int monthWins;
+        public int monthMatches;
+
+        public List<ManagerTransferTarget> transferMarket = new List<ManagerTransferTarget>();
+        public List<ManagerJobOffer> jobOffers = new List<ManagerJobOffer>();
     }
 
     [Serializable]
     public class CareerSaveData
     {
-        public int saveVersion = 1;
+        public int saveVersion = 2;
         public int slotIndex = 1;
         public string lastSavedUtc;
 
@@ -429,7 +637,7 @@ namespace PitchLegend.Data
         public PlayerArchetype archetype = PlayerArchetype.Finisher;
         public int age = 16;
         public int seasonNumber = 1;
-        public int currentWeek = 1; // 1..18 league, 19 semi, 20 final
+        public int currentWeek = 1; // 1..18 league (+FA Cup weeks 5,11,16), 19-20 Continental Cup, 21-23 World Cup
         public bool seasonEndedWaitingSummary = false;
         public string pendingSeasonSummaryText = "";
         public bool isRetired = false;
@@ -442,9 +650,20 @@ namespace PitchLegend.Data
         public int injuryWeeksRemaining = 0;
         public int trainingSessionsLeftThisWeek = 2;
 
+        // v2.0 Economy, Lifestyle, Agent & Sponsors
+        public List<string> ownedShopItemIds = new List<string>();
+        public int agentTier = 0; // 0..3
+        public SponsorDeal activeSponsor = new SponsorDeal();
+        public List<SponsorDeal> sponsorOffers = new List<SponsorDeal>();
+
         public PlayerStats stats = new PlayerStats();
         public ContractData contract = new ContractData();
         public SeasonStats currentSeasonStats = new SeasonStats();
+        public InternationalStats international = new InternationalStats();
+        public WorldCupState worldCup = new WorldCupState();
+        public NationalCupState nationalCup = new NationalCupState();
+        public List<BallonDorNominee> lastBallonDorRanking = new List<BallonDorNominee>();
+        public ManagerState manager = new ManagerState();
 
         // Career totals
         public int careerAppearances = 0;
@@ -452,6 +671,7 @@ namespace PitchLegend.Data
         public int careerAssists = 0;
         public int careerMotm = 0;
         public int careerTrophies = 0;
+        public int potmCount = 0;
 
         // World dynamic state
         public List<ClubDivisionOverride> clubStates = new List<ClubDivisionOverride>();
@@ -474,6 +694,13 @@ namespace PitchLegend.Data
             return stats.CalculateOverall(position);
         }
 
+        public bool OwnsItem(string itemId)
+        {
+            return ownedShopItemIds != null && ownedShopItemIds.Contains(itemId);
+        }
+
+        public string ActiveClubId => manager != null && manager.isActive ? manager.clubId : contract.clubId;
+
         public int GetClubTier(string clubId)
         {
             for (int i = 0; i < clubStates.Count; i++)
@@ -491,6 +718,16 @@ namespace PitchLegend.Data
             }
             return 60;
         }
+
+        public int GetClubFacilities(string clubId, int fallback = 1)
+        {
+            for (int i = 0; i < clubStates.Count; i++)
+            {
+                if (clubStates[i].clubId == clubId)
+                    return clubStates[i].facilities > 0 ? clubStates[i].facilities : fallback;
+            }
+            return fallback;
+        }
     }
 
     [Serializable]
@@ -506,6 +743,7 @@ namespace PitchLegend.Data
         public int seasonNumber;
         public int currentWeek;
         public bool isRetired;
+        public bool isManagerMode;
     }
 
     public class MatchContext
@@ -513,6 +751,14 @@ namespace PitchLegend.Data
         public FixtureData fixture;
         public ClubConfig homeClub;
         public ClubConfig awayClub;
+        public string homeNameOverride;
+        public string awayNameOverride;
+        public string homeShortOverride;
+        public string awayShortOverride;
+        public Color homeColorOverride;
+        public Color awayColorOverride;
+        public bool hasCustomColors;
+
         public int homeRating;
         public int awayRating;
         public bool userIsHome;
@@ -520,6 +766,17 @@ namespace PitchLegend.Data
         public bool userInjured;
         public int userOverall;
         public string competitionTitle;
+
+        public bool isWorldCupMatch;
+        public bool isManagerMatch;
+        public ManagerTactic managerTactic;
+        public float gearOddsBonus;
+        public float gearStaminaDiscount;
+
+        public string HomeName => !string.IsNullOrEmpty(homeNameOverride) ? homeNameOverride : (homeClub != null ? homeClub.name : "Home");
+        public string AwayName => !string.IsNullOrEmpty(awayNameOverride) ? awayNameOverride : (awayClub != null ? awayClub.name : "Away");
+        public string HomeShort => !string.IsNullOrEmpty(homeShortOverride) ? homeShortOverride : (homeClub != null ? homeClub.shortName : "HOM");
+        public string AwayShort => !string.IsNullOrEmpty(awayShortOverride) ? awayShortOverride : (awayClub != null ? awayClub.shortName : "AWY");
     }
 
     public class MatchChoiceOption
@@ -530,6 +787,8 @@ namespace PitchLegend.Data
         public bool isShot;
         public bool isAssistPlay;
         public bool isDefense;
+        public bool isSpectacular;
+        public int tacticalShift; // Manager mode: +1 attack, -1 defend, 2 super-sub
     }
 
     public class MatchKeyMoment
@@ -549,12 +808,15 @@ namespace PitchLegend.Data
         public bool userPlayed;
         public int userGoals;
         public int userAssists;
+        public int spectacularGoals;
         public float userRating;
         public bool userMotm;
         public float staminaSpent;
         public float xpEarned;
         public bool userInjuredInMatch;
         public int injuryWeeks;
+        public bool isWorldCupMatch;
+        public bool isManagerMatch;
         public List<string> keyEvents = new List<string>();
     }
 }

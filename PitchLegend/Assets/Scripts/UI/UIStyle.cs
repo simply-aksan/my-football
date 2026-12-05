@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -5,9 +6,10 @@ namespace PitchLegend.UI
 {
     public static class UIStyle
     {
-        // Deep stadium-night design tokens
+        // Deep stadium-night esports design tokens
         public static readonly Color BgCanvas = Hex("#0B1220");
         public static readonly Color SurfaceCard = Hex("#131E33");
+        public static readonly Color SurfaceCardGlass = new Color(0.075f, 0.118f, 0.200f, 0.90f);
         public static readonly Color SurfaceElevated = Hex("#1B2A44");
         public static readonly Color SurfaceInset = Hex("#0E1729");
         public static readonly Color BorderSubtle = Hex("#263859");
@@ -28,11 +30,21 @@ namespace PitchLegend.UI
         private static Sprite _circleSprite;
         private static Sprite _ringSprite;
         private static Sprite _pitchSprite;
+        private static readonly Dictionary<string, Sprite> _artCache = new Dictionary<string, Sprite>();
 
         public static Color Hex(string hex)
         {
             if (ColorUtility.TryParseHtmlString(hex, out Color c)) return c;
             return Color.white;
+        }
+
+        public static Sprite LoadArtSprite(string key)
+        {
+            if (string.IsNullOrEmpty(key)) return null;
+            if (_artCache.TryGetValue(key, out Sprite cached)) return cached;
+            Sprite loaded = Resources.Load<Sprite>($"Art/{key}");
+            _artCache[key] = loaded;
+            return loaded;
         }
 
         public static Font DefaultFont
@@ -149,7 +161,6 @@ namespace PitchLegend.UI
 
                 int margin = 12;
                 int pw = w - margin * 2;
-                int ph = h - margin * 2;
                 int stripes = 10;
 
                 for (int y = 0; y < h; y++)
@@ -161,41 +172,19 @@ namespace PitchLegend.UI
 
                         bool onBorder = (x >= margin && x <= w - margin && (Mathf.Abs(y - margin) <= 1 || Mathf.Abs(y - (h - margin)) <= 1)) ||
                                         (y >= margin && y <= h - margin && (Mathf.Abs(x - margin) <= 1 || Mathf.Abs(x - (w - margin)) <= 1));
-
                         bool onHalfway = y >= margin && y <= h - margin && Mathf.Abs(x - w / 2) <= 1;
-
                         float centerDist = Vector2.Distance(new Vector2(x, y), new Vector2(w * 0.5f, h * 0.5f));
                         bool onCenterCircle = Mathf.Abs(centerDist - 42f) <= 1.5f || centerDist <= 3.5f;
 
-                        // Penalty boxes
-                        int penW = 74;
-                        int penH = 160;
-                        int penYMin = (h - penH) / 2;
-                        int penYMax = (h + penH) / 2;
-
+                        int penW = 74, penH = 160;
+                        int penYMin = (h - penH) / 2, penYMax = (h + penH) / 2;
                         bool leftPen = (y >= penYMin && y <= penYMax && Mathf.Abs(x - (margin + penW)) <= 1) ||
                                        (x >= margin && x <= margin + penW && (Mathf.Abs(y - penYMin) <= 1 || Mathf.Abs(y - penYMax) <= 1));
                         bool rightPen = (y >= penYMin && y <= penYMax && Mathf.Abs(x - (w - margin - penW)) <= 1) ||
                                         (x >= w - margin - penW && x <= w - margin && (Mathf.Abs(y - penYMin) <= 1 || Mathf.Abs(y - penYMax) <= 1));
 
-                        // 6-yard boxes
-                        int sixW = 28;
-                        int sixH = 82;
-                        int sixYMin = (h - sixH) / 2;
-                        int sixYMax = (h + sixH) / 2;
-                        bool leftSix = (y >= sixYMin && y <= sixYMax && Mathf.Abs(x - (margin + sixW)) <= 1) ||
-                                       (x >= margin && x <= margin + sixW && (Mathf.Abs(y - sixYMin) <= 1 || Mathf.Abs(y - sixYMax) <= 1));
-                        bool rightSix = (y >= sixYMin && y <= sixYMax && Mathf.Abs(x - (w - margin - sixW)) <= 1) ||
-                                        (x >= w - margin - sixW && x <= w - margin && (Mathf.Abs(y - sixYMin) <= 1 || Mathf.Abs(y - sixYMax) <= 1));
-
-                        // Goals
-                        int goalH = 44;
-                        bool inGoal = y >= (h - goalH) / 2 && y <= (h + goalH) / 2 && (x < margin || x > w - margin);
-
-                        if (onBorder || onHalfway || onCenterCircle || leftPen || rightPen || leftSix || rightSix)
+                        if (onBorder || onHalfway || onCenterCircle || leftPen || rightPen)
                             col = Color.Lerp(col, lineCol, 0.9f);
-                        else if (inGoal)
-                            col = new Color(0.85f, 0.92f, 0.98f, 0.45f);
 
                         px[y * w + x] = col;
                     }
@@ -225,6 +214,46 @@ namespace PitchLegend.UI
                 img.type = Image.Type.Sliced;
             }
             return img;
+        }
+
+        public static void CreateHeroBackdrop(Transform parent, string artKey, float darkOverlayAlpha = 0.62f)
+        {
+            Sprite sp = LoadArtSprite(artKey);
+            if (sp == null) return;
+
+            Image bgImg = CreatePanel("HeroArtBg", parent, Color.white, false);
+            bgImg.sprite = sp;
+            bgImg.preserveAspect = false;
+            bgImg.raycastTarget = false;
+            StretchFill(bgImg.rectTransform);
+
+            Image dim = CreatePanel("HeroArtDim", parent, new Color(0.03f, 0.06f, 0.12f, darkOverlayAlpha), false);
+            dim.raycastTarget = false;
+            StretchFill(dim.rectTransform);
+        }
+
+        public static Image CreateArtThumbnail(string name, Transform parent, string artKey, float size, Color? borderColor = null)
+        {
+            Image frame = CreatePanel(name, parent, borderColor ?? BorderSubtle, true);
+            LayoutElement le = frame.gameObject.AddComponent<LayoutElement>();
+            le.minWidth = size;
+            le.preferredWidth = size;
+            le.minHeight = size;
+            le.preferredHeight = size;
+            le.flexibleWidth = 0f;
+
+            Image innerMask = CreatePanel("Mask", frame.transform, Color.white, true);
+            StretchFill(innerMask.rectTransform, 3f, 3f, 3f, 3f);
+            Mask mask = innerMask.gameObject.AddComponent<Mask>();
+            mask.showMaskGraphic = false;
+
+            Sprite sp = LoadArtSprite(artKey);
+            Image art = CreatePanel("Art", innerMask.transform, sp != null ? Color.white : SurfaceElevated, false);
+            if (sp != null) art.sprite = sp;
+            art.preserveAspect = false;
+            art.raycastTarget = false;
+            StretchFill(art.rectTransform);
+            return frame;
         }
 
         public static Text CreateText(
@@ -276,7 +305,7 @@ namespace PitchLegend.UI
             le.preferredHeight = preferredHeight;
 
             Text lbl = CreateText("Label", bg.transform, label, fontSize, textColor, TextAnchor.MiddleCenter, FontStyle.Bold);
-            StretchFill(lbl.rectTransform, 14f, 8f, 14f, 8f);
+            StretchFill(lbl.rectTransform, 10f, 6f, 10f, 6f);
             return btn;
         }
 
@@ -331,7 +360,7 @@ namespace PitchLegend.UI
 
             VerticalLayoutGroup vlg = contentRoot.gameObject.AddComponent<VerticalLayoutGroup>();
             vlg.spacing = spacing;
-            vlg.padding = new RectOffset(pad, pad, pad, pad + 18);
+            vlg.padding = new RectOffset(pad, pad, pad, pad + 20);
             vlg.childControlWidth = true;
             vlg.childControlHeight = true;
             vlg.childForceExpandWidth = true;
@@ -384,6 +413,58 @@ namespace PitchLegend.UI
             fill.rectTransform.offsetMin = Vector2.zero;
             fill.rectTransform.offsetMax = Vector2.zero;
             return fill;
+        }
+
+        public static Image CreatePillBadge(string name, Transform parent, string text, Color bgColor, Color textColor, int fontSize = 20, float minWidth = 0f, float height = 44f)
+        {
+            Image pill = CreatePanel(name, parent, bgColor, true);
+            LayoutElement le = pill.gameObject.AddComponent<LayoutElement>();
+            le.minHeight = height;
+            le.preferredHeight = height;
+            if (minWidth > 0f) { le.minWidth = minWidth; le.preferredWidth = minWidth; }
+            Text lbl = CreateText("Txt", pill.transform, text, fontSize, textColor, TextAnchor.MiddleCenter, FontStyle.Bold);
+            StretchFill(lbl.rectTransform, 12f, 2f, 12f, 2f);
+            return pill;
+        }
+
+        public static Image CreateAccentTimelineCard(string name, Transform parent, Color stripeColor, string tag, string headline, string body)
+        {
+            Image card = CreatePanel(name, parent, SurfaceCard, true);
+            HorizontalLayoutGroup hlg = card.gameObject.AddComponent<HorizontalLayoutGroup>();
+            hlg.padding = new RectOffset(0, 18, 0, 0);
+            hlg.spacing = 14f;
+            hlg.childControlWidth = true;
+            hlg.childControlHeight = true;
+            hlg.childForceExpandWidth = false;
+            hlg.childForceExpandHeight = true;
+
+            Image stripe = CreatePanel("Stripe", card.transform, stripeColor, false);
+            LayoutElement sle = stripe.gameObject.AddComponent<LayoutElement>();
+            sle.minWidth = 10f;
+            sle.preferredWidth = 10f;
+            sle.flexibleWidth = 0f;
+
+            RectTransform col = CreateRect("BodyCol", card.transform);
+            col.gameObject.AddComponent<LayoutElement>().flexibleWidth = 1f;
+            VerticalLayoutGroup vlg = col.gameObject.AddComponent<VerticalLayoutGroup>();
+            vlg.padding = new RectOffset(2, 0, 14, 14);
+            vlg.spacing = 4f;
+            vlg.childControlWidth = true;
+            vlg.childControlHeight = true;
+            vlg.childForceExpandWidth = true;
+            vlg.childForceExpandHeight = false;
+
+            RectTransform topRow = CreateHorizontalRow("Top", col, 10f, false);
+            Text h = CreateText("Head", topRow, headline, 23, TextPrimary, TextAnchor.MiddleLeft, FontStyle.Bold);
+            h.gameObject.AddComponent<LayoutElement>().flexibleWidth = 1f;
+            Text tg = CreateText("Tag", topRow, tag, 18, stripeColor, TextAnchor.MiddleRight, FontStyle.Bold);
+            tg.gameObject.AddComponent<LayoutElement>().minWidth = 110f;
+
+            if (!string.IsNullOrEmpty(body))
+            {
+                CreateText("Body", col, body, 20, TextSecondary, TextAnchor.MiddleLeft);
+            }
+            return card;
         }
 
         public static void StretchFill(RectTransform rt, float left = 0f, float bottom = 0f, float right = 0f, float top = 0f)

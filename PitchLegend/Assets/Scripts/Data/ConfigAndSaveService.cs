@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using UnityEngine;
 using UnityEngine.Networking;
@@ -84,6 +85,7 @@ namespace PitchLegend.Data
                     WorldConfig loaded = JsonUtility.FromJson<WorldConfig>(json);
                     if (loaded != null && loaded.clubs != null && loaded.clubs.Count >= 30 && loaded.divisions != null && loaded.divisions.Count >= 3)
                     {
+                        if (string.IsNullOrEmpty(loaded.nationalCupName)) loaded.nationalCupName = "National FA Cup";
                         return loaded;
                     }
                 }
@@ -94,6 +96,7 @@ namespace PitchLegend.Data
                     WorldConfig fromStreaming = JsonUtility.FromJson<WorldConfig>(streamingJson);
                     if (fromStreaming != null && fromStreaming.clubs != null && fromStreaming.clubs.Count >= 30)
                     {
+                        if (string.IsNullOrEmpty(fromStreaming.nationalCupName)) fromStreaming.nationalCupName = "National FA Cup";
                         File.WriteAllText(WorldConfigPath, JsonUtility.ToJson(fromStreaming, true));
                         return fromStreaming;
                     }
@@ -113,10 +116,202 @@ namespace PitchLegend.Data
             return fallback;
         }
 
+        public static List<ShopItemConfig> GetShopCatalog()
+        {
+            return new List<ShopItemConfig>
+            {
+                // GEAR (permanent boosts)
+                new ShopItemConfig
+                {
+                    id = "gear_speed_boots",
+                    name = "Aero Carbon Cleats",
+                    description = "Lightweight carbon-plate boots. Permanently +2 Pace & +2 Dribbling.",
+                    category = ShopCategory.Gear,
+                    cost = 15000,
+                    iconKey = "shop_boots",
+                    paceBonus = 2,
+                    dribblingBonus = 2
+                },
+                new ShopItemConfig
+                {
+                    id = "gear_strike_boots",
+                    name = "Vortex Strike Boots",
+                    description = "Grip-textured shooting boots. Permanently +3 Shooting & +2 Passing.",
+                    category = ShopCategory.Gear,
+                    cost = 38000,
+                    iconKey = "shop_boots",
+                    shootingBonus = 3,
+                    passingBonus = 2
+                },
+                new ShopItemConfig
+                {
+                    id = "gear_biometric_vest",
+                    name = "Pro Biometric GPS Vest",
+                    description = "Optimizes match pacing: -20% match stamina drain & +2 Physical.",
+                    category = ShopCategory.Gear,
+                    cost = 48000,
+                    iconKey = "shop_boots",
+                    physicalBonus = 2,
+                    staminaDrainReductionPct = 0.20f
+                },
+                new ShopItemConfig
+                {
+                    id = "gear_apex_signature",
+                    name = "Apex Legend Signature Boots",
+                    description = "Custom-molded elite boots. Permanently +4 Shooting, +3 Dribbling, +3 Pace.",
+                    category = ShopCategory.Gear,
+                    cost = 140000,
+                    iconKey = "shop_boots",
+                    shootingBonus = 4,
+                    dribblingBonus = 3,
+                    paceBonus = 3
+                },
+
+                // PRIVATE COACHING & RECOVERY
+                new ShopItemConfig
+                {
+                    id = "coach_fitness",
+                    name = "Personal Conditioning Coach",
+                    description = "Permanent +18% Training XP & +10% weekly stamina recovery.",
+                    category = ShopCategory.Coaching,
+                    cost = 28000,
+                    iconKey = "manager_clipboard",
+                    xpBonusPct = 0.18f,
+                    weeklyStaminaBonus = 10f
+                },
+                new ShopItemConfig
+                {
+                    id = "coach_cryo",
+                    name = "Home Cryotherapy Chamber",
+                    description = "Pro recovery pod: +16 weekly stamina recovery & +2 Defending/Physical.",
+                    category = ShopCategory.Coaching,
+                    cost = 85000,
+                    iconKey = "manager_clipboard",
+                    weeklyStaminaBonus = 16f,
+                    physicalBonus = 2,
+                    defendingBonus = 2
+                },
+                new ShopItemConfig
+                {
+                    id = "coach_analyst",
+                    name = "Private Video Tactical Analyst",
+                    description = "Studies opponent keepers & defenders: +7% Key Moment odds & +20% XP.",
+                    category = ShopCategory.Coaching,
+                    cost = 165000,
+                    iconKey = "manager_clipboard",
+                    xpBonusPct = 0.20f,
+                    keyMomentOddsBonus = 0.07f
+                },
+                new ShopItemConfig
+                {
+                    id = "coach_private_pitch",
+                    name = "Private Elite Training Ground",
+                    description = "Unlock +1 EXTRA weekly training session every week (3 sessions/wk)!",
+                    category = ShopCategory.Coaching,
+                    cost = 420000,
+                    iconKey = "pitch_stadium_2d",
+                    extraTrainingSessions = 1,
+                    xpBonusPct = 0.15f
+                },
+
+                // LIFESTYLE & PRESTIGE (boosts Fans + Sponsor Value!)
+                new ShopItemConfig
+                {
+                    id = "life_coupe",
+                    name = "GT Sport Coupe",
+                    description = "Turn heads at training: +3,000 Fans, +6 Morale, +12% Sponsor payouts.",
+                    category = ShopCategory.Lifestyle,
+                    cost = 65000,
+                    iconKey = "shop_villa",
+                    fanGrant = 3000,
+                    moraleGrant = 6f,
+                    sponsorPayoutPct = 0.12f
+                },
+                new ShopItemConfig
+                {
+                    id = "life_penthouse",
+                    name = "Skyline City Penthouse",
+                    description = "Prime city living: +10,000 Fans, +10 Morale, +22% Sponsor payouts.",
+                    category = ShopCategory.Lifestyle,
+                    cost = 260000,
+                    iconKey = "shop_villa",
+                    fanGrant = 10000,
+                    moraleGrant = 10f,
+                    sponsorPayoutPct = 0.22f
+                },
+                new ShopItemConfig
+                {
+                    id = "life_villa",
+                    name = "Mediterranean Cliff Villa",
+                    description = "Iconic superstar estate: +30,000 Fans, +35% Sponsor payouts, +8% recovery.",
+                    category = ShopCategory.Lifestyle,
+                    cost = 850000,
+                    iconKey = "shop_villa",
+                    fanGrant = 30000,
+                    moraleGrant = 12f,
+                    weeklyStaminaBonus = 8f,
+                    sponsorPayoutPct = 0.35f
+                },
+                new ShopItemConfig
+                {
+                    id = "life_jet",
+                    name = "Private Superstar Jet",
+                    description = "Global icon status: +75,000 Fans, +55% Sponsor payouts, +10% recovery.",
+                    category = ShopCategory.Lifestyle,
+                    cost = 2400000,
+                    iconKey = "shop_villa",
+                    fanGrant = 75000,
+                    moraleGrant = 15f,
+                    weeklyStaminaBonus = 10f,
+                    sponsorPayoutPct = 0.55f
+                },
+
+                // MEDICAL & CONSUMABLES
+                new ShopItemConfig
+                {
+                    id = "med_isotonic",
+                    name = "Pro Recovery Shake Pack",
+                    description = "Consumable: Instantly restore +38% Stamina & +4 Morale.",
+                    category = ShopCategory.Medical,
+                    cost = 1800,
+                    isConsumable = true,
+                    iconKey = "shop_boots",
+                    instantStamina = 38f,
+                    moraleGrant = 4f
+                },
+                new ShopItemConfig
+                {
+                    id = "med_rehab",
+                    name = "Private Sports Surgery & Rehab",
+                    description = "Consumable: Immediately heals active injury and restores +50% Stamina.",
+                    category = ShopCategory.Medical,
+                    cost = 14000,
+                    isConsumable = true,
+                    iconKey = "manager_clipboard",
+                    clearsInjury = true,
+                    instantStamina = 50f
+                },
+                new ShopItemConfig
+                {
+                    id = "med_charity",
+                    name = "Host Youth Football Charity Clinic",
+                    description = "Consumable: Give back to fans (+4,500 Fans, +10 Morale, +8 Coach Trust).",
+                    category = ShopCategory.Medical,
+                    cost = 22000,
+                    isConsumable = true,
+                    iconKey = "avatar_player",
+                    fanGrant = 4500,
+                    moraleGrant = 10f,
+                    coachTrustGrant = 8f
+                }
+            };
+        }
+
         public static void SaveCareer(CareerSaveData data)
         {
             if (data == null) return;
             EnsureDir();
+            data.saveVersion = 2;
             data.lastSavedUtc = DateTime.UtcNow.ToString("yyyy-MM-dd HH:mm:ss");
             string path = GetSaveSlotPath(data.slotIndex);
             try
@@ -140,6 +335,7 @@ namespace PitchLegend.Data
                 if (loaded != null)
                 {
                     loaded.slotIndex = Mathf.Clamp(slotIndex, 1, 3);
+                    MigrateSaveIfNeeded(loaded);
                 }
                 return loaded;
             }
@@ -148,6 +344,20 @@ namespace PitchLegend.Data
                 Debug.LogError($"[ConfigAndSaveService] LoadCareer error: {ex.Message}");
                 return null;
             }
+        }
+
+        private static void MigrateSaveIfNeeded(CareerSaveData s)
+        {
+            if (s.ownedShopItemIds == null) s.ownedShopItemIds = new List<string>();
+            if (s.sponsorOffers == null) s.sponsorOffers = new List<SponsorDeal>();
+            if (s.activeSponsor == null) s.activeSponsor = new SponsorDeal();
+            if (s.international == null) s.international = new InternationalStats();
+            if (s.worldCup == null) s.worldCup = new WorldCupState();
+            if (s.nationalCup == null) s.nationalCup = new NationalCupState();
+            if (s.lastBallonDorRanking == null) s.lastBallonDorRanking = new List<BallonDorNominee>();
+            if (s.manager == null) s.manager = new ManagerState();
+            if (s.manager.transferMarket == null) s.manager.transferMarket = new List<ManagerTransferTarget>();
+            if (s.manager.jobOffers == null) s.manager.jobOffers = new List<ManagerJobOffer>();
         }
 
         public static void DeleteCareer(int slotIndex)
@@ -167,19 +377,20 @@ namespace PitchLegend.Data
                 return new SaveSlotSummary { slotIndex = slotIndex, exists = false };
             }
 
-            ClubConfig club = world != null ? world.GetClub(save.contract.clubId) : null;
+            ClubConfig club = world != null ? world.GetClub(save.ActiveClubId) : null;
             return new SaveSlotSummary
             {
                 slotIndex = slotIndex,
                 exists = true,
                 playerName = save.playerName,
-                positionLabel = save.position.ToString(),
-                clubName = club != null ? club.name : save.contract.clubId,
+                positionLabel = save.manager != null && save.manager.isActive ? "MGR" : save.position.ToString(),
+                clubName = club != null ? club.name : save.ActiveClubId,
                 overall = save.GetOverall(),
                 age = save.age,
                 seasonNumber = save.seasonNumber,
                 currentWeek = save.currentWeek,
-                isRetired = save.isRetired
+                isRetired = save.isRetired,
+                isManagerMode = save.manager != null && save.manager.isActive
             };
         }
 
@@ -222,7 +433,8 @@ namespace PitchLegend.Data
             WorldConfig w = new WorldConfig
             {
                 worldName = "Euro-Global Football Pyramid",
-                continentalCupName = "Continental Champions Cup"
+                continentalCupName = "Continental Champions Cup",
+                nationalCupName = "National FA Cup"
             };
             w.nationalities.AddRange(new[] { "Indonesia", "England", "Spain", "Brazil", "Argentina", "France", "Germany", "Italy", "Japan", "South Korea", "Netherlands", "Portugal" });
             w.divisions.Add(new DivisionConfig { tier = 1, id = "div_1", name = "Apex Premier Division", shortName = "DIV 1", promoteCount = 0, relegateCount = 2, continentalSpots = 4, baseSalaryMin = 35000, baseSalaryMax = 120000, championPrize = 250000 });

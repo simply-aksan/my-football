@@ -6,5 +6,7 @@
   "alwaysStarter": false,
   "easyTransferOffers": false,
   "boostKeyMomentOdds": false,
+  "freeShopItems": false,
+  "forceWorldCupThisSeason": false,
   "fastSimSpeed": 1
 }

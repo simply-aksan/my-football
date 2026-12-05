@@ -16,6 +16,7 @@ namespace PitchLegend.Simulation
         public int AwayGoals { get; private set; }
         public int UserGoals { get; private set; }
         public int UserAssists { get; private set; }
+        public int SpectacularGoals { get; private set; }
         public float UserRating { get; private set; } = 6.5f;
         public bool UserOnPitch { get; private set; }
         public bool IsFinished { get; private set; }
@@ -23,12 +24,14 @@ namespace PitchLegend.Simulation
         public MatchKeyMoment ActiveKeyMoment { get; private set; }
         public string LastBannerText { get; private set; } = "";
         public float BannerTimer { get; private set; }
+        public float GoalFlashTimer { get; private set; }
         public List<string> Commentary { get; } = new List<string>();
 
-        // 2D Tactical Pitch Normalized Coordinates (x: 0..1 left-to-right, y: 0..1 bottom-to-top)
+        // 2D Tactical Pitch Coordinates (0..1)
         public readonly Vector2[] HomePositions = new Vector2[11];
         public readonly Vector2[] AwayPositions = new Vector2[11];
         public Vector2 BallPosition { get; private set; } = new Vector2(0.5f, 0.5f);
+        public Vector2 PrevBallPosition { get; private set; } = new Vector2(0.5f, 0.5f);
         public bool PossessionIsHome { get; private set; } = true;
         public int UserDotIndex { get; private set; } = 9;
 
@@ -39,6 +42,8 @@ namespace PitchLegend.Simulation
         private int _lastProcessedMinute = 0;
         private Vector2 _ballTarget = new Vector2(0.5f, 0.5f);
         private float _aiPulseTimer = 0f;
+        private float _managerAttackMod = 0f;
+        private float _managerDefenseMod = 0f;
 
         public MatchSimulator(MatchContext context, CareerSaveData save, ModConfig mod, int? seed = null)
         {
@@ -50,7 +55,14 @@ namespace PitchLegend.Simulation
             UserDotIndex = MapPositionToSlotIndex(save.position);
             InitFormations();
 
-            if (context.userInjured)
+            if (context.isManagerMatch)
+            {
+                UserOnPitch = false;
+                ApplyManagerBaseTactic(context.managerTactic);
+                ScheduleMoments(new[] { 24, 56, 78 });
+                AddCommentary($"1' - KICKOFF! Manager {save.playerName} directs {(context.userIsHome ? context.HomeName : context.AwayName)} ({context.managerTactic})!");
+            }
+            else if (context.userInjured)
             {
                 UserOnPitch = false;
                 AddCommentary("0' - Watching from the stands while recovering from injury.");
@@ -58,14 +70,25 @@ namespace PitchLegend.Simulation
             else if (context.userIsStarter)
             {
                 UserOnPitch = true;
-                ScheduleMoments(new[] { 14, 34, 57, 78 });
-                AddCommentary($"1' - KICKOFF! {save.playerName} starts for {(context.userIsHome ? context.homeClub.name : context.awayClub.name)}!");
+                ScheduleMoments(new[] { 14, 35, 58, 79 });
+                AddCommentary($"1' - KICKOFF! {save.playerName} starts for {(context.userIsHome ? context.HomeName : context.AwayName)}!");
             }
             else
             {
                 UserOnPitch = false;
                 ScheduleMoments(new[] { 68, 83 });
-                AddCommentary($"1' - KICKOFF! {save.playerName} begins on the bench, waiting for a second-half call.");
+                AddCommentary($"1' - KICKOFF! {save.playerName} begins on the bench.");
+            }
+        }
+
+        private void ApplyManagerBaseTactic(ManagerTactic tactic)
+        {
+            switch (tactic)
+            {
+                case ManagerTactic.Gegenpress: _managerAttackMod = 0.0045f; _managerDefenseMod = -0.0020f; break;
+                case ManagerTactic.FastCounter: _managerAttackMod = 0.0025f; _managerDefenseMod = 0.0010f; break;
+                case ManagerTactic.LowBlock: _managerAttackMod = -0.0020f; _managerDefenseMod = 0.0045f; break;
+                default: _managerAttackMod = 0.0015f; _managerDefenseMod = 0.0015f; break;
             }
         }
 
@@ -74,8 +97,8 @@ namespace PitchLegend.Simulation
             _keyMomentMinutes.Clear();
             for (int i = 0; i < baseMins.Length; i++)
             {
-                int jitter = _rng.Next(-4, 5);
-                _keyMomentMinutes.Enqueue(Mathf.Clamp(baseMins[i] + jitter, 6, 88));
+                int jitter = _rng.Next(-3, 4);
+                _keyMomentMinutes.Enqueue(Mathf.Clamp(baseMins[i] + jitter, 7, 87));
             }
         }
 
@@ -99,18 +122,17 @@ namespace PitchLegend.Simulation
 
         private void InitFormations()
         {
-            // 4-3-3 Home (attacking left -> right)
-            _homeBase[0] = new Vector2(0.06f, 0.50f); // GK
-            _homeBase[1] = new Vector2(0.22f, 0.84f); // LB
-            _homeBase[2] = new Vector2(0.20f, 0.62f); // LCB
-            _homeBase[3] = new Vector2(0.20f, 0.38f); // RCB
-            _homeBase[4] = new Vector2(0.22f, 0.16f); // RB
-            _homeBase[5] = new Vector2(0.36f, 0.50f); // CDM
-            _homeBase[6] = new Vector2(0.44f, 0.72f); // LCM
-            _homeBase[7] = new Vector2(0.46f, 0.28f); // RCM/CAM
-            _homeBase[8] = new Vector2(0.66f, 0.80f); // LW
-            _homeBase[9] = new Vector2(0.70f, 0.50f); // ST
-            _homeBase[10] = new Vector2(0.66f, 0.20f); // RW
+            _homeBase[0] = new Vector2(0.06f, 0.50f);
+            _homeBase[1] = new Vector2(0.22f, 0.84f);
+            _homeBase[2] = new Vector2(0.20f, 0.62f);
+            _homeBase[3] = new Vector2(0.20f, 0.38f);
+            _homeBase[4] = new Vector2(0.22f, 0.16f);
+            _homeBase[5] = new Vector2(0.36f, 0.50f);
+            _homeBase[6] = new Vector2(0.44f, 0.72f);
+            _homeBase[7] = new Vector2(0.46f, 0.28f);
+            _homeBase[8] = new Vector2(0.66f, 0.80f);
+            _homeBase[9] = new Vector2(0.70f, 0.50f);
+            _homeBase[10] = new Vector2(0.66f, 0.20f);
 
             for (int i = 0; i < 11; i++)
             {
@@ -119,15 +141,16 @@ namespace PitchLegend.Simulation
                 AwayPositions[i] = _awayBase[i];
             }
             BallPosition = new Vector2(0.5f, 0.5f);
+            PrevBallPosition = BallPosition;
             _ballTarget = BallPosition;
         }
 
         public void Tick(float realDeltaSeconds, float speedMultiplier)
         {
             if (BannerTimer > 0f) BannerTimer = Mathf.Max(0f, BannerTimer - realDeltaSeconds);
+            if (GoalFlashTimer > 0f) GoalFlashTimer = Mathf.Max(0f, GoalFlashTimer - realDeltaSeconds);
             if (IsFinished || ActiveKeyMoment != null) return;
 
-            // Advance match clock (~3.5 match minutes per real second at 1x -> ~25s full match + key moments)
             float matchDelta = realDeltaSeconds * 3.6f * Mathf.Clamp(speedMultiplier, 1f, 6f);
             CurrentMinute = Mathf.Min(90f, CurrentMinute + matchDelta);
 
@@ -148,10 +171,12 @@ namespace PitchLegend.Simulation
 
         private void UpdatePitchVisuals(float dt)
         {
+            PrevBallPosition = Vector2.Lerp(PrevBallPosition, BallPosition, Mathf.Clamp01(dt * 8f));
+
             _aiPulseTimer -= dt;
             if (_aiPulseTimer <= 0f)
             {
-                _aiPulseTimer = 0.65f;
+                _aiPulseTimer = 0.60f;
                 if (_rng.NextDouble() < 0.35) PossessionIsHome = !PossessionIsHome;
                 float targetX = PossessionIsHome
                     ? Mathf.Clamp(BallPosition.x + (float)(_rng.NextDouble() * 0.26 - 0.06), 0.14f, 0.90f)
@@ -160,7 +185,7 @@ namespace PitchLegend.Simulation
                 _ballTarget = new Vector2(targetX, targetY);
             }
 
-            BallPosition = Vector2.Lerp(BallPosition, _ballTarget, Mathf.Clamp01(dt * 3.4f));
+            BallPosition = Vector2.Lerp(BallPosition, _ballTarget, Mathf.Clamp01(dt * 3.6f));
 
             float shiftX = (BallPosition.x - 0.5f) * 0.34f;
             float shiftY = (BallPosition.y - 0.5f) * 0.16f;
@@ -171,42 +196,55 @@ namespace PitchLegend.Simulation
                 Vector2 hGoal = new Vector2(
                     Mathf.Clamp(_homeBase[i].x + shiftX * hScale + (PossessionIsHome ? 0.04f * hScale : -0.04f * hScale), 0.04f, 0.94f),
                     Mathf.Clamp(_homeBase[i].y + shiftY * hScale, 0.06f, 0.94f));
-                HomePositions[i] = Vector2.Lerp(HomePositions[i], hGoal, Mathf.Clamp01(dt * 2.5f));
+                HomePositions[i] = Vector2.Lerp(HomePositions[i], hGoal, Mathf.Clamp01(dt * 2.6f));
 
                 Vector2 aGoal = new Vector2(
                     Mathf.Clamp(_awayBase[i].x + shiftX * hScale + (PossessionIsHome ? 0.04f * hScale : -0.04f * hScale), 0.06f, 0.96f),
                     Mathf.Clamp(_awayBase[i].y + shiftY * hScale, 0.06f, 0.94f));
-                AwayPositions[i] = Vector2.Lerp(AwayPositions[i], aGoal, Mathf.Clamp01(dt * 2.5f));
+                AwayPositions[i] = Vector2.Lerp(AwayPositions[i], aGoal, Mathf.Clamp01(dt * 2.6f));
             }
         }
 
         private void ProcessMinute(int min)
         {
-            // Sub on at 60' if on bench
-            if (min == 60 && !UserOnPitch && !Context.userInjured)
+            if (!Context.isManagerMatch && min == 60 && !UserOnPitch && !Context.userInjured)
             {
                 UserOnPitch = true;
-                AddCommentary($"60' - SUBSTITUTION! {Save.playerName} jogs onto the pitch to cheers from the crowd!");
+                AddCommentary($"60' - SUBSTITUTION! {Save.playerName} enters the pitch!");
                 TriggerBanner("SUBBED ON!");
             }
 
-            // Key moment trigger
-            if (UserOnPitch && _keyMomentMinutes.Count > 0 && min >= _keyMomentMinutes.Peek())
+            if ((Context.isManagerMatch || UserOnPitch) && _keyMomentMinutes.Count > 0 && min >= _keyMomentMinutes.Peek())
             {
                 _keyMomentMinutes.Dequeue();
-                ActiveKeyMoment = BuildKeyMoment(min);
-                // Place ball near user's player for dramatic visual framing
-                Vector2 userPos = Context.userIsHome ? HomePositions[UserDotIndex] : AwayPositions[UserDotIndex];
-                BallPosition = userPos;
-                _ballTarget = userPos;
-                PossessionIsHome = Context.userIsHome;
+                ActiveKeyMoment = Context.isManagerMatch ? BuildManagerMoment(min) : BuildPlayerKeyMoment(min);
+                if (!Context.isManagerMatch)
+                {
+                    Vector2 userPos = Context.userIsHome ? HomePositions[UserDotIndex] : AwayPositions[UserDotIndex];
+                    BallPosition = userPos;
+                    _ballTarget = userPos;
+                    PossessionIsHome = Context.userIsHome;
+                }
                 return;
             }
 
-            // Background team goal probability per minute
             int diff = (Context.homeRating + 2) - Context.awayRating;
             double homeChance = Mathf.Clamp(0.0105f + diff * 0.00045f, 0.003f, 0.024f);
             double awayChance = Mathf.Clamp(0.0090f - diff * 0.00040f, 0.003f, 0.021f);
+
+            if (Context.isManagerMatch)
+            {
+                if (Context.userIsHome)
+                {
+                    homeChance = Math.Max(0.003, homeChance + _managerAttackMod);
+                    awayChance = Math.Max(0.002, awayChance - _managerDefenseMod);
+                }
+                else
+                {
+                    awayChance = Math.Max(0.003, awayChance + _managerAttackMod);
+                    homeChance = Math.Max(0.002, homeChance - _managerDefenseMod);
+                }
+            }
 
             double roll = _rng.NextDouble();
             if (roll < homeChance)
@@ -214,25 +252,70 @@ namespace PitchLegend.Simulation
                 HomeGoals++;
                 BallPosition = new Vector2(0.97f, 0.50f);
                 _ballTarget = BallPosition;
-                AddCommentary($"{min}' - GOAL! {Context.homeClub.shortName} strike to make it {HomeGoals}-{AwayGoals}!");
-                TriggerBanner($"{Context.homeClub.shortName} GOAL!");
+                GoalFlashTimer = 0.85f;
+                AddCommentary($"{min}' - GOAL! {Context.HomeShort} score ({HomeGoals}-{AwayGoals})!");
+                TriggerBanner($"{Context.HomeShort} GOAL!");
             }
             else if (roll < homeChance + awayChance)
             {
                 AwayGoals++;
                 BallPosition = new Vector2(0.03f, 0.50f);
                 _ballTarget = BallPosition;
-                AddCommentary($"{min}' - GOAL! {Context.awayClub.shortName} find the net ({HomeGoals}-{AwayGoals})!");
-                TriggerBanner($"{Context.awayClub.shortName} GOAL!");
+                GoalFlashTimer = 0.85f;
+                AddCommentary($"{min}' - GOAL! {Context.AwayShort} find the net ({HomeGoals}-{AwayGoals})!");
+                TriggerBanner($"{Context.AwayShort} GOAL!");
             }
         }
 
-        private MatchKeyMoment BuildKeyMoment(int minute)
+        private MatchKeyMoment BuildManagerMoment(int minute)
+        {
+            float modBoost = Mod.boostKeyMomentOdds ? 0.16f : 0f;
+            int myG = Context.userIsHome ? HomeGoals : AwayGoals;
+            int oppG = Context.userIsHome ? AwayGoals : HomeGoals;
+
+            MatchKeyMoment m = new MatchKeyMoment
+            {
+                minute = minute,
+                momentType = MatchMomentType.ManagerTouchline,
+                headline = $"{minute}' • TOUCHLINE TACTICAL CALL!",
+                narrative = myG < oppG
+                    ? $"Trailing {myG}-{oppG}! Your players look to the bench for tactical orders."
+                    : (myG > oppG ? $"Leading {myG}-{oppG}! Decide how to control the tempo." : $"Deadlocked {myG}-{oppG}! One smart call could swing the match.")
+            };
+
+            m.options.Add(new MatchChoiceOption
+            {
+                label = "Overload Attack",
+                description = "Push fullbacks high for an immediate scoring chance",
+                successChance = Mathf.Clamp(0.56f + modBoost, 0.25f, 0.90f),
+                isShot = true,
+                tacticalShift = 1
+            });
+            m.options.Add(new MatchChoiceOption
+            {
+                label = "Impact Super-Sub",
+                description = "Unleash fresh winger to spark a breakthrough",
+                successChance = Mathf.Clamp(0.64f + modBoost, 0.30f, 0.92f),
+                isAssistPlay = true,
+                tacticalShift = 2
+            });
+            m.options.Add(new MatchChoiceOption
+            {
+                label = "Compact Mid-Block",
+                description = "Lock down spaces & frustrate opposition attacks",
+                successChance = Mathf.Clamp(0.72f + modBoost, 0.35f, 0.94f),
+                isDefense = true,
+                tacticalShift = -1
+            });
+            return m;
+        }
+
+        private MatchKeyMoment BuildPlayerKeyMoment(int minute)
         {
             PlayerStats st = Save.stats;
             int oppRating = Context.userIsHome ? Context.awayRating : Context.homeRating;
             float staminaFactor = Mod.unlimitedStamina ? 1f : Mathf.Lerp(0.84f, 1.04f, Save.stamina / 100f);
-            float modBonus = Mod.boostKeyMomentOdds ? 0.18f : 0f;
+            float bonusOdds = (Mod.boostKeyMomentOdds ? 0.18f : 0f) + Context.gearOddsBonus;
 
             bool isDefensivePos = Save.position == PlayerPosition.CB || Save.position == PlayerPosition.LB ||
                                   Save.position == PlayerPosition.RB || Save.position == PlayerPosition.CDM ||
@@ -248,10 +331,10 @@ namespace PitchLegend.Simulation
 
             MatchKeyMoment m = new MatchKeyMoment { minute = minute, momentType = type };
 
-            float CalcOdds(float statVal, float baseProb, float difficultyOffset)
+            float CalcOdds(float statVal, float baseProb, float offset)
             {
                 float delta = (statVal - oppRating) * 0.011f;
-                return Mathf.Clamp((baseProb + delta + difficultyOffset) * staminaFactor + modBonus, 0.18f, 0.94f);
+                return Mathf.Clamp((baseProb + delta + offset) * staminaFactor + bonusOdds, 0.18f, 0.95f);
             }
 
             switch (type)
@@ -259,135 +342,43 @@ namespace PitchLegend.Simulation
                 case MatchMomentType.ShotOnGoal:
                     m.headline = $"{minute}' • CHANCE IN THE BOX!";
                     m.narrative = "Space opens up 14 yards out with the keeper narrowing the angle. What's your move?";
-                    m.options.Add(new MatchChoiceOption
-                    {
-                        label = "Power Drive",
-                        description = "Blast it near post (Shooting)",
-                        successChance = CalcOdds(st.shooting.level, 0.52f, 0f),
-                        isShot = true
-                    });
-                    m.options.Add(new MatchChoiceOption
-                    {
-                        label = "Finesse Curl",
-                        description = "Place into far corner (Shooting + Dribbling)",
-                        successChance = CalcOdds((st.shooting.level + st.dribbling.level) * 0.5f, 0.56f, 0f),
-                        isShot = true
-                    });
-                    m.options.Add(new MatchChoiceOption
-                    {
-                        label = "Square Pass",
-                        description = "Cut back for teammate tap-in (Passing)",
-                        successChance = CalcOdds(st.passing.level, 0.64f, 0.02f),
-                        isAssistPlay = true
-                    });
+                    m.options.Add(new MatchChoiceOption { label = "Power Drive", description = "Blast near post (Shooting)", successChance = CalcOdds(st.shooting.level, 0.52f, 0f), isShot = true });
+                    m.options.Add(new MatchChoiceOption { label = "Finesse Top-Bin", description = "Curled wonder-strike (Shooting + Dribbling)", successChance = CalcOdds((st.shooting.level + st.dribbling.level) * 0.5f, 0.50f, -0.02f), isShot = true, isSpectacular = true });
+                    m.options.Add(new MatchChoiceOption { label = "Square Cut-Back", description = "Set up teammate tap-in (Passing)", successChance = CalcOdds(st.passing.level, 0.64f, 0.02f), isAssistPlay = true });
                     break;
 
                 case MatchMomentType.ThroughPass:
                     m.headline = $"{minute}' • COUNTER-ATTACK BREAK!";
-                    m.narrative = "Your winger is sprinting behind the backline while the defender steps toward you.";
-                    m.options.Add(new MatchChoiceOption
-                    {
-                        label = "Killer Through Ball",
-                        description = "Split the defense for an assist (Passing)",
-                        successChance = CalcOdds(st.passing.level, 0.58f, 0f),
-                        isAssistPlay = true
-                    });
-                    m.options.Add(new MatchChoiceOption
-                    {
-                        label = "Cut Inside & Shoot",
-                        description = "Go solo from the edge of the box (Dribbling + Shooting)",
-                        successChance = CalcOdds((st.dribbling.level + st.shooting.level) * 0.5f, 0.46f, -0.02f),
-                        isShot = true
-                    });
-                    m.options.Add(new MatchChoiceOption
-                    {
-                        label = "Burst Past Marker",
-                        description = "Use pace to win a dangerous attack (Pace)",
-                        successChance = CalcOdds(st.pace.level, 0.66f, 0.04f),
-                        isAssistPlay = true
-                    });
+                    m.narrative = "Your winger sprints behind the backline while a defender closes you down.";
+                    m.options.Add(new MatchChoiceOption { label = "Killer Through Ball", description = "Split the defense for an assist (Passing)", successChance = CalcOdds(st.passing.level, 0.58f, 0f), isAssistPlay = true });
+                    m.options.Add(new MatchChoiceOption { label = "Cut Inside & Rifle", description = "Solo strike from 20 yards (Dribbling + Shooting)", successChance = CalcOdds((st.dribbling.level + st.shooting.level) * 0.5f, 0.46f, -0.02f), isShot = true, isSpectacular = true });
+                    m.options.Add(new MatchChoiceOption { label = "Turbo Burst", description = "Outpace marker to create chance (Pace)", successChance = CalcOdds(st.pace.level, 0.66f, 0.04f), isAssistPlay = true });
                     break;
 
                 case MatchMomentType.DribbleRun:
                     m.headline = $"{minute}' • 1v1 ON THE WING!";
-                    m.narrative = "You isolate the fullback near the penalty area. The crowd rises to its feet!";
-                    m.options.Add(new MatchChoiceOption
-                    {
-                        label = "Skill Feint & Shoot",
-                        description = "Beat the defender and strike (Dribbling + Shooting)",
-                        successChance = CalcOdds((st.dribbling.level * 0.6f + st.shooting.level * 0.4f), 0.50f, 0f),
-                        isShot = true
-                    });
-                    m.options.Add(new MatchChoiceOption
-                    {
-                        label = "Whipped Cross",
-                        description = "Curve into the six-yard box (Passing)",
-                        successChance = CalcOdds(st.passing.level, 0.60f, 0f),
-                        isAssistPlay = true
-                    });
-                    m.options.Add(new MatchChoiceOption
-                    {
-                        label = "Sprint to Byline",
-                        description = "Outpace your marker & draw a chance (Pace)",
-                        successChance = CalcOdds(st.pace.level, 0.65f, 0.02f),
-                        isAssistPlay = true
-                    });
+                    m.narrative = "You isolate the fullback near the penalty area. The stadium roars!";
+                    m.options.Add(new MatchChoiceOption { label = "Skill Feint & Shoot", description = "Beat defender & finish (Dribbling + Shooting)", successChance = CalcOdds(st.dribbling.level * 0.6f + st.shooting.level * 0.4f, 0.50f, 0f), isShot = true });
+                    m.options.Add(new MatchChoiceOption { label = "Whipped Cross", description = "Curve into six-yard box (Passing)", successChance = CalcOdds(st.passing.level, 0.60f, 0f), isAssistPlay = true });
+                    m.options.Add(new MatchChoiceOption { label = "Sprint to Byline", description = "Burn marker for tap-in assist (Pace)", successChance = CalcOdds(st.pace.level, 0.65f, 0.02f), isAssistPlay = true });
                     break;
 
                 case MatchMomentType.FreeKick:
                     m.headline = $"{minute}' • DIRECT FREE KICK!";
-                    m.narrative = "22 yards out, dead center. You step up over the ball.";
-                    m.options.Add(new MatchChoiceOption
-                    {
-                        label = "Top-Corner Curl",
-                        description = "Bend it over the wall (Shooting)",
-                        successChance = CalcOdds(st.shooting.level, 0.44f, 0f),
-                        isShot = true
-                    });
-                    m.options.Add(new MatchChoiceOption
-                    {
-                        label = "Lofted Delivery",
-                        description = "Float to the back post for a header (Passing)",
-                        successChance = CalcOdds(st.passing.level, 0.58f, 0f),
-                        isAssistPlay = true
-                    });
-                    m.options.Add(new MatchChoiceOption
-                    {
-                        label = "Low Driven Strike",
-                        description = "Power under the jumping wall (Shooting + Physical)",
-                        successChance = CalcOdds((st.shooting.level + st.physical.level) * 0.5f, 0.48f, 0f),
-                        isShot = true
-                    });
+                    m.narrative = "22 yards out, dead center. The wall jumps as you step up.";
+                    m.options.Add(new MatchChoiceOption { label = "Top-Corner Curl", description = "Puskas-worthy free kick (Shooting)", successChance = CalcOdds(st.shooting.level, 0.45f, 0f), isShot = true, isSpectacular = true });
+                    m.options.Add(new MatchChoiceOption { label = "Lofted Delivery", description = "Float to back post header (Passing)", successChance = CalcOdds(st.passing.level, 0.58f, 0f), isAssistPlay = true });
+                    m.options.Add(new MatchChoiceOption { label = "Knuckleball Strike", description = "Dipping power shot (Shooting + Physical)", successChance = CalcOdds((st.shooting.level + st.physical.level) * 0.5f, 0.48f, 0f), isShot = true, isSpectacular = true });
                     break;
 
                 case MatchMomentType.DefensiveDuel:
                     m.headline = $"{minute}' • CRUCIAL DEFENSIVE DUEL!";
                     m.narrative = "The opposition striker bears down on goal! One stop could save the match.";
-                    m.options.Add(new MatchChoiceOption
-                    {
-                        label = "Timed Slide Tackle",
-                        description = "Win the ball cleanly (Defending)",
-                        successChance = CalcOdds(st.defending.level, 0.64f, 0.03f),
-                        isDefense = true
-                    });
-                    m.options.Add(new MatchChoiceOption
-                    {
-                        label = "Shoulder-to-Shoulder",
-                        description = "Use strength to muscled them off (Physical)",
-                        successChance = CalcOdds(st.physical.level, 0.62f, 0.02f),
-                        isDefense = true
-                    });
-                    m.options.Add(new MatchChoiceOption
-                    {
-                        label = "Intercept & Counter",
-                        description = "Read the pass and launch an attack (Defending + Passing)",
-                        successChance = CalcOdds((st.defending.level + st.passing.level) * 0.5f, 0.56f, 0f),
-                        isDefense = true,
-                        isAssistPlay = true
-                    });
+                    m.options.Add(new MatchChoiceOption { label = "Timed Slide Tackle", description = "Win the ball cleanly (Defending)", successChance = CalcOdds(st.defending.level, 0.64f, 0.03f), isDefense = true });
+                    m.options.Add(new MatchChoiceOption { label = "Shoulder Charge", description = "Muscle striker off the ball (Physical)", successChance = CalcOdds(st.physical.level, 0.62f, 0.02f), isDefense = true });
+                    m.options.Add(new MatchChoiceOption { label = "Intercept & Counter", description = "Read pass & spark counter (Defending + Passing)", successChance = CalcOdds((st.defending.level + st.passing.level) * 0.5f, 0.56f, 0f), isDefense = true, isAssistPlay = true });
                     break;
             }
-
             return m;
         }
 
@@ -400,6 +391,36 @@ namespace PitchLegend.Simulation
             bool success = _rng.NextDouble() < opt.successChance;
             string msg;
 
+            if (Context.isManagerMatch)
+            {
+                if (opt.tacticalShift == 1) _managerAttackMod += 0.0045f;
+                else if (opt.tacticalShift == -1) _managerDefenseMod += 0.0045f;
+                else if (opt.tacticalShift == 2) { _managerAttackMod += 0.003f; _managerDefenseMod += 0.002f; }
+
+                if (success && (opt.isShot || opt.isAssistPlay))
+                {
+                    IncrementUserTeamScore();
+                    GoalFlashTimer = 0.9f;
+                    msg = $"{min}' - TACTICAL MASTERCLASS! {opt.label} pays off with an immediate GOAL! ({HomeGoals}-{AwayGoals})";
+                    TriggerBanner("TACTICAL GOAL!!");
+                }
+                else if (success && opt.isDefense)
+                {
+                    msg = $"{min}' - SOLID SHAPE! {opt.label} neutralizes the opponent's attack completely.";
+                    TriggerBanner("LOCKED DOWN!");
+                }
+                else
+                {
+                    msg = $"{min}' - {opt.label} applied — the players fight hard to execute the tactical switch.";
+                    TriggerBanner("TACTICS UPDATED");
+                }
+
+                AddCommentary(msg);
+                ActiveKeyMoment = null;
+                if (CurrentMinute >= 90f) FinishMatch();
+                return msg;
+            }
+
             if (opt.isDefense)
             {
                 if (success)
@@ -409,7 +430,8 @@ namespace PitchLegend.Simulation
                     {
                         UserAssists++;
                         IncrementUserTeamScore();
-                        msg = $"{min}' - BRILLIANT INTERCEPTION! {Save.playerName} sparks a counter and sets up a GOAL! ({HomeGoals}-{AwayGoals})";
+                        GoalFlashTimer = 0.9f;
+                        msg = $"{min}' - BRILLIANT INTERCEPTION! {Save.playerName} launches a counter for a GOAL! ({HomeGoals}-{AwayGoals})";
                         TriggerBanner("COUNTER ASSIST!");
                     }
                     else
@@ -421,15 +443,16 @@ namespace PitchLegend.Simulation
                 else
                 {
                     UserRating = Mathf.Clamp(UserRating - 0.35f, 5.0f, 10.0f);
-                    if (_rng.NextDouble() < 0.45)
+                    if (_rng.NextDouble() < 0.42)
                     {
                         IncrementOpponentScore();
-                        msg = $"{min}' - Beaten in the duel and the opponents punish it! ({HomeGoals}-{AwayGoals})";
+                        GoalFlashTimer = 0.8f;
+                        msg = $"{min}' - Beaten in the duel and the opponents score! ({HomeGoals}-{AwayGoals})";
                         TriggerBanner("CONCEDED!");
                     }
                     else
                     {
-                        msg = $"{min}' - Close call! {opt.label} missed, but the keeper bails the team out.";
+                        msg = $"{min}' - Close call! Keeper bails out the defense.";
                         TriggerBanner("KEEPER SAVES!");
                     }
                 }
@@ -439,17 +462,21 @@ namespace PitchLegend.Simulation
                 if (success)
                 {
                     UserGoals++;
+                    if (opt.isSpectacular) SpectacularGoals++;
                     IncrementUserTeamScore();
-                    UserRating = Mathf.Clamp(UserRating + 1.05f, 5.0f, 10.0f);
+                    UserRating = Mathf.Clamp(UserRating + (opt.isSpectacular ? 1.15f : 1.0f), 5.0f, 10.0f);
                     BallPosition = Context.userIsHome ? new Vector2(0.97f, 0.5f) : new Vector2(0.03f, 0.5f);
                     _ballTarget = BallPosition;
-                    msg = $"{min}' - GOAL!! {Save.playerName} buries the {opt.label}! ({HomeGoals}-{AwayGoals})";
-                    TriggerBanner("GOAL!!");
+                    GoalFlashTimer = 1.0f;
+                    msg = opt.isSpectacular
+                        ? $"{min}' - WORLDIE!! {Save.playerName} unleashes an unstoppable {opt.label}! ({HomeGoals}-{AwayGoals})"
+                        : $"{min}' - GOAL!! {Save.playerName} buries the {opt.label}! ({HomeGoals}-{AwayGoals})";
+                    TriggerBanner(opt.isSpectacular ? "WONDER GOAL!!" : "GOAL!!");
                 }
                 else
                 {
                     UserRating = Mathf.Clamp(UserRating - 0.15f, 5.0f, 10.0f);
-                    msg = $"{min}' - Saved! {Save.playerName}'s {opt.label} is tipped wide by the keeper.";
+                    msg = $"{min}' - Saved! {Save.playerName}'s {opt.label} is tipped wide.";
                     TriggerBanner("SAVED!");
                 }
             }
@@ -462,13 +489,14 @@ namespace PitchLegend.Simulation
                     UserRating = Mathf.Clamp(UserRating + 0.85f, 5.0f, 10.0f);
                     BallPosition = Context.userIsHome ? new Vector2(0.95f, 0.5f) : new Vector2(0.05f, 0.5f);
                     _ballTarget = BallPosition;
-                    msg = $"{min}' - ASSIST!! {Save.playerName}'s {opt.label} puts it on a plate for a GOAL! ({HomeGoals}-{AwayGoals})";
+                    GoalFlashTimer = 0.9f;
+                    msg = $"{min}' - ASSIST!! {Save.playerName}'s {opt.label} creates a clinical GOAL! ({HomeGoals}-{AwayGoals})";
                     TriggerBanner("ASSIST!!");
                 }
                 else
                 {
                     UserRating = Mathf.Clamp(UserRating - 0.1f, 5.0f, 10.0f);
-                    msg = $"{min}' - Intercepted! The defense reads {Save.playerName}'s {opt.label}.";
+                    msg = $"{min}' - Intercepted! Defense reads {Save.playerName}'s {opt.label}.";
                     TriggerBanner("INTERCEPTED");
                 }
             }
@@ -523,7 +551,6 @@ namespace PitchLegend.Simulation
             IsFinished = true;
             CurrentMinute = 90f;
 
-            // Bonus rating for winning the match
             bool userWon = (Context.userIsHome && HomeGoals > AwayGoals) || (!Context.userIsHome && AwayGoals > HomeGoals);
             if (UserOnPitch)
             {
@@ -531,18 +558,18 @@ namespace PitchLegend.Simulation
                 UserRating = Mathf.Round(UserRating * 10f) / 10f;
             }
 
-            AddCommentary($"90' - FULL TIME! {Context.homeClub.shortName} {HomeGoals} - {AwayGoals} {Context.awayClub.shortName}");
+            AddCommentary($"90' - FULL TIME! {Context.HomeShort} {HomeGoals} - {AwayGoals} {Context.AwayShort}");
             TriggerBanner("FULL TIME");
         }
 
         public MatchOutcome BuildOutcome()
         {
-            bool userPlayed = UserOnPitch && !Context.userInjured;
+            bool userPlayed = !Context.isManagerMatch && UserOnPitch && !Context.userInjured;
             bool userWon = (Context.userIsHome && HomeGoals > AwayGoals) || (!Context.userIsHome && AwayGoals > HomeGoals);
             bool motm = userPlayed && UserRating >= 8.0f && (userWon || UserGoals >= 2 || UserRating >= 8.6f);
 
             float staminaCost = !userPlayed ? 0f : (Context.userIsStarter ? 24f : 12f);
-            bool injuredInMatch = userPlayed && !Mod.noInjuries && Save.stamina < 30f && _rng.NextDouble() < 0.12;
+            bool injuredInMatch = userPlayed && !Mod.noInjuries && Save.stamina < 30f && _rng.NextDouble() < 0.11;
             int injWeeks = injuredInMatch ? _rng.Next(1, 4) : 0;
 
             float xp = !userPlayed ? 0f : (22f + (UserRating - 6.0f) * 14f + UserGoals * 12f + UserAssists * 9f + (motm ? 16f : 0f));
@@ -555,12 +582,15 @@ namespace PitchLegend.Simulation
                 userPlayed = userPlayed,
                 userGoals = UserGoals,
                 userAssists = UserAssists,
+                spectacularGoals = SpectacularGoals,
                 userRating = userPlayed ? UserRating : 0f,
                 userMotm = motm,
                 staminaSpent = staminaCost,
                 xpEarned = Mathf.Max(15f, xp),
                 userInjuredInMatch = injuredInMatch,
-                injuryWeeks = injWeeks
+                injuryWeeks = injWeeks,
+                isWorldCupMatch = Context.isWorldCupMatch,
+                isManagerMatch = Context.isManagerMatch
             };
             outcome.keyEvents.AddRange(Commentary);
             return outcome;
