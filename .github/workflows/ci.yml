@@ -1,0 +1,53 @@
+name: PitchLegend CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  validate:
+    name: Validate Unity Project
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Check Unity ProjectVersion
+        run: |
+          if [ ! -f "PitchLegend/ProjectSettings/ProjectVersion.txt" ]; then
+            echo "Missing ProjectVersion.txt"
+            exit 1
+          fi
+          cat PitchLegend/ProjectSettings/ProjectVersion.txt
+
+      - name: Validate JSON configs
+        run: |
+          python3 -c "
+          import glob, json, sys
+          files = glob.glob('PitchLegend/Assets/StreamingAssets/*.json') + ['PitchLegend/Packages/manifest.json']
+          for f in files:
+              with open(f, 'r', encoding='utf-8') as fh:
+                  json.load(fh)
+              print(f'OK: {f}')
+          "
+
+      - name: Check Unity .meta files
+        run: |
+          python3 -c "
+          import os, sys
+          missing = []
+          for root, dirs, files in os.walk('PitchLegend/Assets'):
+              for name in dirs + files:
+                  if name.endswith('.meta') or name.startswith('.'):
+                      continue
+                  path = os.path.join(root, name)
+                  if not os.path.exists(path + '.meta'):
+                      missing.append(path)
+          if missing:
+              print('Missing .meta files:', missing)
+              sys.exit(1)
+          print('All Assets have matching .meta files.')
+          "
