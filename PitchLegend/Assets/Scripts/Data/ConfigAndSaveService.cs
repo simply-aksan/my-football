@@ -14,6 +14,7 @@ namespace PitchLegend.Data
         public static string PersistentDir => Application.persistentDataPath;
         public static string ModConfigPath => Path.Combine(PersistentDir, ModConfigFileName);
         public static string WorldConfigPath => Path.Combine(PersistentDir, WorldConfigFileName);
+        public static string CrestsDir => Path.Combine(PersistentDir, "Crests");
 
         public static string GetSaveSlotPath(int slotIndex)
         {
@@ -83,9 +84,11 @@ namespace PitchLegend.Data
                 {
                     string json = File.ReadAllText(WorldConfigPath);
                     WorldConfig loaded = JsonUtility.FromJson<WorldConfig>(json);
-                    if (loaded != null && loaded.clubs != null && loaded.clubs.Count >= 30 && loaded.divisions != null && loaded.divisions.Count >= 3)
+                    bool isOldFictional = loaded != null && (loaded.worldName == "Euro-Global Football Pyramid" || (loaded.clubs != null && loaded.clubs.Count > 0 && loaded.clubs[0].id == "c_solaris"));
+                    if (!isOldFictional && loaded != null && loaded.clubs != null && loaded.clubs.Count >= 30 && loaded.divisions != null && loaded.divisions.Count >= 3)
                     {
-                        if (string.IsNullOrEmpty(loaded.nationalCupName)) loaded.nationalCupName = "National FA Cup";
+                        if (string.IsNullOrEmpty(loaded.nationalCupName)) loaded.nationalCupName = "Domestic FA Cup";
+                        EnsureCrestsFolder(loaded);
                         return loaded;
                     }
                 }
@@ -96,8 +99,9 @@ namespace PitchLegend.Data
                     WorldConfig fromStreaming = JsonUtility.FromJson<WorldConfig>(streamingJson);
                     if (fromStreaming != null && fromStreaming.clubs != null && fromStreaming.clubs.Count >= 30)
                     {
-                        if (string.IsNullOrEmpty(fromStreaming.nationalCupName)) fromStreaming.nationalCupName = "National FA Cup";
+                        if (string.IsNullOrEmpty(fromStreaming.nationalCupName)) fromStreaming.nationalCupName = "Domestic FA Cup";
                         File.WriteAllText(WorldConfigPath, JsonUtility.ToJson(fromStreaming, true));
+                        EnsureCrestsFolder(fromStreaming);
                         return fromStreaming;
                     }
                 }
@@ -111,9 +115,33 @@ namespace PitchLegend.Data
             try
             {
                 File.WriteAllText(WorldConfigPath, JsonUtility.ToJson(fallback, true));
+                EnsureCrestsFolder(fallback);
             }
             catch { }
             return fallback;
+        }
+
+        private static void EnsureCrestsFolder(WorldConfig world)
+        {
+            try
+            {
+                if (!Directory.Exists(CrestsDir)) Directory.CreateDirectory(CrestsDir);
+                string guidePath = Path.Combine(CrestsDir, "LOGOS_GUIDE.txt");
+                if (!File.Exists(guidePath) && world != null && world.clubs != null)
+                {
+                    List<string> lines = new List<string>
+                    {
+                        "=== PITCH LEGEND — EXTERNAL OFFICIAL CLUB LOGOS FOLDER ===",
+                        "Drop transparent PNG logos (256x256 recommended) here with exact filenames below,",
+                        "then click 'Reload JSON & Logos' in the MODS tab (or restart the game):",
+                        ""
+                    };
+                    for (int i = 0; i < world.clubs.Count; i++)
+                        lines.Add($"{world.clubs[i].id}.png   -> {world.clubs[i].name} ({world.clubs[i].shortName})");
+                    File.WriteAllLines(guidePath, lines.ToArray());
+                }
+            }
+            catch { }
         }
 
         public static List<ShopItemConfig> GetShopCatalog()
@@ -128,7 +156,7 @@ namespace PitchLegend.Data
                     description = "Lightweight carbon-plate boots. Permanently +2 Pace & +2 Dribbling.",
                     category = ShopCategory.Gear,
                     cost = 15000,
-                    iconKey = "shop_boots",
+                    iconKey = "item_speed_boots",
                     paceBonus = 2,
                     dribblingBonus = 2
                 },
@@ -139,7 +167,7 @@ namespace PitchLegend.Data
                     description = "Grip-textured shooting boots. Permanently +3 Shooting & +2 Passing.",
                     category = ShopCategory.Gear,
                     cost = 38000,
-                    iconKey = "shop_boots",
+                    iconKey = "item_strike_boots",
                     shootingBonus = 3,
                     passingBonus = 2
                 },
@@ -150,7 +178,7 @@ namespace PitchLegend.Data
                     description = "Optimizes match pacing: -20% match stamina drain & +2 Physical.",
                     category = ShopCategory.Gear,
                     cost = 48000,
-                    iconKey = "shop_boots",
+                    iconKey = "item_gps_vest",
                     physicalBonus = 2,
                     staminaDrainReductionPct = 0.20f
                 },
@@ -161,7 +189,7 @@ namespace PitchLegend.Data
                     description = "Custom-molded elite boots. Permanently +4 Shooting, +3 Dribbling, +3 Pace.",
                     category = ShopCategory.Gear,
                     cost = 140000,
-                    iconKey = "shop_boots",
+                    iconKey = "item_apex_boots",
                     shootingBonus = 4,
                     dribblingBonus = 3,
                     paceBonus = 3
@@ -175,7 +203,7 @@ namespace PitchLegend.Data
                     description = "Permanent +18% Training XP & +10% weekly stamina recovery.",
                     category = ShopCategory.Coaching,
                     cost = 28000,
-                    iconKey = "manager_clipboard",
+                    iconKey = "item_fitness_coach",
                     xpBonusPct = 0.18f,
                     weeklyStaminaBonus = 10f
                 },
@@ -186,7 +214,7 @@ namespace PitchLegend.Data
                     description = "Pro recovery pod: +16 weekly stamina recovery & +2 Defending/Physical.",
                     category = ShopCategory.Coaching,
                     cost = 85000,
-                    iconKey = "manager_clipboard",
+                    iconKey = "item_cryo_chamber",
                     weeklyStaminaBonus = 16f,
                     physicalBonus = 2,
                     defendingBonus = 2
@@ -198,7 +226,7 @@ namespace PitchLegend.Data
                     description = "Studies opponent keepers & defenders: +7% Key Moment odds & +20% XP.",
                     category = ShopCategory.Coaching,
                     cost = 165000,
-                    iconKey = "manager_clipboard",
+                    iconKey = "item_video_analyst",
                     xpBonusPct = 0.20f,
                     keyMomentOddsBonus = 0.07f
                 },
@@ -209,7 +237,7 @@ namespace PitchLegend.Data
                     description = "Unlock +1 EXTRA weekly training session every week (3 sessions/wk)!",
                     category = ShopCategory.Coaching,
                     cost = 420000,
-                    iconKey = "pitch_stadium_2d",
+                    iconKey = "item_private_pitch",
                     extraTrainingSessions = 1,
                     xpBonusPct = 0.15f
                 },
@@ -222,7 +250,7 @@ namespace PitchLegend.Data
                     description = "Turn heads at training: +3,000 Fans, +6 Morale, +12% Sponsor payouts.",
                     category = ShopCategory.Lifestyle,
                     cost = 65000,
-                    iconKey = "shop_villa",
+                    iconKey = "item_sport_car",
                     fanGrant = 3000,
                     moraleGrant = 6f,
                     sponsorPayoutPct = 0.12f
@@ -234,7 +262,7 @@ namespace PitchLegend.Data
                     description = "Prime city living: +10,000 Fans, +10 Morale, +22% Sponsor payouts.",
                     category = ShopCategory.Lifestyle,
                     cost = 260000,
-                    iconKey = "shop_villa",
+                    iconKey = "item_penthouse",
                     fanGrant = 10000,
                     moraleGrant = 10f,
                     sponsorPayoutPct = 0.22f
@@ -259,7 +287,7 @@ namespace PitchLegend.Data
                     description = "Global icon status: +75,000 Fans, +55% Sponsor payouts, +10% recovery.",
                     category = ShopCategory.Lifestyle,
                     cost = 2400000,
-                    iconKey = "shop_villa",
+                    iconKey = "item_private_jet",
                     fanGrant = 75000,
                     moraleGrant = 15f,
                     weeklyStaminaBonus = 10f,
@@ -275,7 +303,7 @@ namespace PitchLegend.Data
                     category = ShopCategory.Medical,
                     cost = 1800,
                     isConsumable = true,
-                    iconKey = "shop_boots",
+                    iconKey = "item_energy_pack",
                     instantStamina = 38f,
                     moraleGrant = 4f
                 },
@@ -287,7 +315,7 @@ namespace PitchLegend.Data
                     category = ShopCategory.Medical,
                     cost = 14000,
                     isConsumable = true,
-                    iconKey = "manager_clipboard",
+                    iconKey = "item_rehab_clinic",
                     clearsInjury = true,
                     instantStamina = 50f
                 },
@@ -299,7 +327,7 @@ namespace PitchLegend.Data
                     category = ShopCategory.Medical,
                     cost = 22000,
                     isConsumable = true,
-                    iconKey = "avatar_player",
+                    iconKey = "item_charity_camp",
                     fanGrant = 4500,
                     moraleGrant = 10f,
                     coachTrustGrant = 8f
@@ -307,11 +335,234 @@ namespace PitchLegend.Data
             };
         }
 
+        public static List<PlayStyleDefinition> GetPlayStyleDefinitions()
+        {
+            return new List<PlayStyleDefinition>
+            {
+                new PlayStyleDefinition
+                {
+                    id = PlayStyleId.FinesseShot,
+                    name = "Finesse Shot",
+                    plusName = "Finesse Shot+",
+                    shortCode = "FIN",
+                    description = "Curled shots & box finishes gain +7% (+14% with PlayStyle+) accuracy.",
+                    personality = PersonalityType.Maverick,
+                    requiredStat = TrainingType.Shooting,
+                    baseStatThreshold = 62,
+                    plusStatThreshold = 78,
+                    basePersonalityReq = 45,
+                    plusPersonalityReq = 140
+                },
+                new PlayStyleDefinition
+                {
+                    id = PlayStyleId.DeadBall,
+                    name = "Dead-Ball Specialist",
+                    plusName = "Dead-Ball+",
+                    shortCode = "FK",
+                    description = "Direct free kicks & set-piece curls gain +9% (+16% with PlayStyle+) odds.",
+                    personality = PersonalityType.Maverick,
+                    requiredStat = TrainingType.Shooting,
+                    baseStatThreshold = 60,
+                    plusStatThreshold = 76,
+                    basePersonalityReq = 40,
+                    plusPersonalityReq = 130
+                },
+                new PlayStyleDefinition
+                {
+                    id = PlayStyleId.IncisivePass,
+                    name = "Incisive Pass",
+                    plusName = "Incisive Pass+",
+                    shortCode = "PAS",
+                    description = "Killer through balls & whipped crosses gain +7% (+14% with PlayStyle+) precision.",
+                    personality = PersonalityType.Virtuoso,
+                    requiredStat = TrainingType.Passing,
+                    baseStatThreshold = 60,
+                    plusStatThreshold = 77,
+                    basePersonalityReq = 45,
+                    plusPersonalityReq = 140
+                },
+                new PlayStyleDefinition
+                {
+                    id = PlayStyleId.QuickStep,
+                    name = "Quick Step",
+                    plusName = "Quick Step+",
+                    shortCode = "SPD",
+                    description = "1v1 dribbles & sprint bursts past markers gain +7% (+14% with PlayStyle+) edge.",
+                    personality = PersonalityType.Virtuoso,
+                    requiredStat = TrainingType.Pace,
+                    baseStatThreshold = 62,
+                    plusStatThreshold = 78,
+                    basePersonalityReq = 45,
+                    plusPersonalityReq = 140
+                },
+                new PlayStyleDefinition
+                {
+                    id = PlayStyleId.SlideTackle,
+                    name = "Anticipate",
+                    plusName = "Anticipate+",
+                    shortCode = "DEF",
+                    description = "Crucial defensive duels & interceptions gain +8% (+15% with PlayStyle+) success.",
+                    personality = PersonalityType.Heartbeat,
+                    requiredStat = TrainingType.Defending,
+                    baseStatThreshold = 58,
+                    plusStatThreshold = 76,
+                    basePersonalityReq = 45,
+                    plusPersonalityReq = 140
+                },
+                new PlayStyleDefinition
+                {
+                    id = PlayStyleId.BigGameClutch,
+                    name = "Big-Game Clutch",
+                    plusName = "Clutch+",
+                    shortCode = "CLU",
+                    description = "Derbies, Cup Finals & 70'+ late moments gain +8% (+15% with PlayStyle+) boost.",
+                    personality = PersonalityType.Heartbeat,
+                    requiredStat = TrainingType.Physical,
+                    baseStatThreshold = 60,
+                    plusStatThreshold = 76,
+                    basePersonalityReq = 50,
+                    plusPersonalityReq = 150
+                }
+            };
+        }
+
+        public static List<BusinessInvestmentConfig> GetInvestmentCatalog()
+        {
+            return new List<BusinessInvestmentConfig>
+            {
+                new BusinessInvestmentConfig
+                {
+                    id = "inv_coffee_bar",
+                    name = "Athlete Recovery Espresso Bar",
+                    description = "Specialty recovery café near the stadium. Pays $2,400/wk passive income + Heartbeat.",
+                    cost = 32000,
+                    weeklyIncome = 2400,
+                    fanGrant = 1200,
+                    personality = PersonalityType.Heartbeat,
+                    personalityPoints = 18,
+                    iconKey = "item_energy_pack"
+                },
+                new BusinessInvestmentConfig
+                {
+                    id = "inv_futsal_arena",
+                    name = "Urban 5-a-Side Futsal Complex",
+                    description = "Community turf domes booked nightly. Pays $6,800/wk passive income + Heartbeat.",
+                    cost = 95000,
+                    weeklyIncome = 6800,
+                    fanGrant = 3500,
+                    personality = PersonalityType.Heartbeat,
+                    personalityPoints = 28,
+                    iconKey = "item_private_pitch"
+                },
+                new BusinessInvestmentConfig
+                {
+                    id = "inv_media_studio",
+                    name = "Football Analytics & Podcast Studio",
+                    description = "Match breakdowns & digital syndication. Pays $16,500/wk passive income + Virtuoso.",
+                    cost = 240000,
+                    weeklyIncome = 16500,
+                    fanGrant = 8000,
+                    personality = PersonalityType.Virtuoso,
+                    personalityPoints = 35,
+                    iconKey = "item_video_analyst"
+                },
+                new BusinessInvestmentConfig
+                {
+                    id = "inv_streetwear",
+                    name = "Signature Athletics & Streetwear Label",
+                    description = "Your personal lifestyle apparel brand. Pays $38,000/wk passive income + Maverick.",
+                    cost = 580000,
+                    weeklyIncome = 38000,
+                    fanGrant = 18000,
+                    personality = PersonalityType.Maverick,
+                    personalityPoints = 45,
+                    iconKey = "item_apex_boots"
+                },
+                new BusinessInvestmentConfig
+                {
+                    id = "inv_biotech_lab",
+                    name = "Pro Sports Performance & Cryo Chain",
+                    description = "Franchise recovery clinics worldwide. Pays $92,000/wk passive income + Virtuoso.",
+                    cost = 1450000,
+                    weeklyIncome = 92000,
+                    fanGrant = 32000,
+                    personality = PersonalityType.Virtuoso,
+                    personalityPoints = 60,
+                    iconKey = "item_cryo_chamber"
+                }
+            };
+        }
+
+        public static string GetOriginStoryTitle(OriginStory story)
+        {
+            switch (story)
+            {
+                case OriginStory.GreatExpectations: return "Great Expectations";
+                case OriginStory.ClimbToTheTop: return "Climb to the Top";
+                case OriginStory.ReturnToGlory: return "Return to Glory";
+                default: return "Clean Slate";
+            }
+        }
+
+        public static string GetOriginStoryDesc(OriginStory story)
+        {
+            switch (story)
+            {
+                case OriginStory.GreatExpectations:
+                    return "Hyped prodigy: +3 all base stats, +$10K, +1.5K fans, +25 Maverick. Harsher trust drop if you flop.";
+                case OriginStory.ClimbToTheTop:
+                    return "Underdog grit: -2 base stats, but +28% permanent XP growth ceiling & +25 Heartbeat.";
+                case OriginStory.ReturnToGlory:
+                    return "Comeback star (Age 19): +4 Passing/Physical/Defending, +25 Virtuoso & 1 PlayStyle unlocked early.";
+                default:
+                    return "Balanced academy debut: standard growth curve, balanced Personality, zero extra pressure.";
+            }
+        }
+
+        public static string GetRivalClubId(string clubId, out string derbyTitle)
+        {
+            derbyTitle = "RIVALRY DERBY";
+            switch (clubId)
+            {
+                case "c_real_madrid": derbyTitle = "EL CLÁSICO"; return "c_barcelona";
+                case "c_barcelona": derbyTitle = "EL CLÁSICO"; return "c_real_madrid";
+                case "c_atletico": derbyTitle = "MADRID DERBY"; return "c_real_madrid";
+                case "c_liverpool": derbyTitle = "TITLE CLASH"; return "c_man_city";
+                case "c_man_city": derbyTitle = "TITLE CLASH"; return "c_liverpool";
+                case "c_arsenal": derbyTitle = "LONDON DERBY"; return "c_chelsea";
+                case "c_chelsea": derbyTitle = "LONDON DERBY"; return "c_arsenal";
+                case "c_bayern": derbyTitle = "DER KLASSIKER"; return "c_dortmund";
+                case "c_dortmund": derbyTitle = "DER KLASSIKER"; return "c_bayern";
+                case "c_inter": derbyTitle = "DERBY DELLA MADONNINA"; return "c_ac_milan";
+                case "c_ac_milan": derbyTitle = "DERBY DELLA MADONNINA"; return "c_inter";
+                case "c_juventus": derbyTitle = "DERBY D'ITALIA"; return "c_inter";
+                case "c_napoli": derbyTitle = "SOUTHERN CLASH"; return "c_juventus";
+                case "c_tottenham": derbyTitle = "NORTH LONDON DERBY"; return "c_arsenal";
+                case "c_leverkusen": derbyTitle = "RHEIN-RUHR CLASH"; return "c_dortmund";
+                case "c_aston_villa": derbyTitle = "PREMIER RIVALRY"; return "c_newcastle";
+                case "c_newcastle": derbyTitle = "PREMIER RIVALRY"; return "c_aston_villa";
+                case "c_benfica": derbyTitle = "EUROPEAN CLASSIC"; return "c_ajax";
+                case "c_ajax": derbyTitle = "EUROPEAN CLASSIC"; return "c_benfica";
+                case "c_psg": derbyTitle = "EUROPEAN HEAVYWEIGHT"; return "c_real_madrid";
+                case "c_persib": derbyTitle = "EL CLÁSICO INDONESIA"; return "c_persija";
+                case "c_persija": derbyTitle = "EL CLÁSICO INDONESIA"; return "c_persib";
+                case "c_persebaya": derbyTitle = "SUPER EAST JAVA DERBY"; return "c_arema";
+                case "c_arema": derbyTitle = "SUPER EAST JAVA DERBY"; return "c_persebaya";
+                case "c_bali_united": derbyTitle = "NUSANTARA DERBY"; return "c_psm_makassar";
+                case "c_psm_makassar": derbyTitle = "NUSANTARA DERBY"; return "c_bali_united";
+                case "c_borneo": derbyTitle = "LIGA 1 TOP CLASH"; return "c_dewa_united";
+                case "c_dewa_united": derbyTitle = "LIGA 1 TOP CLASH"; return "c_borneo";
+                case "c_malut_united": derbyTitle = "EASTERN DERBY"; return "c_madura_united";
+                case "c_madura_united": derbyTitle = "EASTERN DERBY"; return "c_malut_united";
+                default: return "";
+            }
+        }
+
         public static void SaveCareer(CareerSaveData data)
         {
             if (data == null) return;
             EnsureDir();
-            data.saveVersion = 2;
+            data.saveVersion = 3;
             data.lastSavedUtc = DateTime.UtcNow.ToString("yyyy-MM-dd HH:mm:ss");
             string path = GetSaveSlotPath(data.slotIndex);
             try
@@ -346,6 +597,25 @@ namespace PitchLegend.Data
             }
         }
 
+        private static readonly Dictionary<string, string> LegacyClubIdMap = new Dictionary<string, string>
+        {
+            { "c_solaris", "c_real_madrid" }, { "c_albion", "c_man_city" }, { "c_nordic", "c_liverpool" },
+            { "c_lumiere", "c_arsenal" }, { "c_valoria", "c_barcelona" }, { "c_ironport", "c_bayern" },
+            { "c_verona", "c_inter" }, { "c_caspian", "c_psg" }, { "c_redstone", "c_chelsea" }, { "c_harbor", "c_atletico" },
+            { "c_westbridge", "c_leverkusen" }, { "c_kestrel", "c_ac_milan" }, { "c_silverlake", "c_juventus" },
+            { "c_montclair", "c_dortmund" }, { "c_oakfield", "c_napoli" }, { "c_brimstone", "c_tottenham" },
+            { "c_marina", "c_aston_villa" }, { "c_highland", "c_newcastle" }, { "c_castleton", "c_benfica" }, { "c_rivermouth", "c_ajax" },
+            { "c_pinewood", "c_persib" }, { "c_eastvale", "c_persija" }, { "c_millbrook", "c_dewa_united" },
+            { "c_sunridge", "c_borneo" }, { "c_garuda", "c_persebaya" }, { "c_stonegate", "c_bali_united" },
+            { "c_clearwater", "c_psm_makassar" }, { "c_meadows", "c_arema" }, { "c_brookside", "c_malut_united" }, { "c_portside", "c_madura_united" }
+        };
+
+        private static string MapClubId(string id)
+        {
+            if (string.IsNullOrEmpty(id)) return id;
+            return LegacyClubIdMap.TryGetValue(id, out string mapped) ? mapped : id;
+        }
+
         private static void MigrateSaveIfNeeded(CareerSaveData s)
         {
             if (s.ownedShopItemIds == null) s.ownedShopItemIds = new List<string>();
@@ -358,6 +628,64 @@ namespace PitchLegend.Data
             if (s.manager == null) s.manager = new ManagerState();
             if (s.manager.transferMarket == null) s.manager.transferMarket = new List<ManagerTransferTarget>();
             if (s.manager.jobOffers == null) s.manager.jobOffers = new List<ManagerJobOffer>();
+            if (s.personality == null) s.personality = new PersonalityProfile();
+            if (s.equippedPlayStyles == null) s.equippedPlayStyles = new List<int>();
+            if (s.targetClub == null) s.targetClub = new TargetClubPlan();
+            if (s.currentMatchObjectives == null) s.currentMatchObjectives = new List<MatchObjective>();
+            if (s.ownedInvestmentIds == null) s.ownedInvestmentIds = new List<string>();
+            if (s.activeDilemma == null) s.activeDilemma = new CareerDilemma();
+            if (s.socialFeed == null) s.socialFeed = new List<SocialPost>();
+            if (s.clubSquads == null) s.clubSquads = new List<ClubSquadData>();
+
+            // Seamlessly migrate legacy fictional club IDs in existing saves to 2025/26 real clubs
+            WorldConfig w = BuildFallbackWorldConfig();
+            if (s.contract != null) s.contract.clubId = MapClubId(s.contract.clubId);
+            if (!string.IsNullOrEmpty(s.manager.clubId)) s.manager.clubId = MapClubId(s.manager.clubId);
+            if (!string.IsNullOrEmpty(s.targetClub.clubId)) s.targetClub.clubId = MapClubId(s.targetClub.clubId);
+
+            if (s.clubStates != null)
+                for (int i = 0; i < s.clubStates.Count; i++) s.clubStates[i].clubId = MapClubId(s.clubStates[i].clubId);
+
+            if (s.standings != null)
+            {
+                for (int i = 0; i < s.standings.Count; i++)
+                {
+                    if (s.standings[i].recentForm == null) s.standings[i].recentForm = new List<string>();
+                    s.standings[i].clubId = MapClubId(s.standings[i].clubId);
+                    ClubConfig c = w.GetClub(s.standings[i].clubId);
+                    if (c != null && c.id == s.standings[i].clubId)
+                    {
+                        s.standings[i].clubName = c.name;
+                        s.standings[i].shortName = c.shortName;
+                    }
+                }
+            }
+            if (s.fixtures != null)
+            {
+                for (int i = 0; i < s.fixtures.Count; i++)
+                {
+                    s.fixtures[i].homeClubId = MapClubId(s.fixtures[i].homeClubId);
+                    s.fixtures[i].awayClubId = MapClubId(s.fixtures[i].awayClubId);
+                }
+            }
+            if (s.topScorers != null)
+            {
+                for (int i = 0; i < s.topScorers.Count; i++)
+                {
+                    s.topScorers[i].clubId = MapClubId(s.topScorers[i].clubId);
+                    ClubConfig c = w.GetClub(s.topScorers[i].clubId);
+                    if (c != null && c.id == s.topScorers[i].clubId) s.topScorers[i].clubShort = c.shortName;
+                }
+            }
+            if (s.transferOffers != null)
+            {
+                for (int i = 0; i < s.transferOffers.Count; i++)
+                {
+                    s.transferOffers[i].clubId = MapClubId(s.transferOffers[i].clubId);
+                    ClubConfig c = w.GetClub(s.transferOffers[i].clubId);
+                    if (c != null && c.id == s.transferOffers[i].clubId) s.transferOffers[i].clubName = c.name;
+                }
+            }
         }
 
         public static void DeleteCareer(int slotIndex)
@@ -432,18 +760,18 @@ namespace PitchLegend.Data
         {
             WorldConfig w = new WorldConfig
             {
-                worldName = "Euro-Global Football Pyramid",
-                continentalCupName = "Continental Champions Cup",
-                nationalCupName = "National FA Cup"
+                worldName = "World Football Pyramid (2025/26)",
+                continentalCupName = "Champions League",
+                nationalCupName = "Domestic FA Cup"
             };
             w.nationalities.AddRange(new[] { "Indonesia", "England", "Spain", "Brazil", "Argentina", "France", "Germany", "Italy", "Japan", "South Korea", "Netherlands", "Portugal" });
-            w.divisions.Add(new DivisionConfig { tier = 1, id = "div_1", name = "Apex Premier Division", shortName = "DIV 1", promoteCount = 0, relegateCount = 2, continentalSpots = 4, baseSalaryMin = 35000, baseSalaryMax = 120000, championPrize = 250000 });
-            w.divisions.Add(new DivisionConfig { tier = 2, id = "div_2", name = "National Championship", shortName = "DIV 2", promoteCount = 2, relegateCount = 2, continentalSpots = 0, baseSalaryMin = 12000, baseSalaryMax = 35000, championPrize = 100000 });
-            w.divisions.Add(new DivisionConfig { tier = 3, id = "div_3", name = "Regional Development League", shortName = "DIV 3", promoteCount = 2, relegateCount = 0, continentalSpots = 0, baseSalaryMin = 2500, baseSalaryMax = 11000, championPrize = 35000 });
+            w.divisions.Add(new DivisionConfig { tier = 1, id = "div_1", name = "European Super Elite", shortName = "ELITE", promoteCount = 0, relegateCount = 2, continentalSpots = 4, baseSalaryMin = 45000, baseSalaryMax = 160000, championPrize = 300000 });
+            w.divisions.Add(new DivisionConfig { tier = 2, id = "div_2", name = "European Challengers", shortName = "EURO 2", promoteCount = 2, relegateCount = 2, continentalSpots = 0, baseSalaryMin = 16000, baseSalaryMax = 45000, championPrize = 120000 });
+            w.divisions.Add(new DivisionConfig { tier = 3, id = "div_3", name = "Liga 1 Indonesia", shortName = "LIGA 1", promoteCount = 2, relegateCount = 0, continentalSpots = 0, baseSalaryMin = 3000, baseSalaryMax = 14000, championPrize = 45000 });
 
-            string[] d1 = { "Real Solaris|SOL|88|5|#F59E0B|#1E293B", "Royal Albion FC|ALB|86|5|#EF4444|#FFFFFF", "Nordic Bayern|NOR|85|5|#DC2626|#0F172A", "Olympique Lumiere|LUM|84|4|#2563EB|#F8FAFC", "AC Valoria|VAL|82|4|#7C3AED|#F8FAFC", "Ironport United|IRN|80|4|#0EA5E9|#0F172A", "Atletico Verona|VER|78|4|#10B981|#064E3B", "Caspian Sporting|CAS|76|3|#14B8A6|#F8FAFC", "Redstone Rovers|RED|75|3|#E11D48|#1E293B", "Harbor Athletic|HAR|74|3|#3B82F6|#FACC15" };
-            string[] d2 = { "Westbridge Town|WST|72|3|#F97316|#1E293B", "Kestrel Wanderers|KES|71|3|#06B6D4|#0F172A", "Silverlake FC|SLV|70|3|#64748B|#F8FAFC", "SC Montclair|MNT|69|3|#8B5CF6|#FFFFFF", "Oakfield Albion|OAK|68|2|#22C55E|#14532D", "Brimstone City|BRM|67|2|#B91C1C|#FEF08A", "Marina Bay FC|MAR|66|2|#0284C7|#E0F2FE", "Highland Thistle|HGH|65|2|#15803D|#FFFFFF", "Castleton County|CST|64|2|#D97706|#1E293B", "Rivermouth FC|RIV|63|2|#4F46E5|#FFFFFF" };
-            string[] d3 = { "Pinewood Youth FC|PIN|61|2|#16A34A|#FFFFFF", "Eastvale United|EST|60|2|#2563EB|#DBEAFE", "Millbrook Athletic|MIL|59|2|#EA580C|#FFFFFF", "Sunridge Rovers|SUN|58|1|#CA8A04|#1E293B", "Nusantara Strikers|NUS|58|2|#DC2626|#FFFFFF", "Stonegate FC|STN|57|1|#475569|#F8FAFC", "Clearwater Town|CLR|56|1|#0891B2|#FFFFFF", "Green Meadows FC|GRN|55|1|#059669|#ECFDF5", "Brookside Rangers|BRK|54|1|#9333EA|#FFFFFF", "Portside Juniors|PRT|53|1|#0369A1|#F8FAFC" };
+            string[] d1 = { "c_real_madrid|Real Madrid|RMA|90|5|#F8FAFC|#D97706", "c_man_city|Manchester City|MCI|89|5|#38BDF8|#1E3A8A", "c_liverpool|Liverpool FC|LIV|88|5|#DC2626|#F8FAFC", "c_arsenal|Arsenal FC|ARS|88|5|#EF4444|#F8FAFC", "c_barcelona|FC Barcelona|BAR|88|5|#1D4ED8|#B91C1C", "c_bayern|Bayern Munich|BAY|87|5|#DC2626|#2563EB", "c_inter|Inter Milan|INT|86|5|#1D4ED8|#0F172A", "c_psg|Paris Saint-Germain|PSG|86|5|#1E3A8A|#DC2626", "c_chelsea|Chelsea FC|CHE|84|4|#1D4ED8|#F8FAFC", "c_atletico|Atletico Madrid|ATM|84|4|#DC2626|#F8FAFC" };
+            string[] d2 = { "c_leverkusen|Bayer Leverkusen|LEV|82|4|#111827|#DC2626", "c_ac_milan|AC Milan|ACM|81|4|#DC2626|#111827", "c_juventus|Juventus FC|JUV|81|4|#F8FAFC|#111827", "c_dortmund|Borussia Dortmund|BVB|81|4|#FACC15|#111827", "c_napoli|SSC Napoli|NAP|80|4|#0EA5E9|#F8FAFC", "c_tottenham|Tottenham Hotspur|TOT|80|4|#F8FAFC|#1E293B", "c_aston_villa|Aston Villa|AVL|79|4|#7F1D1D|#38BDF8", "c_newcastle|Newcastle United|NEW|79|4|#111827|#F8FAFC", "c_benfica|SL Benfica|BEN|78|4|#DC2626|#F8FAFC", "c_ajax|AFC Ajax|AJX|77|4|#F8FAFC|#DC2626" };
+            string[] d3 = { "c_persib|Persib Bandung|PSB|66|3|#1D4ED8|#F8FAFC", "c_persija|Persija Jakarta|PSJ|65|3|#DC2626|#F97316", "c_dewa_united|Dewa United|DEW|64|3|#111827|#F59E0B", "c_borneo|Borneo FC|BOR|64|2|#EA580C|#111827", "c_persebaya|Persebaya Surabaya|PER|63|2|#15803D|#FACC15", "c_bali_united|Bali United|BAL|63|3|#DC2626|#111827", "c_psm_makassar|PSM Makassar|PSM|62|2|#991B1B|#F8FAFC", "c_arema|Arema FC|ARE|61|2|#1E40AF|#EF4444", "c_malut_united|Malut United|MLT|60|2|#B91C1C|#111827", "c_madura_united|Madura United|MAD|60|2|#DC2626|#F8FAFC" };
 
             AddClubs(w, d1, 1);
             AddClubs(w, d2, 2);
@@ -458,14 +786,14 @@ namespace PitchLegend.Data
                 string[] parts = defs[i].Split('|');
                 w.clubs.Add(new ClubConfig
                 {
-                    id = $"c_{tier}_{i}_{parts[1].ToLowerInvariant()}",
-                    name = parts[0],
-                    shortName = parts[1],
+                    id = parts[0],
+                    name = parts[1],
+                    shortName = parts[2],
                     divisionTier = tier,
-                    rating = int.Parse(parts[2]),
-                    facilities = int.Parse(parts[3]),
-                    primaryColor = parts[4],
-                    secondaryColor = parts[5]
+                    rating = int.Parse(parts[3]),
+                    facilities = int.Parse(parts[4]),
+                    primaryColor = parts[5],
+                    secondaryColor = parts[6]
                 });
             }
         }

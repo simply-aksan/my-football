@@ -26,28 +26,40 @@ jobs:
       - name: Validate JSON configs
         run: |
           python3 -c "
-          import glob, json, sys
-          files = glob.glob('PitchLegend/Assets/StreamingAssets/*.json') + ['PitchLegend/Packages/manifest.json']
+          import glob, json
+          files = (
+              glob.glob('PitchLegend/Assets/StreamingAssets/*.json')
+              + ['PitchLegend/Packages/manifest.json', 'PitchLegend/Packages/packages-lock.json']
+          )
           for f in files:
               with open(f, 'r', encoding='utf-8') as fh:
                   json.load(fh)
               print(f'OK: {f}')
           "
 
-      - name: Check Unity .meta files
+      - name: Check Unity .meta files integrity
         run: |
           python3 -c "
           import os, sys
           missing = []
+          orphaned = []
           for root, dirs, files in os.walk('PitchLegend/Assets'):
               for name in dirs + files:
-                  if name.endswith('.meta') or name.startswith('.'):
+                  if name.startswith('.'):
                       continue
                   path = os.path.join(root, name)
-                  if not os.path.exists(path + '.meta'):
-                      missing.append(path)
+                  if name.endswith('.meta'):
+                      target = path[:-5]
+                      if not os.path.exists(target):
+                          orphaned.append(path)
+                  else:
+                      if not os.path.exists(path + '.meta'):
+                          missing.append(path)
           if missing:
               print('Missing .meta files:', missing)
               sys.exit(1)
-          print('All Assets have matching .meta files.')
+          if orphaned:
+              print('Orphaned .meta files:', orphaned)
+              sys.exit(1)
+          print('All Assets and .meta files are 100% consistent.')
           "

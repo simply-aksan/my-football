@@ -20,6 +20,9 @@ namespace PitchLegend.Simulation
         public float UserRating { get; private set; } = 6.5f;
         public bool UserOnPitch { get; private set; }
         public bool IsFinished { get; private set; }
+        public int MaverickEarned { get; private set; }
+        public int VirtuosoEarned { get; private set; }
+        public int HeartbeatEarned { get; private set; }
 
         public MatchKeyMoment ActiveKeyMoment { get; private set; }
         public string LastBannerText { get; private set; } = "";
@@ -321,6 +324,33 @@ namespace PitchLegend.Simulation
                                   Save.position == PlayerPosition.RB || Save.position == PlayerPosition.CDM ||
                                   Save.position == PlayerPosition.GK;
 
+            // Dominant Maverick grants subtle finishing confidence
+            float maverickBonus = (Save.personality != null && Save.personality.GetDominant() == PersonalityType.Maverick)
+                ? Save.personality.GetDominantLevel() * 0.02f
+                : 0f;
+
+            bool isBigMoment = Context.isRivalryMatch || Context.isWorldCupMatch || minute >= 70 ||
+                               (Context.fixture != null && Context.fixture.competition != CompetitionType.League);
+
+            float GetPsBonus(PlayStyleId ps, float baseAdd, float plusAdd, out string tag)
+            {
+                tag = "";
+                if (Context.activePlusPlayStyles != null && Context.activePlusPlayStyles.Contains(ps))
+                {
+                    tag = GetPlayStyleShortTag(ps, true);
+                    return plusAdd;
+                }
+                if (Context.activeBasePlayStyles != null && Context.activeBasePlayStyles.Contains(ps))
+                {
+                    tag = GetPlayStyleShortTag(ps, false);
+                    return baseAdd;
+                }
+                return 0f;
+            }
+
+            string clutchTag = "";
+            float clutchBonus = isBigMoment ? GetPsBonus(PlayStyleId.BigGameClutch, 0.08f, 0.15f, out clutchTag) : 0f;
+
             MatchMomentType type;
             double r = _rng.NextDouble();
             if (isDefensivePos && r < 0.55) type = MatchMomentType.DefensiveDuel;
@@ -331,55 +361,106 @@ namespace PitchLegend.Simulation
 
             MatchKeyMoment m = new MatchKeyMoment { minute = minute, momentType = type };
 
-            float CalcOdds(float statVal, float baseProb, float offset)
+            float CalcOdds(float statVal, float baseProb, float offset, float psBonus)
             {
                 float delta = (statVal - oppRating) * 0.011f;
-                return Mathf.Clamp((baseProb + delta + offset) * staminaFactor + bonusOdds, 0.18f, 0.95f);
+                return Mathf.Clamp((baseProb + delta + offset) * staminaFactor + bonusOdds + psBonus + clutchBonus, 0.18f, 0.96f);
             }
+
+            string CombineTag(string psTag)
+            {
+                if (!string.IsNullOrEmpty(psTag) && !string.IsNullOrEmpty(clutchTag)) return $"{psTag} • {clutchTag}";
+                return !string.IsNullOrEmpty(psTag) ? psTag : clutchTag;
+            }
+
+            string TagSuffix(string tag) => string.IsNullOrEmpty(tag) ? "" : $" [{tag}]";
 
             switch (type)
             {
                 case MatchMomentType.ShotOnGoal:
+                {
+                    float finB = GetPsBonus(PlayStyleId.FinesseShot, 0.07f, 0.14f, out string finTag);
+                    float pasB = GetPsBonus(PlayStyleId.IncisivePass, 0.06f, 0.12f, out string pasTag);
+                    string tFin = CombineTag(finTag);
+                    string tPas = CombineTag(pasTag);
                     m.headline = $"{minute}' • CHANCE IN THE BOX!";
                     m.narrative = "Space opens up 14 yards out with the keeper narrowing the angle. What's your move?";
-                    m.options.Add(new MatchChoiceOption { label = "Power Drive", description = "Blast near post (Shooting)", successChance = CalcOdds(st.shooting.level, 0.52f, 0f), isShot = true });
-                    m.options.Add(new MatchChoiceOption { label = "Finesse Top-Bin", description = "Curled wonder-strike (Shooting + Dribbling)", successChance = CalcOdds((st.shooting.level + st.dribbling.level) * 0.5f, 0.50f, -0.02f), isShot = true, isSpectacular = true });
-                    m.options.Add(new MatchChoiceOption { label = "Square Cut-Back", description = "Set up teammate tap-in (Passing)", successChance = CalcOdds(st.passing.level, 0.64f, 0.02f), isAssistPlay = true });
+                    m.options.Add(new MatchChoiceOption { label = "Power Drive", description = $"Blast near post (Shooting){TagSuffix(clutchTag)}", successChance = CalcOdds(st.shooting.level, 0.52f, maverickBonus, 0f), isShot = true, playStyleTag = clutchTag, personalityLean = PersonalityType.Maverick });
+                    m.options.Add(new MatchChoiceOption { label = "Finesse Top-Bin", description = $"Curled wonder-strike (Shooting + Dribbling){TagSuffix(tFin)}", successChance = CalcOdds((st.shooting.level + st.dribbling.level) * 0.5f, 0.50f, -0.02f + maverickBonus, finB), isShot = true, isSpectacular = true, playStyleTag = tFin, personalityLean = PersonalityType.Maverick });
+                    m.options.Add(new MatchChoiceOption { label = "Square Cut-Back", description = $"Set up teammate tap-in (Passing){TagSuffix(tPas)}", successChance = CalcOdds(st.passing.level, 0.64f, 0.02f, pasB), isAssistPlay = true, playStyleTag = tPas, personalityLean = PersonalityType.Heartbeat });
                     break;
+                }
 
                 case MatchMomentType.ThroughPass:
+                {
+                    float pasB = GetPsBonus(PlayStyleId.IncisivePass, 0.07f, 0.14f, out string pasTag);
+                    float finB = GetPsBonus(PlayStyleId.FinesseShot, 0.06f, 0.12f, out string finTag);
+                    float spdB = GetPsBonus(PlayStyleId.QuickStep, 0.07f, 0.14f, out string spdTag);
+                    string tPas = CombineTag(pasTag);
+                    string tFin = CombineTag(finTag);
+                    string tSpd = CombineTag(spdTag);
                     m.headline = $"{minute}' • COUNTER-ATTACK BREAK!";
                     m.narrative = "Your winger sprints behind the backline while a defender closes you down.";
-                    m.options.Add(new MatchChoiceOption { label = "Killer Through Ball", description = "Split the defense for an assist (Passing)", successChance = CalcOdds(st.passing.level, 0.58f, 0f), isAssistPlay = true });
-                    m.options.Add(new MatchChoiceOption { label = "Cut Inside & Rifle", description = "Solo strike from 20 yards (Dribbling + Shooting)", successChance = CalcOdds((st.dribbling.level + st.shooting.level) * 0.5f, 0.46f, -0.02f), isShot = true, isSpectacular = true });
-                    m.options.Add(new MatchChoiceOption { label = "Turbo Burst", description = "Outpace marker to create chance (Pace)", successChance = CalcOdds(st.pace.level, 0.66f, 0.04f), isAssistPlay = true });
+                    m.options.Add(new MatchChoiceOption { label = "Killer Through Ball", description = $"Split the defense for an assist (Passing){TagSuffix(tPas)}", successChance = CalcOdds(st.passing.level, 0.58f, 0f, pasB), isAssistPlay = true, playStyleTag = tPas, personalityLean = PersonalityType.Virtuoso });
+                    m.options.Add(new MatchChoiceOption { label = "Cut Inside & Rifle", description = $"Solo strike from 20 yards (Dribbling + Shooting){TagSuffix(tFin)}", successChance = CalcOdds((st.dribbling.level + st.shooting.level) * 0.5f, 0.46f, -0.02f + maverickBonus, finB), isShot = true, isSpectacular = true, playStyleTag = tFin, personalityLean = PersonalityType.Maverick });
+                    m.options.Add(new MatchChoiceOption { label = "Turbo Burst", description = $"Outpace marker to create chance (Pace){TagSuffix(tSpd)}", successChance = CalcOdds(st.pace.level, 0.66f, 0.04f, spdB), isAssistPlay = true, playStyleTag = tSpd, personalityLean = PersonalityType.Virtuoso });
                     break;
+                }
 
                 case MatchMomentType.DribbleRun:
+                {
+                    float spdB = GetPsBonus(PlayStyleId.QuickStep, 0.07f, 0.14f, out string spdTag);
+                    float pasB = GetPsBonus(PlayStyleId.IncisivePass, 0.06f, 0.12f, out string pasTag);
+                    string tSpd = CombineTag(spdTag);
+                    string tPas = CombineTag(pasTag);
                     m.headline = $"{minute}' • 1v1 ON THE WING!";
                     m.narrative = "You isolate the fullback near the penalty area. The stadium roars!";
-                    m.options.Add(new MatchChoiceOption { label = "Skill Feint & Shoot", description = "Beat defender & finish (Dribbling + Shooting)", successChance = CalcOdds(st.dribbling.level * 0.6f + st.shooting.level * 0.4f, 0.50f, 0f), isShot = true });
-                    m.options.Add(new MatchChoiceOption { label = "Whipped Cross", description = "Curve into six-yard box (Passing)", successChance = CalcOdds(st.passing.level, 0.60f, 0f), isAssistPlay = true });
-                    m.options.Add(new MatchChoiceOption { label = "Sprint to Byline", description = "Burn marker for tap-in assist (Pace)", successChance = CalcOdds(st.pace.level, 0.65f, 0.02f), isAssistPlay = true });
+                    m.options.Add(new MatchChoiceOption { label = "Skill Feint & Shoot", description = $"Beat defender & finish (Dribbling + Shooting){TagSuffix(tSpd)}", successChance = CalcOdds(st.dribbling.level * 0.6f + st.shooting.level * 0.4f, 0.50f, maverickBonus, spdB), isShot = true, playStyleTag = tSpd, personalityLean = PersonalityType.Maverick });
+                    m.options.Add(new MatchChoiceOption { label = "Whipped Cross", description = $"Curve into six-yard box (Passing){TagSuffix(tPas)}", successChance = CalcOdds(st.passing.level, 0.60f, 0f, pasB), isAssistPlay = true, playStyleTag = tPas, personalityLean = PersonalityType.Virtuoso });
+                    m.options.Add(new MatchChoiceOption { label = "Sprint to Byline", description = $"Burn marker for tap-in assist (Pace){TagSuffix(tSpd)}", successChance = CalcOdds(st.pace.level, 0.65f, 0.02f, spdB), isAssistPlay = true, playStyleTag = tSpd, personalityLean = PersonalityType.Heartbeat });
                     break;
+                }
 
                 case MatchMomentType.FreeKick:
+                {
+                    float fkB = GetPsBonus(PlayStyleId.DeadBall, 0.09f, 0.16f, out string fkTag);
+                    string tFk = CombineTag(fkTag);
                     m.headline = $"{minute}' • DIRECT FREE KICK!";
                     m.narrative = "22 yards out, dead center. The wall jumps as you step up.";
-                    m.options.Add(new MatchChoiceOption { label = "Top-Corner Curl", description = "Puskas-worthy free kick (Shooting)", successChance = CalcOdds(st.shooting.level, 0.45f, 0f), isShot = true, isSpectacular = true });
-                    m.options.Add(new MatchChoiceOption { label = "Lofted Delivery", description = "Float to back post header (Passing)", successChance = CalcOdds(st.passing.level, 0.58f, 0f), isAssistPlay = true });
-                    m.options.Add(new MatchChoiceOption { label = "Knuckleball Strike", description = "Dipping power shot (Shooting + Physical)", successChance = CalcOdds((st.shooting.level + st.physical.level) * 0.5f, 0.48f, 0f), isShot = true, isSpectacular = true });
+                    m.options.Add(new MatchChoiceOption { label = "Top-Corner Curl", description = $"Puskas-worthy free kick (Shooting){TagSuffix(tFk)}", successChance = CalcOdds(st.shooting.level, 0.45f, maverickBonus, fkB), isShot = true, isSpectacular = true, playStyleTag = tFk, personalityLean = PersonalityType.Maverick });
+                    m.options.Add(new MatchChoiceOption { label = "Lofted Delivery", description = $"Float to back post header (Passing){TagSuffix(tFk)}", successChance = CalcOdds(st.passing.level, 0.58f, 0f, fkB * 0.85f), isAssistPlay = true, playStyleTag = tFk, personalityLean = PersonalityType.Virtuoso });
+                    m.options.Add(new MatchChoiceOption { label = "Knuckleball Strike", description = $"Dipping power shot (Shooting + Physical){TagSuffix(tFk)}", successChance = CalcOdds((st.shooting.level + st.physical.level) * 0.5f, 0.48f, maverickBonus, fkB), isShot = true, isSpectacular = true, playStyleTag = tFk, personalityLean = PersonalityType.Maverick });
                     break;
+                }
 
                 case MatchMomentType.DefensiveDuel:
+                {
+                    float defB = GetPsBonus(PlayStyleId.SlideTackle, 0.08f, 0.15f, out string defTag);
+                    string tDef = CombineTag(defTag);
                     m.headline = $"{minute}' • CRUCIAL DEFENSIVE DUEL!";
                     m.narrative = "The opposition striker bears down on goal! One stop could save the match.";
-                    m.options.Add(new MatchChoiceOption { label = "Timed Slide Tackle", description = "Win the ball cleanly (Defending)", successChance = CalcOdds(st.defending.level, 0.64f, 0.03f), isDefense = true });
-                    m.options.Add(new MatchChoiceOption { label = "Shoulder Charge", description = "Muscle striker off the ball (Physical)", successChance = CalcOdds(st.physical.level, 0.62f, 0.02f), isDefense = true });
-                    m.options.Add(new MatchChoiceOption { label = "Intercept & Counter", description = "Read pass & spark counter (Defending + Passing)", successChance = CalcOdds((st.defending.level + st.passing.level) * 0.5f, 0.56f, 0f), isDefense = true, isAssistPlay = true });
+                    m.options.Add(new MatchChoiceOption { label = "Timed Slide Tackle", description = $"Win the ball cleanly (Defending){TagSuffix(tDef)}", successChance = CalcOdds(st.defending.level, 0.64f, 0.03f, defB), isDefense = true, playStyleTag = tDef, personalityLean = PersonalityType.Heartbeat });
+                    m.options.Add(new MatchChoiceOption { label = "Shoulder Charge", description = $"Muscle striker off the ball (Physical){TagSuffix(clutchTag)}", successChance = CalcOdds(st.physical.level, 0.62f, 0.02f, 0f), isDefense = true, playStyleTag = clutchTag, personalityLean = PersonalityType.Heartbeat });
+                    m.options.Add(new MatchChoiceOption { label = "Intercept & Counter", description = $"Read pass & spark counter (Defending + Passing){TagSuffix(tDef)}", successChance = CalcOdds((st.defending.level + st.passing.level) * 0.5f, 0.56f, 0f, defB), isDefense = true, isAssistPlay = true, playStyleTag = tDef, personalityLean = PersonalityType.Virtuoso });
                     break;
+                }
             }
             return m;
+        }
+
+        private static string GetPlayStyleShortTag(PlayStyleId id, bool isPlus)
+        {
+            string s;
+            switch (id)
+            {
+                case PlayStyleId.FinesseShot: s = "FINESSE"; break;
+                case PlayStyleId.DeadBall: s = "DEAD-BALL"; break;
+                case PlayStyleId.IncisivePass: s = "INCISIVE"; break;
+                case PlayStyleId.QuickStep: s = "QUICK STEP"; break;
+                case PlayStyleId.SlideTackle: s = "ANTICIPATE"; break;
+                default: s = "CLUTCH"; break;
+            }
+            return isPlus ? s + "+" : s;
         }
 
         public string ResolveKeyMoment(int optionIndex)
@@ -421,6 +502,14 @@ namespace PitchLegend.Simulation
                 return msg;
             }
 
+            // Track Personality points based on player's tactical decision
+            int pPts = success ? 12 : 4;
+            if (opt.personalityLean == PersonalityType.Maverick) MaverickEarned += pPts;
+            else if (opt.personalityLean == PersonalityType.Virtuoso) VirtuosoEarned += pPts;
+            else HeartbeatEarned += pPts;
+
+            string psCallout = !string.IsNullOrEmpty(opt.playStyleTag) ? $" [{opt.playStyleTag}]" : "";
+
             if (opt.isDefense)
             {
                 if (success)
@@ -431,12 +520,12 @@ namespace PitchLegend.Simulation
                         UserAssists++;
                         IncrementUserTeamScore();
                         GoalFlashTimer = 0.9f;
-                        msg = $"{min}' - BRILLIANT INTERCEPTION! {Save.playerName} launches a counter for a GOAL! ({HomeGoals}-{AwayGoals})";
+                        msg = $"{min}' - BRILLIANT INTERCEPTION!{psCallout} {Save.playerName} launches a counter for a GOAL! ({HomeGoals}-{AwayGoals})";
                         TriggerBanner("COUNTER ASSIST!");
                     }
                     else
                     {
-                        msg = $"{min}' - MASSIVE STOP! {Save.playerName} shuts down the attack cleanly!";
+                        msg = $"{min}' - MASSIVE STOP!{psCallout} {Save.playerName} shuts down the attack cleanly!";
                         TriggerBanner("CLUTCH STOP!");
                     }
                 }
@@ -469,8 +558,8 @@ namespace PitchLegend.Simulation
                     _ballTarget = BallPosition;
                     GoalFlashTimer = 1.0f;
                     msg = opt.isSpectacular
-                        ? $"{min}' - WORLDIE!! {Save.playerName} unleashes an unstoppable {opt.label}! ({HomeGoals}-{AwayGoals})"
-                        : $"{min}' - GOAL!! {Save.playerName} buries the {opt.label}! ({HomeGoals}-{AwayGoals})";
+                        ? $"{min}' - WORLDIE!!{psCallout} {Save.playerName} unleashes an unstoppable {opt.label}! ({HomeGoals}-{AwayGoals})"
+                        : $"{min}' - GOAL!!{psCallout} {Save.playerName} buries the {opt.label}! ({HomeGoals}-{AwayGoals})";
                     TriggerBanner(opt.isSpectacular ? "WONDER GOAL!!" : "GOAL!!");
                 }
                 else
@@ -490,7 +579,7 @@ namespace PitchLegend.Simulation
                     BallPosition = Context.userIsHome ? new Vector2(0.95f, 0.5f) : new Vector2(0.05f, 0.5f);
                     _ballTarget = BallPosition;
                     GoalFlashTimer = 0.9f;
-                    msg = $"{min}' - ASSIST!! {Save.playerName}'s {opt.label} creates a clinical GOAL! ({HomeGoals}-{AwayGoals})";
+                    msg = $"{min}' - ASSIST!!{psCallout} {Save.playerName}'s {opt.label} creates a clinical GOAL! ({HomeGoals}-{AwayGoals})";
                     TriggerBanner("ASSIST!!");
                 }
                 else
@@ -590,7 +679,11 @@ namespace PitchLegend.Simulation
                 userInjuredInMatch = injuredInMatch,
                 injuryWeeks = injWeeks,
                 isWorldCupMatch = Context.isWorldCupMatch,
-                isManagerMatch = Context.isManagerMatch
+                isManagerMatch = Context.isManagerMatch,
+                isRivalryMatch = Context.isRivalryMatch,
+                maverickEarned = MaverickEarned,
+                virtuosoEarned = VirtuosoEarned,
+                heartbeatEarned = HeartbeatEarned + (userWon && userPlayed ? 8 : 0)
             };
             outcome.keyEvents.AddRange(Commentary);
             return outcome;

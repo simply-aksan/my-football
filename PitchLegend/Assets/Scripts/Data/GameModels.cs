@@ -4,232 +4,6 @@ using UnityEngine;
 
 namespace PitchLegend.Data
 {
-    public enum PlayerPosition
-    {
-        ST = 0,
-        LW = 1,
-        RW = 2,
-        CAM = 3,
-        CM = 4,
-        CDM = 5,
-        CB = 6,
-        LB = 7,
-        RB = 8,
-        GK = 9
-    }
-
-    public enum PlayerArchetype
-    {
-        AllRounder = 0,
-        Finisher = 1,
-        Playmaker = 2,
-        Speedster = 3,
-        Wall = 4
-    }
-
-    public enum TrainingType
-    {
-        Shooting = 0,
-        Passing = 1,
-        Dribbling = 2,
-        Pace = 3,
-        Physical = 4,
-        Defending = 5,
-        RestRecovery = 6
-    }
-
-    public enum SquadRole
-    {
-        Youth = 0,
-        Rotation = 1,
-        Starter = 2,
-        Star = 3
-    }
-
-    public enum MatchMomentType
-    {
-        ShotOnGoal = 0,
-        ThroughPass = 1,
-        DribbleRun = 2,
-        FreeKick = 3,
-        DefensiveDuel = 4,
-        ManagerTouchline = 5
-    }
-
-    public enum CompetitionType
-    {
-        League = 0,
-        ContinentalSemi = 1,
-        ContinentalFinal = 2,
-        NationalCupQF = 3,
-        NationalCupSF = 4,
-        NationalCupFinal = 5,
-        WorldCupQF = 6,
-        WorldCupSF = 7,
-        WorldCupFinal = 8
-    }
-
-    public enum ShopCategory
-    {
-        Gear = 0,
-        Coaching = 1,
-        Lifestyle = 2,
-        Medical = 3
-    }
-
-    public enum AwardCategory
-    {
-        ClubTrophy = 0,
-        IndividualMonthly = 1,
-        IndividualSeason = 2,
-        WorldHonor = 3,
-        ManagerAward = 4
-    }
-
-    public enum ManagerTactic
-    {
-        Balanced = 0,
-        Gegenpress = 1,
-        FastCounter = 2,
-        LowBlock = 3
-    }
-
-    public enum ManagerTrainFocus
-    {
-        Attacking = 0,
-        Defensive = 1,
-        Fitness = 2,
-        YouthAcademy = 3
-    }
-
-    [Serializable]
-    public class ModConfig
-    {
-        public float xpMultiplier = 1.0f;
-        public float salaryMultiplier = 1.0f;
-        public bool unlimitedStamina = false;
-        public bool noInjuries = false;
-        public bool alwaysStarter = false;
-        public bool easyTransferOffers = false;
-        public bool boostKeyMomentOdds = false;
-        public bool freeShopItems = false;
-        public bool forceWorldCupThisSeason = false;
-        public int fastSimSpeed = 1;
-
-        public ModConfig Clone()
-        {
-            return new ModConfig
-            {
-                xpMultiplier = xpMultiplier,
-                salaryMultiplier = salaryMultiplier,
-                unlimitedStamina = unlimitedStamina,
-                noInjuries = noInjuries,
-                alwaysStarter = alwaysStarter,
-                easyTransferOffers = easyTransferOffers,
-                boostKeyMomentOdds = boostKeyMomentOdds,
-                freeShopItems = freeShopItems,
-                forceWorldCupThisSeason = forceWorldCupThisSeason,
-                fastSimSpeed = fastSimSpeed
-            };
-        }
-
-        public void Clamp()
-        {
-            xpMultiplier = Mathf.Clamp(xpMultiplier, 0.5f, 10f);
-            salaryMultiplier = Mathf.Clamp(salaryMultiplier, 0.5f, 10f);
-            fastSimSpeed = Mathf.Clamp(fastSimSpeed, 1, 4);
-        }
-    }
-
-    [Serializable]
-    public class DivisionConfig
-    {
-        public int tier;
-        public string id;
-        public string name;
-        public string shortName;
-        public int promoteCount;
-        public int relegateCount;
-        public int continentalSpots;
-        public int baseSalaryMin;
-        public int baseSalaryMax;
-        public int championPrize;
-    }
-
-    [Serializable]
-    public class ClubConfig
-    {
-        public string id;
-        public string name;
-        public string shortName;
-        public int divisionTier;
-        public int rating;
-        public int facilities;
-        public string primaryColor;
-        public string secondaryColor;
-    }
-
-    [Serializable]
-    public class ShopItemConfig
-    {
-        public string id;
-        public string name;
-        public string description;
-        public ShopCategory category;
-        public int cost;
-        public bool isConsumable;
-        public string iconKey;
-
-        public int shootingBonus;
-        public int passingBonus;
-        public int dribblingBonus;
-        public int paceBonus;
-        public int physicalBonus;
-        public int defendingBonus;
-
-        public float xpBonusPct;
-        public float staminaDrainReductionPct;
-        public float weeklyStaminaBonus;
-        public float keyMomentOddsBonus;
-        public int extraTrainingSessions;
-        public float sponsorPayoutPct;
-
-        public int fanGrant;
-        public float moraleGrant;
-        public float coachTrustGrant;
-        public float instantStamina;
-        public bool clearsInjury;
-    }
-
-    [Serializable]
-    public class WorldConfig
-    {
-        public string worldName;
-        public string continentalCupName;
-        public string nationalCupName = "National FA Cup";
-        public List<string> nationalities = new List<string>();
-        public List<DivisionConfig> divisions = new List<DivisionConfig>();
-        public List<ClubConfig> clubs = new List<ClubConfig>();
-
-        public DivisionConfig GetDivision(int tier)
-        {
-            for (int i = 0; i < divisions.Count; i++)
-            {
-                if (divisions[i].tier == tier) return divisions[i];
-            }
-            return divisions.Count > 0 ? divisions[0] : null;
-        }
-
-        public ClubConfig GetClub(string clubId)
-        {
-            for (int i = 0; i < clubs.Count; i++)
-            {
-                if (clubs[i].id == clubId) return clubs[i];
-            }
-            return clubs.Count > 0 ? clubs[0] : null;
-        }
-    }
-
     [Serializable]
     public class AttributeValue
     {
@@ -381,8 +155,175 @@ namespace PitchLegend.Data
         public int goalsFor;
         public int goalsAgainst;
         public int points;
+        public int cleanSheets;
+        public List<string> recentForm = new List<string>(); // up to last 5: "W", "D", "L"
 
         public int GoalDifference => goalsFor - goalsAgainst;
+    }
+
+    [Serializable]
+    public class SquadMember
+    {
+        public string id;
+        public string name;
+        public string nationality;
+        public int age;
+        public PlayerPosition position;
+        public int baseOverall;
+        public int formDelta; // -3..+4 dynamic live form delta
+        public bool isStarter;
+        public bool isUser;
+        public int shirtNumber;
+
+        public int seasonApps;
+        public int seasonGoals;
+        public int seasonAssists;
+        public int seasonCleanSheets;
+        public float ratingSum;
+
+        public int DynamicOverall => Mathf.Clamp(baseOverall + formDelta, 45, 99);
+        public float AverageRating => seasonApps > 0 ? ratingSum / seasonApps : 0f;
+    }
+
+    [Serializable]
+    public class ClubSquadData
+    {
+        public string clubId;
+        public List<SquadMember> players = new List<SquadMember>();
+    }
+
+    [Serializable]
+    public class PersonalityProfile
+    {
+        public int maverick = 20;
+        public int virtuoso = 20;
+        public int heartbeat = 20;
+
+        public int TotalPoints => Mathf.Max(1, maverick + virtuoso + heartbeat);
+
+        public PersonalityType GetDominant()
+        {
+            if (maverick >= virtuoso && maverick >= heartbeat) return PersonalityType.Maverick;
+            if (virtuoso >= maverick && virtuoso >= heartbeat) return PersonalityType.Virtuoso;
+            return PersonalityType.Heartbeat;
+        }
+
+        public int GetPoints(PersonalityType type)
+        {
+            switch (type)
+            {
+                case PersonalityType.Maverick: return maverick;
+                case PersonalityType.Virtuoso: return virtuoso;
+                default: return heartbeat;
+            }
+        }
+
+        public int GetDominantLevel()
+        {
+            int top = GetPoints(GetDominant());
+            if (top >= 260) return 3;
+            if (top >= 120) return 2;
+            return 1;
+        }
+    }
+
+    [Serializable]
+    public class PlayStyleDefinition
+    {
+        public PlayStyleId id;
+        public string name;
+        public string plusName;
+        public string shortCode;
+        public string description;
+        public PersonalityType personality;
+        public TrainingType requiredStat;
+        public int baseStatThreshold;
+        public int plusStatThreshold;
+        public int basePersonalityReq;
+        public int plusPersonalityReq;
+    }
+
+    [Serializable]
+    public class TargetClubPlan
+    {
+        public string clubId;
+        public string clubName;
+        public int divisionTier;
+        public int targetOverall;
+        public int targetContributions; // Goals + Assists (or Clean Sheets for GK/DEF)
+        public bool usesCleanSheets;
+        public float targetAvgRating;
+        public bool completed;
+        public bool offerSent;
+    }
+
+    [Serializable]
+    public class MatchObjective
+    {
+        public string id;
+        public string description;
+        public MatchObjectiveType objectiveType;
+        public float targetValue;
+        public bool completed;
+        public int rewardXp;
+        public int rewardMoney;
+        public float rewardTrust;
+        public PersonalityType rewardPersonality;
+        public bool isRivalry;
+    }
+
+
+    [Serializable]
+    public class CareerDilemma
+    {
+        public string id;
+        public string source; // PRESS / LOCKER ROOM / AGENT / FANS
+        public string headline;
+        public string prompt;
+        public string[] optionLabels = new string[3];
+        public string[] optionEffects = new string[3];
+        public bool active;
+    }
+
+    [Serializable]
+    public class SocialPost
+    {
+        public int season;
+        public int week;
+        public string handle;
+        public string authorName;
+        public string tag;
+        public string accentHex;
+        public string body;
+        public int likes;
+    }
+
+    public class LeaguePlayerStatRow
+    {
+        public string playerName;
+        public string clubId;
+        public string clubShort;
+        public PlayerPosition position;
+        public int overall;
+        public int apps;
+        public int goals;
+        public int assists;
+        public int cleanSheets;
+        public float averageRating;
+        public bool isUser;
+    }
+
+    public class LeagueTeamAnalytics
+    {
+        public string bestAttackClub;
+        public int bestAttackGoals;
+        public string bestDefenseClub;
+        public int bestDefenseConceded;
+        public string topFormClub;
+        public string topFormString;
+        public float avgGoalsPerMatch;
+        public int totalGoals;
+        public int totalCleanSheets;
     }
 
     [Serializable]
@@ -633,6 +574,7 @@ namespace PitchLegend.Data
         // Player identity & state
         public string playerName = "Alex Pratama";
         public string nationality = "Indonesia";
+        public int avatarIndex = 0; // 0..3 selectable portraits
         public PlayerPosition position = PlayerPosition.ST;
         public PlayerArchetype archetype = PlayerArchetype.Finisher;
         public int age = 16;
@@ -688,6 +630,40 @@ namespace PitchLegend.Data
         public List<CareerSeasonRecord> seasonHistory = new List<CareerSeasonRecord>();
         public List<AwardRecord> awards = new List<AwardRecord>();
         public List<NewsItem> newsFeed = new List<NewsItem>();
+
+        // v3.1 Modern FC-Inspired Career Systems, Full Squads & Social Hub
+        public OriginStory originStory = OriginStory.CleanSlate;
+        public PersonalityProfile personality = new PersonalityProfile();
+        public List<int> equippedPlayStyles = new List<int>(); // up to 3 PlayStyleId ints
+        public TargetClubPlan targetClub = new TargetClubPlan();
+        public List<MatchObjective> currentMatchObjectives = new List<MatchObjective>();
+        public List<string> ownedInvestmentIds = new List<string>();
+        public CareerDilemma activeDilemma = new CareerDilemma();
+        public List<SocialPost> socialFeed = new List<SocialPost>();
+        public List<ClubSquadData> clubSquads = new List<ClubSquadData>();
+        public int rivalryMatchesWon = 0;
+
+        public bool OwnsInvestment(string invId)
+        {
+            return ownedInvestmentIds != null && ownedInvestmentIds.Contains(invId);
+        }
+
+        public bool HasEquippedPlayStyle(PlayStyleId ps)
+        {
+            return equippedPlayStyles != null && equippedPlayStyles.Contains((int)ps);
+        }
+
+        public string GetAvatarArtKey()
+        {
+            if (manager != null && manager.isActive) return "avatar_manager";
+            switch (Mathf.Clamp(avatarIndex, 0, 3))
+            {
+                case 1: return "avatar_player_2";
+                case 2: return "avatar_player_3";
+                case 3: return "avatar_player_4";
+                default: return "avatar_player";
+            }
+        }
 
         public int GetOverall()
         {
@@ -746,77 +722,4 @@ namespace PitchLegend.Data
         public bool isManagerMode;
     }
 
-    public class MatchContext
-    {
-        public FixtureData fixture;
-        public ClubConfig homeClub;
-        public ClubConfig awayClub;
-        public string homeNameOverride;
-        public string awayNameOverride;
-        public string homeShortOverride;
-        public string awayShortOverride;
-        public Color homeColorOverride;
-        public Color awayColorOverride;
-        public bool hasCustomColors;
-
-        public int homeRating;
-        public int awayRating;
-        public bool userIsHome;
-        public bool userIsStarter;
-        public bool userInjured;
-        public int userOverall;
-        public string competitionTitle;
-
-        public bool isWorldCupMatch;
-        public bool isManagerMatch;
-        public ManagerTactic managerTactic;
-        public float gearOddsBonus;
-        public float gearStaminaDiscount;
-
-        public string HomeName => !string.IsNullOrEmpty(homeNameOverride) ? homeNameOverride : (homeClub != null ? homeClub.name : "Home");
-        public string AwayName => !string.IsNullOrEmpty(awayNameOverride) ? awayNameOverride : (awayClub != null ? awayClub.name : "Away");
-        public string HomeShort => !string.IsNullOrEmpty(homeShortOverride) ? homeShortOverride : (homeClub != null ? homeClub.shortName : "HOM");
-        public string AwayShort => !string.IsNullOrEmpty(awayShortOverride) ? awayShortOverride : (awayClub != null ? awayClub.shortName : "AWY");
-    }
-
-    public class MatchChoiceOption
-    {
-        public string label;
-        public string description;
-        public float successChance; // 0..1
-        public bool isShot;
-        public bool isAssistPlay;
-        public bool isDefense;
-        public bool isSpectacular;
-        public int tacticalShift; // Manager mode: +1 attack, -1 defend, 2 super-sub
-    }
-
-    public class MatchKeyMoment
-    {
-        public int minute;
-        public MatchMomentType momentType;
-        public string headline;
-        public string narrative;
-        public List<MatchChoiceOption> options = new List<MatchChoiceOption>();
-    }
-
-    public class MatchOutcome
-    {
-        public FixtureData fixture;
-        public int homeGoals;
-        public int awayGoals;
-        public bool userPlayed;
-        public int userGoals;
-        public int userAssists;
-        public int spectacularGoals;
-        public float userRating;
-        public bool userMotm;
-        public float staminaSpent;
-        public float xpEarned;
-        public bool userInjuredInMatch;
-        public int injuryWeeks;
-        public bool isWorldCupMatch;
-        public bool isManagerMatch;
-        public List<string> keyEvents = new List<string>();
-    }
 }
