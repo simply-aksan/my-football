@@ -99,7 +99,11 @@ namespace PitchLegend.UI
 
         private void Awake()
         {
-            Application.targetFrameRate = 60;
+            int hz = Screen.currentResolution.refreshRate > 0 ? Screen.currentResolution.refreshRate : 60;
+            Application.targetFrameRate = Mathf.Clamp(hz, 60, 120);
+            QualitySettings.antiAliasing = 4;
+            QualitySettings.anisotropicFiltering = AnisotropicFiltering.ForceEnable;
+            QualitySettings.globalTextureMipmapLimit = 0;
             Screen.orientation = ScreenOrientation.Portrait;
 
             _world = ConfigAndSaveService.LoadWorldConfig();
@@ -111,12 +115,14 @@ namespace PitchLegend.UI
 
             BuildRootCanvas();
 
+#if UNITY_STANDALONE_WIN || UNITY_EDITOR
             string auditOutDir = GetCommandLineArgValue("--ui-audit-capture");
             if (!string.IsNullOrEmpty(auditOutDir))
             {
                 StartCoroutine(RunVisualAuditCoroutine(auditOutDir));
                 return;
             }
+#endif
 
             ShowTitleScreen();
         }
