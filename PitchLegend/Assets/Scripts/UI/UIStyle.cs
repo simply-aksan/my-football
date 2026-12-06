@@ -924,8 +924,9 @@ namespace PitchLegend.UI
                 {
                     Text lbl = CreateText("Label", bg.transform, label, fontSize, textColor, TextAnchor.MiddleCenter, FontStyle.Bold, dropShadow: outlineText, outline: outlineText);
                     lbl.resizeTextForBestFit = true;
-                    lbl.resizeTextMinSize = Mathf.Max(11, fontSize - 6);
+                    lbl.resizeTextMinSize = Mathf.Max(10, fontSize - 7);
                     lbl.resizeTextMaxSize = fontSize;
+                    lbl.verticalOverflow = VerticalWrapMode.Truncate;
                 }
             }
             else

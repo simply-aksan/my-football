@@ -58,8 +58,8 @@ namespace PitchLegend.UI
             // 2. Tactical Formation Pitch Container
             RectTransform pitchWrap = UIStyle.CreateRect("TacticalPitch433", parent);
             LayoutElement ple = pitchWrap.gameObject.AddComponent<LayoutElement>();
-            ple.minHeight = 760f;
-            ple.preferredHeight = 760f;
+            ple.minHeight = 670f;
+            ple.preferredHeight = 670f;
 
             Image pitchImg = UIStyle.CreatePanel("PitchBoard", pitchWrap, Color.white, false);
             Sprite boardSp = UIStyle.LoadUISprite("pitch_board_vertical");
@@ -119,7 +119,7 @@ namespace PitchLegend.UI
             token.anchorMin = normPos;
             token.anchorMax = normPos;
             token.pivot = new Vector2(0.5f, 0.5f);
-            token.sizeDelta = new Vector2(142f, 152f);
+            token.sizeDelta = new Vector2(126f, 136f);
 
             Image shield = token.gameObject.AddComponent<Image>();
             Sprite useSp = m.isUser ? goldShield : stdShield;

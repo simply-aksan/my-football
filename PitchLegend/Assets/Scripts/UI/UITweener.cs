@@ -217,7 +217,7 @@ namespace PitchLegend.UI
         }
     }
 
-    // Locks wide/maximized desktop windows to a crisp centered 9:16 (1080x1920) mobile viewport,
+    // Locks wide/maximized desktop windows to a crisp centered 9:16 (820x1458) mobile viewport,
     // while allowing native portrait phones (9:16, 9:19.5, 9:20) to fill edge-to-edge cleanly.
     public class ResponsivePortraitViewport : MonoBehaviour
     {
@@ -263,12 +263,12 @@ namespace PitchLegend.UI
 
             if (isWideDesktop)
             {
-                _scaler.matchWidthOrHeight = 1f; // Locks logical canvas height to 1920
+                _scaler.matchWidthOrHeight = 1f; // Locks logical canvas height to 1458
                 _safeRoot.anchorMin = new Vector2(0.5f, 0f);
                 _safeRoot.anchorMax = new Vector2(0.5f, 1f);
                 _safeRoot.pivot = new Vector2(0.5f, 0.5f);
                 _safeRoot.anchoredPosition = Vector2.zero;
-                _safeRoot.sizeDelta = new Vector2(1080f, 0f);
+                _safeRoot.sizeDelta = new Vector2(820f, 0f);
 
                 if (_bezelFrame != null)
                 {
@@ -278,12 +278,12 @@ namespace PitchLegend.UI
                     _bezelFrame.rectTransform.anchorMax = new Vector2(0.5f, 1f);
                     _bezelFrame.rectTransform.pivot = new Vector2(0.5f, 0.5f);
                     _bezelFrame.rectTransform.anchoredPosition = Vector2.zero;
-                    _bezelFrame.rectTransform.sizeDelta = new Vector2(1086f, 0f);
+                    _bezelFrame.rectTransform.sizeDelta = new Vector2(826f, 0f);
                 }
             }
             else
             {
-                _scaler.matchWidthOrHeight = 0f; // Locks logical canvas width to 1080
+                _scaler.matchWidthOrHeight = 0f; // Locks logical canvas width to 820
                 Rect safe = Screen.safeArea;
                 if (safe.width > 0 && safe.height > 0)
                 {

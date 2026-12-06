@@ -39,7 +39,7 @@ namespace PitchLegend.UI.Views
             hudBg.rectTransform.anchorMax = new Vector2(1f, 1f);
             hudBg.rectTransform.pivot = new Vector2(0.5f, 1f);
             hudBg.rectTransform.anchoredPosition = new Vector2(0f, -10f);
-            hudBg.rectTransform.sizeDelta = new Vector2(-24f, 126f);
+            hudBg.rectTransform.sizeDelta = new Vector2(-20f, 116f);
 
             TopHudView view = hudBg.gameObject.AddComponent<TopHudView>();
             view.Construct(hudBg.transform, onAvatarClick, onSettingsClick);
@@ -49,8 +49,8 @@ namespace PitchLegend.UI.Views
         private void Construct(Transform root, Action onAvatarClick, Action onSettingsClick)
         {
             HorizontalLayoutGroup hlg = root.gameObject.AddComponent<HorizontalLayoutGroup>();
-            hlg.padding = new RectOffset(16, 16, 14, 14);
-            hlg.spacing = 10f;
+            hlg.padding = new RectOffset(12, 12, 12, 12);
+            hlg.spacing = 8f;
             hlg.childAlignment = TextAnchor.MiddleCenter;
             hlg.childControlWidth = true;
             hlg.childControlHeight = true;
@@ -60,24 +60,24 @@ namespace PitchLegend.UI.Views
             // #5 Circular Illustrated Portrait Spotlight + #2 Game OVR Badge (0% overlap!)
             RectTransform profileCluster = UIStyle.CreateRect("ProfileCluster", root);
             HorizontalLayoutGroup pcHlg = profileCluster.gameObject.AddComponent<HorizontalLayoutGroup>();
-            pcHlg.spacing = 8f;
+            pcHlg.spacing = 6f;
             pcHlg.childAlignment = TextAnchor.MiddleCenter;
             pcHlg.childControlWidth = true;
             pcHlg.childControlHeight = true;
             pcHlg.childForceExpandWidth = false;
             pcHlg.childForceExpandHeight = false;
             LayoutElement pcLe = profileCluster.gameObject.AddComponent<LayoutElement>();
-            pcLe.minWidth = 144f;
-            pcLe.preferredWidth = 144f;
-            pcLe.minHeight = 82f;
-            pcLe.preferredHeight = 82f;
+            pcLe.minWidth = 126f;
+            pcLe.preferredWidth = 126f;
+            pcLe.minHeight = 72f;
+            pcLe.preferredHeight = 72f;
             pcLe.flexibleWidth = 0f;
             pcLe.flexibleHeight = 0f;
 
-            _avatarFrame = UIStyle.CreateCircularPortrait("AvatarBtn", profileCluster, UIStyle.LoadArtSprite("avatar_player"), 80f, UIStyle.AccentEmerald);
+            _avatarFrame = UIStyle.CreateCircularPortrait("AvatarBtn", profileCluster, UIStyle.LoadArtSprite("avatar_player"), 70f, UIStyle.AccentEmerald);
             _avatarArt = _avatarFrame.transform.Find("Mask/Art").GetComponent<Image>();
 
-            Image ovrSh = UIStyle.CreateOvrShield("HudOvrShield", profileCluster, 64, "OVR", 54f, 64f);
+            Image ovrSh = UIStyle.CreateOvrShield("HudOvrShield", profileCluster, 64, "OVR", 48f, 58f);
             _ovrNumText = ovrSh.transform.Find("OvrNum").GetComponent<Text>();
             _ovrSubText = ovrSh.transform.Find("OvrSub").GetComponent<Text>();
 
@@ -88,12 +88,12 @@ namespace PitchLegend.UI.Views
             profileCluster.gameObject.AddComponent<ButtonPunch>();
             avBtn.onClick.AddListener(() => onAvatarClick?.Invoke());
 
-            RectTransform centerRow = UIStyle.CreateHorizontalRow("CenterInfo", root, 10f, false);
+            RectTransform centerRow = UIStyle.CreateHorizontalRow("CenterInfo", root, 8f, false);
             LayoutElement crLe = centerRow.gameObject.AddComponent<LayoutElement>();
             crLe.flexibleWidth = 1f;
             crLe.flexibleHeight = 0f;
 
-            _clubCrestImg = UIStyle.CreateClubCrest("ClubCrest", centerRow, null, 48f);
+            _clubCrestImg = UIStyle.CreateClubCrest("ClubCrest", centerRow, null, 42f);
 
             RectTransform txtCol = UIStyle.CreateRect("TxtCol", centerRow);
             LayoutElement tcLe = txtCol.gameObject.AddComponent<LayoutElement>();
@@ -127,20 +127,20 @@ namespace PitchLegend.UI.Views
             _trustBar = UIStyle.CreateSmoothProgressBar("TrustBar", txtCol, 0.5f, UIStyle.AccentEmerald, 7f);
             _trustBarFill = _trustBar.transform.Find("Fill").GetComponent<Image>();
 
-            Image cashPill = UIStyle.CreatePillBadge("CashPill", root, "$5K", UIStyle.SurfaceInset, UIStyle.AccentGold, 17, 142f, 44f, iconKey: "coin", useMono: true);
+            Image cashPill = UIStyle.CreatePillBadge("CashPill", root, "$5K", UIStyle.SurfaceInset, UIStyle.AccentGold, 15, 118f, 42f, iconKey: "coin", useMono: true);
             _cashText = cashPill.transform.Find("Txt").GetComponent<Text>();
             _cashText.resizeTextForBestFit = true;
-            _cashText.resizeTextMinSize = 12;
-            _cashText.resizeTextMaxSize = 17;
+            _cashText.resizeTextMinSize = 11;
+            _cashText.resizeTextMaxSize = 15;
 
             // Circular Matte Settings Button (#3 / #5 style)
             Image setBg = UIStyle.CreatePanel("SettingsBtn", root, UIStyle.SurfaceElevated, false);
             setBg.sprite = UIStyle.CircleSprite;
             LayoutElement sLe = setBg.gameObject.AddComponent<LayoutElement>();
-            sLe.minWidth = 52f;
-            sLe.preferredWidth = 52f;
-            sLe.minHeight = 52f;
-            sLe.preferredHeight = 52f;
+            sLe.minWidth = 46f;
+            sLe.preferredWidth = 46f;
+            sLe.minHeight = 46f;
+            sLe.preferredHeight = 46f;
             sLe.flexibleWidth = 0f;
             sLe.flexibleHeight = 0f;
 
@@ -149,11 +149,11 @@ namespace PitchLegend.UI.Views
             setBg.gameObject.AddComponent<ButtonPunch>();
             setBtn.onClick.AddListener(() => onSettingsClick?.Invoke());
 
-            _settingsIcon = UIStyle.CreateIcon("Ic", setBg.transform, "settings", UIStyle.TextPrimary, 26f);
+            _settingsIcon = UIStyle.CreateIcon("Ic", setBg.transform, "settings", UIStyle.TextPrimary, 24f);
             _settingsIcon.rectTransform.anchorMin = new Vector2(0.5f, 0.5f);
             _settingsIcon.rectTransform.anchorMax = new Vector2(0.5f, 0.5f);
             _settingsIcon.rectTransform.anchoredPosition = Vector2.zero;
-            _settingsIcon.rectTransform.sizeDelta = new Vector2(26f, 26f);
+            _settingsIcon.rectTransform.sizeDelta = new Vector2(24f, 24f);
         }
 
         public void Refresh(CareerEngine engine, ModConfig mod, bool isModScreenOpen)

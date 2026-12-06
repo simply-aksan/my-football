@@ -26,13 +26,13 @@ namespace PitchLegend.UI.Views
             dockBg.rectTransform.anchorMin = new Vector2(0f, 0f);
             dockBg.rectTransform.anchorMax = new Vector2(1f, 0f);
             dockBg.rectTransform.pivot = new Vector2(0.5f, 0f);
-            dockBg.rectTransform.anchoredPosition = new Vector2(0f, 14f);
-            dockBg.rectTransform.sizeDelta = new Vector2(-28f, 106f);
+            dockBg.rectTransform.anchoredPosition = new Vector2(0f, 12f);
+            dockBg.rectTransform.sizeDelta = new Vector2(-24f, 102f);
 
             RectTransform row = UIStyle.CreateRect("NavRow", dockBg.transform);
-            UIStyle.StretchFill(row, 14f, 10f, 14f, 10f);
+            UIStyle.StretchFill(row, 10f, 8f, 10f, 8f);
             HorizontalLayoutGroup hlg = row.gameObject.AddComponent<HorizontalLayoutGroup>();
-            hlg.spacing = 6f;
+            hlg.spacing = 4f;
             hlg.childAlignment = TextAnchor.MiddleCenter;
             hlg.childControlWidth = true;
             hlg.childControlHeight = true;
@@ -54,7 +54,13 @@ namespace PitchLegend.UI.Views
             Action onClubTab)
         {
             if (_rowRoot == null || engine == null || engine.Save == null) return;
-            for (int i = _rowRoot.childCount - 1; i >= 0; i--) Destroy(_rowRoot.GetChild(i).gameObject);
+            for (int i = _rowRoot.childCount - 1; i >= 0; i--)
+            {
+                Transform c = _rowRoot.GetChild(i);
+                c.SetParent(null, false);
+                c.gameObject.SetActive(false);
+                Destroy(c.gameObject);
+            }
 
             CareerSaveData s = engine.Save;
             bool isMgr = s.manager.isActive;
@@ -104,8 +110,12 @@ namespace PitchLegend.UI.Views
             Color iconCol = active ? UIStyle.InkDark : UIStyle.TextSecondary;
             Color lblCol = active ? UIStyle.InkDark : UIStyle.TextMuted;
 
-            UIStyle.CreateIcon("Icon", stack, iconKey, iconCol, active ? 34f : 32f);
-            UIStyle.CreateText("Lbl", stack, label, active ? 14 : 13, lblCol, TextAnchor.MiddleCenter, FontStyle.Bold);
+            UIStyle.CreateIcon("Icon", stack, iconKey, iconCol, active ? 32f : 30f);
+            Text navLbl = UIStyle.CreateText("Lbl", stack, label, active ? 13 : 12, lblCol, TextAnchor.MiddleCenter, FontStyle.Bold);
+            navLbl.resizeTextForBestFit = true;
+            navLbl.resizeTextMinSize = 10;
+            navLbl.resizeTextMaxSize = active ? 13 : 12;
+            navLbl.verticalOverflow = VerticalWrapMode.Truncate;
 
             // Clean Alert Badge
             if (showDot)

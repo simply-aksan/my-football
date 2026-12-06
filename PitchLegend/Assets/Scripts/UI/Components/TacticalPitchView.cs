@@ -25,8 +25,8 @@ namespace PitchLegend.UI
             pitchImg.preserveAspect = false;
 
             LayoutElement le = pitchImg.gameObject.AddComponent<LayoutElement>();
-            le.minHeight = 520f;
-            le.preferredHeight = 540f;
+            le.minHeight = 450f;
+            le.preferredHeight = 465f;
 
             TacticalPitchView view = pitchImg.gameObject.AddComponent<TacticalPitchView>();
             view.Initialize(pitchImg.rectTransform, homeColor, awayColor, customStadium != null);
