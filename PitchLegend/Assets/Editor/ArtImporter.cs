@@ -8,6 +8,19 @@ namespace PitchLegend.Editor
         private void OnPreprocessTexture()
         {
             string p = assetPath.Replace('\\', '/');
+            if (p.Contains("Assets/AppIcons/"))
+            {
+                TextureImporter importer = (TextureImporter)assetImporter;
+                importer.textureType = TextureImporterType.Default;
+                importer.mipmapEnabled = false;
+                importer.alphaIsTransparency = true;
+                importer.isReadable = true;
+                importer.npotScale = TextureImporterNPOTScale.None;
+                importer.filterMode = FilterMode.Bilinear;
+                importer.maxTextureSize = 1024;
+                importer.textureCompression = TextureImporterCompression.Uncompressed;
+                return;
+            }
             if (p.Contains("Assets/Resources/Art/") || p.Contains("Assets/Resources/Crests/") || p.Contains("Assets/Resources/Flags/"))
             {
                 TextureImporter importer = (TextureImporter)assetImporter;

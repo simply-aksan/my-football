@@ -1,6 +1,8 @@
 using System;
 using System.IO;
 using UnityEditor;
+using UnityEditor.Android;
+using UnityEditor.Build;
 using UnityEditor.Build.Reporting;
 using UnityEditor.SceneManagement;
 using UnityEngine;
@@ -12,7 +14,7 @@ namespace PitchLegend.Editor
     public static class ProjectSetupAndBuild
     {
         private const string MainScenePath = "Assets/Scenes/Main.unity";
-        private const string ApkOutputPath = "Builds/PitchLegend-v8.0-2K.apk";
+        private const string ApkOutputPath = "Builds/PitchLegend-v8.1-2K.apk";
         private const string WinPreviewOutputPath = "Builds/WinPreview/PitchLegend-Preview.exe";
 
         [MenuItem("PitchLegend/1. Setup Main Scene & Project Settings")]
@@ -44,18 +46,20 @@ namespace PitchLegend.Editor
 
             PlayerSettings.companyName = "PitchLegend";
             PlayerSettings.productName = "Pitch Legend";
-            PlayerSettings.bundleVersion = "8.0.0";
+            PlayerSettings.bundleVersion = "8.1.0";
             PlayerSettings.runInBackground = true;
 
             PlayerSettings.SetApplicationIdentifier(BuildTargetGroup.Android, "com.pitchlegend.career");
             PlayerSettings.defaultInterfaceOrientation = UIOrientation.Portrait;
-            PlayerSettings.Android.bundleVersionCode = 9;
+            PlayerSettings.Android.bundleVersionCode = 10;
             PlayerSettings.Android.minSdkVersion = AndroidSdkVersions.AndroidApiLevel23;
             PlayerSettings.Android.targetSdkVersion = AndroidSdkVersions.AndroidApiLevelAuto;
             PlayerSettings.SetScriptingBackend(BuildTargetGroup.Android, ScriptingImplementation.IL2CPP);
             PlayerSettings.Android.targetArchitectures = AndroidArchitecture.ARM64 | AndroidArchitecture.ARMv7;
             PlayerSettings.Android.renderOutsideSafeArea = true;
             PlayerSettings.Android.optimizedFramePacing = true;
+
+            ConfigureCustomAppIcons();
 
             PlayerSettings.fullScreenMode = FullScreenMode.Windowed;
             PlayerSettings.defaultScreenWidth = 486;
@@ -64,7 +68,58 @@ namespace PitchLegend.Editor
             PlayerSettings.SetScriptingBackend(BuildTargetGroup.Standalone, ScriptingImplementation.Mono2x);
 
             AssetDatabase.SaveAssets();
-            Debug.Log("[PitchLegend] Main scene, 2K Graphics, Android & Windows 9:16 Preview v8.0 settings configured.");
+            Debug.Log("[PitchLegend] Main scene, Custom App Icons, 2K Graphics, Android & Windows 9:16 Preview v8.1 settings configured.");
+        }
+
+        private static void ConfigureCustomAppIcons()
+        {
+            if (Directory.Exists(Path.Combine(Application.dataPath, "AppIcons")))
+            {
+                AssetDatabase.ImportAsset("Assets/AppIcons", ImportAssetOptions.ImportRecursive | ImportAssetOptions.ForceUpdate);
+            }
+
+            Texture2D legacyIcon = AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/AppIcons/app_icon.png");
+            Texture2D roundIcon = AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/AppIcons/app_icon_round.png") ?? legacyIcon;
+            Texture2D adaptiveBg = AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/AppIcons/adaptive_bg.png");
+            Texture2D adaptiveFg = AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/AppIcons/adaptive_fg.png");
+
+            if (legacyIcon != null)
+            {
+                PlayerSettings.SetIcons(NamedBuildTarget.Unknown, new[] { legacyIcon }, IconKind.Any);
+
+                PlatformIcon[] legacyIcons = PlayerSettings.GetPlatformIcons(NamedBuildTarget.Android, AndroidPlatformIconKind.Legacy);
+                if (legacyIcons != null)
+                {
+                    for (int i = 0; i < legacyIcons.Length; i++) legacyIcons[i].SetTexture(legacyIcon);
+                    PlayerSettings.SetPlatformIcons(NamedBuildTarget.Android, AndroidPlatformIconKind.Legacy, legacyIcons);
+                }
+            }
+
+            if (roundIcon != null)
+            {
+                PlatformIcon[] roundIcons = PlayerSettings.GetPlatformIcons(NamedBuildTarget.Android, AndroidPlatformIconKind.Round);
+                if (roundIcons != null)
+                {
+                    for (int i = 0; i < roundIcons.Length; i++) roundIcons[i].SetTexture(roundIcon);
+                    PlayerSettings.SetPlatformIcons(NamedBuildTarget.Android, AndroidPlatformIconKind.Round, roundIcons);
+                }
+            }
+
+            if (adaptiveBg != null && adaptiveFg != null)
+            {
+                PlatformIcon[] adaptiveIcons = PlayerSettings.GetPlatformIcons(NamedBuildTarget.Android, AndroidPlatformIconKind.Adaptive);
+                if (adaptiveIcons != null)
+                {
+                    for (int i = 0; i < adaptiveIcons.Length; i++)
+                    {
+                        adaptiveIcons[i].SetTexture(adaptiveBg, 0);
+                        adaptiveIcons[i].SetTexture(adaptiveFg, 1);
+                    }
+                    PlayerSettings.SetPlatformIcons(NamedBuildTarget.Android, AndroidPlatformIconKind.Adaptive, adaptiveIcons);
+                }
+            }
+
+            Debug.Log($"[PitchLegend] App Icons configured: legacy={legacyIcon != null}, round={roundIcon != null}, adaptiveBg={adaptiveBg != null}, adaptiveFg={adaptiveFg != null}");
         }
 
         [MenuItem("PitchLegend/2. Build Windows 9:16 Mobile Preview (.exe)")]
@@ -98,12 +153,13 @@ namespace PitchLegend.Editor
             Debug.Log($"[PitchLegend] Windows 9:16 Mobile Preview v7.0 built successfully: {fullOutPath} ({fi.Length:N0} bytes)");
         }
 
-        [MenuItem("PitchLegend/3. Build Android APK (2K v8.0)")]
+        [MenuItem("PitchLegend/3. Build Android APK (2K v8.1)")]
         public static void BuildAndroidDebugApk()
         {
             SetupSceneAndSettings();
             AssetDatabase.ImportAsset("Assets/Resources/Art", ImportAssetOptions.ImportRecursive | ImportAssetOptions.ForceUpdate);
             AssetDatabase.ImportAsset("Assets/Resources/UI", ImportAssetOptions.ImportRecursive | ImportAssetOptions.ForceUpdate);
+            AssetDatabase.ImportAsset("Assets/AppIcons", ImportAssetOptions.ImportRecursive | ImportAssetOptions.ForceUpdate);
 
             string fullOutPath = Path.GetFullPath(ApkOutputPath);
             Directory.CreateDirectory(Path.GetDirectoryName(fullOutPath));
@@ -132,7 +188,7 @@ namespace PitchLegend.Editor
             }
 
             FileInfo fi = new FileInfo(fullOutPath);
-            Debug.Log($"[PitchLegend] Android 2K v8.0 APK built successfully: {fullOutPath} ({fi.Length:N0} bytes)");
+            Debug.Log($"[PitchLegend] Android 2K v8.1 APK built successfully: {fullOutPath} ({fi.Length:N0} bytes)");
         }
     }
 }
