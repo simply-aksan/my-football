@@ -26,8 +26,8 @@ namespace PitchLegend.UI.Views
             dockBg.rectTransform.anchorMin = new Vector2(0f, 0f);
             dockBg.rectTransform.anchorMax = new Vector2(1f, 0f);
             dockBg.rectTransform.pivot = new Vector2(0.5f, 0f);
-            dockBg.rectTransform.anchoredPosition = new Vector2(0f, 8f);
-            dockBg.rectTransform.sizeDelta = new Vector2(-22f, 118f);
+            dockBg.rectTransform.anchoredPosition = new Vector2(0f, 14f);
+            dockBg.rectTransform.sizeDelta = new Vector2(-28f, 106f);
 
             RectTransform row = UIStyle.CreateRect("NavRow", dockBg.transform);
             UIStyle.StretchFill(row, 14f, 10f, 14f, 10f);
@@ -77,7 +77,7 @@ namespace PitchLegend.UI.Views
             {
                 Sprite pod = UIStyle.LoadUISprite("game_dock_active_pill");
                 if (pod != null) { bg.sprite = pod; bg.type = Image.Type.Sliced; bg.color = Color.white; }
-                else { bg.sprite = UIStyle.FlatRoundedSprite; bg.type = Image.Type.Sliced; bg.color = new Color(0.07f, 0.28f, 0.30f, 0.92f); }
+                else { bg.sprite = UIStyle.FlatRoundedSprite; bg.type = Image.Type.Sliced; bg.color = UIStyle.AccentEmerald; }
             }
             else
             {
@@ -90,45 +90,33 @@ namespace PitchLegend.UI.Views
             punch.PlaySound = false;
             btn.onClick.AddListener(() => { UISoundFX.PlayTab(); onClick?.Invoke(); });
 
-            // Luminous top spotlight bar on active pod
-            if (active)
-            {
-                Image topGlow = UIStyle.CreatePanel("ActiveGlow", tabRt, UIStyle.AccentCyanFocus, true);
-                topGlow.raycastTarget = false;
-                topGlow.rectTransform.anchorMin = new Vector2(0.24f, 1f);
-                topGlow.rectTransform.anchorMax = new Vector2(0.76f, 1f);
-                topGlow.rectTransform.pivot = new Vector2(0.5f, 1f);
-                topGlow.rectTransform.anchoredPosition = new Vector2(0f, -2f);
-                topGlow.rectTransform.sizeDelta = new Vector2(0f, 4f);
-            }
-
-            // Icon + Crisp Label stack
+            // Icon + Crisp Label stack (#3 Signature: Solid Volt Lime Active Pill + Dark Ink Icon & Label!)
             RectTransform stack = UIStyle.CreateRect("Stack", tabRt);
-            UIStyle.StretchFill(stack, 4f, 8f, 4f, 10f);
+            UIStyle.StretchFill(stack, 6f, 8f, 6f, 8f);
             VerticalLayoutGroup vlg = stack.gameObject.AddComponent<VerticalLayoutGroup>();
-            vlg.spacing = 4f;
+            vlg.spacing = 3f;
             vlg.childAlignment = TextAnchor.MiddleCenter;
             vlg.childControlWidth = true;
             vlg.childControlHeight = true;
             vlg.childForceExpandWidth = false;
             vlg.childForceExpandHeight = false;
 
-            Color iconCol = active ? UIStyle.AccentCyanFocus : UIStyle.TextSecondary;
-            Color lblCol = active ? Color.white : UIStyle.TextMuted;
+            Color iconCol = active ? UIStyle.InkDark : UIStyle.TextSecondary;
+            Color lblCol = active ? UIStyle.InkDark : UIStyle.TextMuted;
 
-            UIStyle.CreateIcon("Icon", stack, iconKey, iconCol, active ? 40f : 34f);
-            UIStyle.CreateText("Lbl", stack, label, active ? 15 : 14, lblCol, TextAnchor.MiddleCenter, FontStyle.Bold, dropShadow: active, outline: active);
+            UIStyle.CreateIcon("Icon", stack, iconKey, iconCol, active ? 34f : 32f);
+            UIStyle.CreateText("Lbl", stack, label, active ? 14 : 13, lblCol, TextAnchor.MiddleCenter, FontStyle.Bold);
 
-            // Pulsing Game Alert Badge
+            // Clean Alert Badge
             if (showDot)
             {
                 bool urgent = badgeText == "!";
-                Image pip = UIStyle.CreatePanel("Pip", tabRt, urgent ? UIStyle.AccentDanger : UIStyle.AccentEmerald, false);
+                Image pip = UIStyle.CreatePanel("Pip", tabRt, urgent ? UIStyle.AccentDanger : (active ? UIStyle.InkDark : UIStyle.AccentEmerald), false);
                 pip.sprite = UIStyle.CircleSprite;
                 pip.raycastTarget = false;
-                pip.rectTransform.anchorMin = new Vector2(0.66f, 0.74f);
-                pip.rectTransform.anchorMax = new Vector2(0.66f, 0.74f);
-                pip.rectTransform.sizeDelta = new Vector2(26f, 26f);
+                pip.rectTransform.anchorMin = new Vector2(0.70f, 0.76f);
+                pip.rectTransform.anchorMax = new Vector2(0.70f, 0.76f);
+                pip.rectTransform.sizeDelta = new Vector2(24f, 24f);
                 if (urgent)
                 {
                     PulseGlow pg = pip.gameObject.AddComponent<PulseGlow>();
@@ -137,7 +125,7 @@ namespace PitchLegend.UI.Views
                 }
                 if (!string.IsNullOrEmpty(badgeText))
                 {
-                    Text bt = UIStyle.CreateText("BT", pip.transform, badgeText, 14, urgent ? Color.white : UIStyle.BgCanvas, TextAnchor.MiddleCenter, FontStyle.Bold, useMono: true, outline: urgent);
+                    Text bt = UIStyle.CreateText("BT", pip.transform, badgeText, 13, urgent ? Color.white : (active ? UIStyle.AccentEmerald : UIStyle.InkDark), TextAnchor.MiddleCenter, FontStyle.Bold, useMono: true);
                     UIStyle.StretchFill(bt.rectTransform);
                 }
             }

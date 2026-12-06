@@ -49,17 +49,20 @@ namespace PitchLegend.UI
             topH.childControlWidth = true;
             topH.childControlHeight = true;
             topH.childForceExpandWidth = false;
+            topH.childForceExpandHeight = false;
 
             // Left identity column
             RectTransform leftCol = UIStyle.CreateRect("LeftCol", topArea);
             LayoutElement lcLe = leftCol.gameObject.AddComponent<LayoutElement>();
             lcLe.minWidth = cardWidth * 0.30f;
             lcLe.preferredWidth = cardWidth * 0.30f;
+            lcLe.flexibleHeight = 0f;
             VerticalLayoutGroup lv = leftCol.gameObject.AddComponent<VerticalLayoutGroup>();
             lv.spacing = 4f;
             lv.childAlignment = TextAnchor.MiddleCenter;
             lv.childControlWidth = true;
             lv.childControlHeight = true;
+            lv.childForceExpandWidth = false;
             lv.childForceExpandHeight = false;
 
             UIStyle.CreateText("OVR", leftCol, overall.ToString(), 46, Color.white, TextAnchor.MiddleCenter, FontStyle.Bold, useMono: true, dropShadow: true);
@@ -93,7 +96,11 @@ namespace PitchLegend.UI
             nameBand.rectTransform.offsetMax = Vector2.zero;
 
             Text nameTxt = UIStyle.CreateText("Name", nameBand.transform, (playerName ?? "PLAYER").ToUpperInvariant(), 24, Color.white, TextAnchor.MiddleCenter, FontStyle.Bold, dropShadow: true);
-            UIStyle.StretchFill(nameTxt.rectTransform, 8f, 2f, 8f, 2f);
+            nameTxt.resizeTextForBestFit = true;
+            nameTxt.resizeTextMinSize = 14;
+            nameTxt.resizeTextMaxSize = 24;
+            nameTxt.verticalOverflow = VerticalWrapMode.Truncate;
+            UIStyle.StretchFill(nameTxt.rectTransform, 10f, 2f, 10f, 2f);
 
             // Bottom 2x3 Stats Grid
             RectTransform statGrid = UIStyle.CreateRect("StatGrid", cardBg.transform);

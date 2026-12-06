@@ -12,17 +12,17 @@ namespace PitchLegend.UI
         // Normalized 4-3-3 coordinates (x: 0..1 left-right, y: 0..1 bottom GK to top Attack)
         private static readonly Vector2[] SlotCoords433 =
         {
-            new Vector2(0.50f, 0.11f), // 0: GK
-            new Vector2(0.15f, 0.32f), // 1: LB
-            new Vector2(0.38f, 0.28f), // 2: LCB
-            new Vector2(0.62f, 0.28f), // 3: RCB
-            new Vector2(0.85f, 0.32f), // 4: RB
-            new Vector2(0.50f, 0.50f), // 5: CDM
-            new Vector2(0.24f, 0.61f), // 6: LCM
-            new Vector2(0.76f, 0.61f), // 7: RCM / CAM
-            new Vector2(0.18f, 0.84f), // 8: LW
-            new Vector2(0.50f, 0.88f), // 9: ST
-            new Vector2(0.82f, 0.84f)  // 10: RW
+            new Vector2(0.50f, 0.13f), // 0: GK
+            new Vector2(0.15f, 0.31f), // 1: LB
+            new Vector2(0.38f, 0.27f), // 2: LCB
+            new Vector2(0.62f, 0.27f), // 3: RCB
+            new Vector2(0.85f, 0.31f), // 4: RB
+            new Vector2(0.50f, 0.47f), // 5: CDM
+            new Vector2(0.24f, 0.59f), // 6: LCM
+            new Vector2(0.76f, 0.59f), // 7: RCM / CAM
+            new Vector2(0.18f, 0.79f), // 8: LW
+            new Vector2(0.50f, 0.85f), // 9: ST
+            new Vector2(0.82f, 0.79f)  // 10: RW
         };
 
         public static void Build(
@@ -49,7 +49,13 @@ namespace PitchLegend.UI
             // Sort starters GK -> DEF -> MID -> FWD to align cleanly with 4-3-3 coordinates
             starters.Sort((a, b) => PosOrder(a.position).CompareTo(PosOrder(b.position)));
 
-            // 1. Tactical Formation Pitch Container
+            // 1. Formation Header Strip cleanly ABOVE pitch (ZERO overlap with ST shield!)
+            RectTransform formBar = UIStyle.CreateHorizontalRow("FormHeaderBar", parent, 8f, false);
+            Image formTag = UIStyle.CreatePillBadge("FormBadge", formBar, "4-3-3 TACTICAL XI  •  TAP ANY PLAYER", UIStyle.SurfaceCard, UIStyle.AccentEmerald, 14, 0f, 36f, useMono: true);
+            LayoutElement ftle = UIStyle.EnsureLayoutElement(formTag);
+            ftle.flexibleWidth = 1f;
+
+            // 2. Tactical Formation Pitch Container
             RectTransform pitchWrap = UIStyle.CreateRect("TacticalPitch433", parent);
             LayoutElement ple = pitchWrap.gameObject.AddComponent<LayoutElement>();
             ple.minHeight = 760f;
@@ -67,13 +73,6 @@ namespace PitchLegend.UI
                 pitchImg.color = new Color(0.05f, 0.16f, 0.14f, 0.96f);
             }
             UIStyle.StretchFill(pitchImg.rectTransform);
-
-            // Top Formation Label Pill
-            Image formTag = UIStyle.CreatePillBadge("FormBadge", pitchWrap, "4-3-3 TACTICAL XI  •  TAP PLAYER", new Color(0.04f, 0.08f, 0.14f, 0.86f), UIStyle.AccentCyanFocus, 13, 336f, 32f, useMono: true);
-            formTag.rectTransform.anchorMin = new Vector2(0.5f, 1f);
-            formTag.rectTransform.anchorMax = new Vector2(0.5f, 1f);
-            formTag.rectTransform.pivot = new Vector2(0.5f, 1f);
-            formTag.rectTransform.anchoredPosition = new Vector2(0f, -10f);
 
             Sprite stdShield = UIStyle.LoadUISprite("pitch_shield_token");
             Sprite goldShield = UIStyle.LoadUISprite("pitch_shield_gold");
@@ -120,7 +119,7 @@ namespace PitchLegend.UI
             token.anchorMin = normPos;
             token.anchorMax = normPos;
             token.pivot = new Vector2(0.5f, 0.5f);
-            token.sizeDelta = new Vector2(148f, 158f);
+            token.sizeDelta = new Vector2(142f, 152f);
 
             Image shield = token.gameObject.AddComponent<Image>();
             Sprite useSp = m.isUser ? goldShield : stdShield;
@@ -172,7 +171,10 @@ namespace PitchLegend.UI
             else
             {
                 Color kitCol = club != null ? UIStyle.Hex(club.primaryColor) : UIStyle.SurfaceCard;
-                Image badge = UIStyle.CreatePanel("NumCircle", token, new Color(kitCol.r * 0.65f, kitCol.g * 0.65f, kitCol.b * 0.65f, 0.92f), false);
+                float lum = kitCol.r * 0.299f + kitCol.g * 0.587f + kitCol.b * 0.114f;
+                Color circleBg = lum > 0.52f ? Color.Lerp(kitCol, UIStyle.BgCanvas, 0.28f) : new Color(kitCol.r * 0.65f, kitCol.g * 0.65f, kitCol.b * 0.65f, 0.94f);
+                Color numCol = lum > 0.52f ? UIStyle.Hex("#070B14") : Color.white;
+                Image badge = UIStyle.CreatePanel("NumCircle", token, circleBg, false);
                 badge.sprite = UIStyle.CircleSprite;
                 badge.raycastTarget = false;
                 badge.rectTransform.anchorMin = new Vector2(0.32f, 0.31f);
@@ -180,12 +182,12 @@ namespace PitchLegend.UI
                 badge.rectTransform.offsetMin = Vector2.zero;
                 badge.rectTransform.offsetMax = Vector2.zero;
 
-                Text num = UIStyle.CreateText("N", badge.transform, $"#{m.shirtNumber}", 16, Color.white, TextAnchor.MiddleCenter, FontStyle.Bold, useMono: true, dropShadow: true);
+                Text num = UIStyle.CreateText("N", badge.transform, $"#{m.shirtNumber}", 16, numCol, TextAnchor.MiddleCenter, FontStyle.Bold, useMono: true, dropShadow: lum <= 0.52f);
                 UIStyle.StretchFill(num.rectTransform);
             }
 
             // Slim Form/Sharpness Bar
-            Image bar = UIStyle.CreatePanel("SharpBar", token, m.isUser ? UIStyle.AccentGold : (isRival ? UIStyle.AccentCyanFocus : UIStyle.AccentEmerald), false);
+            Image bar = UIStyle.CreatePanel("SharpBar", token, m.isUser ? UIStyle.AccentEmerald : (isRival ? UIStyle.AccentGold : UIStyle.AccentSky), false);
             bar.raycastTarget = false;
             bar.rectTransform.anchorMin = new Vector2(0.20f, 0.23f);
             bar.rectTransform.anchorMax = new Vector2(0.80f, 0.255f);
@@ -207,6 +209,9 @@ namespace PitchLegend.UI
             Color bg = m.isUser ? UIStyle.PrestigeSurface : (isRival ? new Color(0.08f, 0.24f, 0.28f, 0.92f) : UIStyle.SurfaceElevated);
             Image card = UIStyle.CreatePanel($"Sub_{m.id}", row, bg, true);
             LayoutElement le = card.gameObject.AddComponent<LayoutElement>();
+            le.minWidth = 0f;
+            le.preferredWidth = 0f;
+            le.flexibleWidth = 1f;
             le.minHeight = 88f;
             le.preferredHeight = 88f;
 

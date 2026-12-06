@@ -7,10 +7,10 @@ namespace PitchLegend.UI
     public class RadarChartGraphic : MaskableGraphic
     {
         public float[] NormalizedValues = { 0.6f, 0.6f, 0.6f, 0.6f, 0.6f, 0.6f };
-        public Color FillColor = new Color(0.063f, 0.725f, 0.506f, 0.42f);
-        public Color OutlineColor = new Color(0.204f, 0.827f, 0.600f, 1f);
-        public Color GridColor = new Color(0.392f, 0.502f, 0.686f, 0.35f);
-        public Color BgHexColor = new Color(0.055f, 0.090f, 0.161f, 0.88f);
+        public Color FillColor = new Color(0.714f, 1.0f, 0.102f, 0.28f);
+        public Color OutlineColor = new Color(0.714f, 1.0f, 0.102f, 1f);
+        public Color GridColor = new Color(0.32f, 0.46f, 0.39f, 0.42f);
+        public Color BgHexColor = new Color(0.055f, 0.086f, 0.072f, 0.92f);
 
         public void SetStats(PlayerStats stats)
         {
@@ -130,14 +130,24 @@ namespace PitchLegend.UI
         public static RectTransform BuildWidget(Transform parent, PlayerStats stats, float height = 310f)
         {
             Image wrap = UIStyle.CreatePanel("RadarWrap", parent, UIStyle.SurfaceCard, true);
+            Sprite sp = UIStyle.LoadUISprite("game_panel_obsidian");
+            if (sp != null) { wrap.sprite = sp; wrap.type = Image.Type.Sliced; wrap.color = Color.white; }
             LayoutElement le = wrap.gameObject.AddComponent<LayoutElement>();
             le.minHeight = height;
             le.preferredHeight = height;
 
+            Text hdr = UIStyle.CreateText("RadarHdr", wrap.transform, "ATTRIBUTE HEXAGON", 13, UIStyle.AccentCyanFocus, TextAnchor.UpperLeft, FontStyle.Bold, useMono: true);
+            hdr.rectTransform.anchorMin = new Vector2(0f, 1f);
+            hdr.rectTransform.anchorMax = new Vector2(0.55f, 1f);
+            hdr.rectTransform.pivot = new Vector2(0f, 1f);
+            hdr.rectTransform.anchoredPosition = new Vector2(22f, -14f);
+            hdr.rectTransform.sizeDelta = new Vector2(0f, 22f);
+
             RectTransform chartRt = UIStyle.CreateRect("RadarGraphic", wrap.transform);
             chartRt.anchorMin = new Vector2(0.5f, 0.5f);
             chartRt.anchorMax = new Vector2(0.5f, 0.5f);
-            chartRt.sizeDelta = new Vector2(height * 0.86f, height * 0.86f);
+            chartRt.anchoredPosition = new Vector2(0f, -4f);
+            chartRt.sizeDelta = new Vector2(height * 0.80f, height * 0.80f);
             RadarChartGraphic chart = chartRt.gameObject.AddComponent<RadarChartGraphic>();
             chart.raycastTarget = false;
             chart.SetStats(stats);
@@ -147,13 +157,13 @@ namespace PitchLegend.UI
                 ? new[] { stats.shooting.level, stats.passing.level, stats.dribbling.level, stats.pace.level, stats.physical.level, stats.defending.level }
                 : new[] { 50, 50, 50, 50, 50, 50 };
 
-            float lblDist = height * 0.43f;
+            float lblDist = height * 0.40f;
             for (int i = 0; i < 6; i++)
             {
                 Vector2 dir = AxisDir(i);
-                Vector2 pos = new Vector2(dir.x * (lblDist * 1.28f), dir.y * lblDist);
-                Text t = UIStyle.CreateText($"RL_{i}", wrap.transform, $"{labels[i]} {values[i]}", 20,
-                    values[i] >= 80 ? UIStyle.AccentGold : UIStyle.TextPrimary, TextAnchor.MiddleCenter, FontStyle.Bold, useMono: true);
+                Vector2 pos = new Vector2(dir.x * (lblDist * 1.32f), dir.y * lblDist - 4f);
+                Text t = UIStyle.CreateText($"RL_{i}", wrap.transform, $"{labels[i]} {values[i]}", 19,
+                    values[i] >= 80 ? UIStyle.AccentGold : UIStyle.TextPrimary, TextAnchor.MiddleCenter, FontStyle.Bold, useMono: true, dropShadow: true);
                 t.rectTransform.anchorMin = new Vector2(0.5f, 0.5f);
                 t.rectTransform.anchorMax = new Vector2(0.5f, 0.5f);
                 t.rectTransform.anchoredPosition = pos;

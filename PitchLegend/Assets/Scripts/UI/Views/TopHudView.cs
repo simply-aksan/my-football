@@ -9,7 +9,6 @@ namespace PitchLegend.UI.Views
     // Floating Stadium Broadcast Glass Top HUD (v6.0 Multi-League & Loan Ready)
     public class TopHudView : MonoBehaviour
     {
-        private Image _clubEnergyStrip;
         private Image _avatarFrame;
         private Image _avatarArt;
         private Text _ovrNumText;
@@ -39,8 +38,8 @@ namespace PitchLegend.UI.Views
             hudBg.rectTransform.anchorMin = new Vector2(0f, 1f);
             hudBg.rectTransform.anchorMax = new Vector2(1f, 1f);
             hudBg.rectTransform.pivot = new Vector2(0.5f, 1f);
-            hudBg.rectTransform.anchoredPosition = new Vector2(0f, -6f);
-            hudBg.rectTransform.sizeDelta = new Vector2(-18f, 146f);
+            hudBg.rectTransform.anchoredPosition = new Vector2(0f, -10f);
+            hudBg.rectTransform.sizeDelta = new Vector2(-24f, 126f);
 
             TopHudView view = hudBg.gameObject.AddComponent<TopHudView>();
             view.Construct(hudBg.transform, onAvatarClick, onSettingsClick);
@@ -49,97 +48,112 @@ namespace PitchLegend.UI.Views
 
         private void Construct(Transform root, Action onAvatarClick, Action onSettingsClick)
         {
-            _clubEnergyStrip = UIStyle.CreatePanel("ClubRim", root, UIStyle.AccentCyanFocus, true);
-            Sprite rb = UIStyle.LoadUISprite("game_rarity_bar");
-            if (rb != null) { _clubEnergyStrip.sprite = rb; _clubEnergyStrip.type = Image.Type.Sliced; }
-            _clubEnergyStrip.raycastTarget = false;
-            _clubEnergyStrip.gameObject.AddComponent<LayoutElement>().ignoreLayout = true;
-            _clubEnergyStrip.rectTransform.anchorMin = new Vector2(0.05f, 1f);
-            _clubEnergyStrip.rectTransform.anchorMax = new Vector2(0.95f, 1f);
-            _clubEnergyStrip.rectTransform.pivot = new Vector2(0.5f, 1f);
-            _clubEnergyStrip.rectTransform.anchoredPosition = new Vector2(0f, -5f);
-            _clubEnergyStrip.rectTransform.sizeDelta = new Vector2(0f, 4f);
-
             HorizontalLayoutGroup hlg = root.gameObject.AddComponent<HorizontalLayoutGroup>();
-            hlg.padding = new RectOffset(20, 20, 16, 18);
-            hlg.spacing = 12f;
+            hlg.padding = new RectOffset(16, 16, 14, 14);
+            hlg.spacing = 10f;
             hlg.childAlignment = TextAnchor.MiddleCenter;
             hlg.childControlWidth = true;
             hlg.childControlHeight = true;
             hlg.childForceExpandWidth = false;
             hlg.childForceExpandHeight = false;
 
-            RectTransform avWrap = UIStyle.CreateRect("AvatarWrap", root);
-            LayoutElement avLe = avWrap.gameObject.AddComponent<LayoutElement>();
-            avLe.minWidth = 104f;
-            avLe.preferredWidth = 104f;
-            avLe.minHeight = 104f;
-            avLe.preferredHeight = 104f;
+            // #5 Circular Illustrated Portrait Spotlight + #2 Game OVR Badge (0% overlap!)
+            RectTransform profileCluster = UIStyle.CreateRect("ProfileCluster", root);
+            HorizontalLayoutGroup pcHlg = profileCluster.gameObject.AddComponent<HorizontalLayoutGroup>();
+            pcHlg.spacing = 8f;
+            pcHlg.childAlignment = TextAnchor.MiddleCenter;
+            pcHlg.childControlWidth = true;
+            pcHlg.childControlHeight = true;
+            pcHlg.childForceExpandWidth = false;
+            pcHlg.childForceExpandHeight = false;
+            LayoutElement pcLe = profileCluster.gameObject.AddComponent<LayoutElement>();
+            pcLe.minWidth = 144f;
+            pcLe.preferredWidth = 144f;
+            pcLe.minHeight = 82f;
+            pcLe.preferredHeight = 82f;
+            pcLe.flexibleWidth = 0f;
+            pcLe.flexibleHeight = 0f;
 
-            _avatarFrame = UIStyle.CreateArtThumbnail("AvatarBtn", avWrap, "avatar_player", 86f, UIStyle.AccentCyanFocus);
-            _avatarFrame.rectTransform.anchorMin = new Vector2(0f, 0.5f);
-            _avatarFrame.rectTransform.anchorMax = new Vector2(0f, 0.5f);
-            _avatarFrame.rectTransform.pivot = new Vector2(0f, 0.5f);
-            _avatarFrame.rectTransform.anchoredPosition = Vector2.zero;
+            _avatarFrame = UIStyle.CreateCircularPortrait("AvatarBtn", profileCluster, UIStyle.LoadArtSprite("avatar_player"), 80f, UIStyle.AccentEmerald);
             _avatarArt = _avatarFrame.transform.Find("Mask/Art").GetComponent<Image>();
 
-            Image ovrSh = UIStyle.CreateOvrShield("HudOvrShield", avWrap, 64, "OVR", 54f, 62f);
-            ovrSh.rectTransform.anchorMin = new Vector2(1f, 0f);
-            ovrSh.rectTransform.anchorMax = new Vector2(1f, 0f);
-            ovrSh.rectTransform.pivot = new Vector2(1f, 0f);
-            ovrSh.rectTransform.anchoredPosition = new Vector2(4f, -4f);
+            Image ovrSh = UIStyle.CreateOvrShield("HudOvrShield", profileCluster, 64, "OVR", 54f, 64f);
             _ovrNumText = ovrSh.transform.Find("OvrNum").GetComponent<Text>();
             _ovrSubText = ovrSh.transform.Find("OvrSub").GetComponent<Text>();
 
-            Button avBtn = avWrap.gameObject.AddComponent<Button>();
+            Image clusterHit = profileCluster.gameObject.AddComponent<Image>();
+            clusterHit.color = Color.clear;
+            Button avBtn = profileCluster.gameObject.AddComponent<Button>();
             avBtn.targetGraphic = _avatarFrame;
-            avWrap.gameObject.AddComponent<ButtonPunch>();
+            profileCluster.gameObject.AddComponent<ButtonPunch>();
             avBtn.onClick.AddListener(() => onAvatarClick?.Invoke());
 
             RectTransform centerRow = UIStyle.CreateHorizontalRow("CenterInfo", root, 10f, false);
-            centerRow.gameObject.AddComponent<LayoutElement>().flexibleWidth = 1f;
+            LayoutElement crLe = centerRow.gameObject.AddComponent<LayoutElement>();
+            crLe.flexibleWidth = 1f;
+            crLe.flexibleHeight = 0f;
 
-            _clubCrestImg = UIStyle.CreateClubCrest("ClubCrest", centerRow, null, 56f);
+            _clubCrestImg = UIStyle.CreateClubCrest("ClubCrest", centerRow, null, 48f);
 
             RectTransform txtCol = UIStyle.CreateRect("TxtCol", centerRow);
-            txtCol.gameObject.AddComponent<LayoutElement>().flexibleWidth = 1f;
+            LayoutElement tcLe = txtCol.gameObject.AddComponent<LayoutElement>();
+            tcLe.flexibleWidth = 1f;
+            tcLe.flexibleHeight = 0f;
             VerticalLayoutGroup tv = txtCol.gameObject.AddComponent<VerticalLayoutGroup>();
             tv.spacing = 4f;
+            tv.childAlignment = TextAnchor.MiddleLeft;
             tv.childControlWidth = true;
             tv.childControlHeight = true;
+            tv.childForceExpandWidth = true;
+            tv.childForceExpandHeight = false;
 
-            _clubNameText = UIStyle.CreateText("ClubName", txtCol, "CLUB NAME", 21, UIStyle.TextPrimary, TextAnchor.MiddleLeft, FontStyle.Bold, dropShadow: true, outline: true);
-            _metaLineText = UIStyle.CreateText("MetaLine", txtCol, "S1 • WK 1/38 • LIGA 1 #1", 15, UIStyle.AccentCyanFocus, TextAnchor.MiddleLeft, FontStyle.Bold, useMono: true, dropShadow: true);
-            _trustBar = UIStyle.CreateSmoothProgressBar("TrustBar", txtCol, 0.5f, UIStyle.AccentEmerald, 10f);
+            _clubNameText = UIStyle.CreateText("ClubName", txtCol, "CLUB NAME", 20, UIStyle.TextPrimary, TextAnchor.MiddleLeft, FontStyle.Bold);
+            _clubNameText.resizeTextForBestFit = true;
+            _clubNameText.resizeTextMinSize = 13;
+            _clubNameText.resizeTextMaxSize = 20;
+            _clubNameText.horizontalOverflow = HorizontalWrapMode.Wrap;
+            _clubNameText.verticalOverflow = VerticalWrapMode.Truncate;
+            LayoutElement cnLe = _clubNameText.gameObject.AddComponent<LayoutElement>();
+            cnLe.minHeight = 24f; cnLe.preferredHeight = 24f; cnLe.flexibleHeight = 0f;
+
+            _metaLineText = UIStyle.CreateText("MetaLine", txtCol, "S1 • WK 1/38 • LIGA 1 #1", 13, UIStyle.AccentEmerald, TextAnchor.MiddleLeft, FontStyle.Bold, useMono: true);
+            _metaLineText.resizeTextForBestFit = true;
+            _metaLineText.resizeTextMinSize = 10;
+            _metaLineText.resizeTextMaxSize = 13;
+            _metaLineText.verticalOverflow = VerticalWrapMode.Truncate;
+            LayoutElement mlLe = _metaLineText.gameObject.AddComponent<LayoutElement>();
+            mlLe.minHeight = 18f; mlLe.preferredHeight = 18f; mlLe.flexibleHeight = 0f;
+
+            _trustBar = UIStyle.CreateSmoothProgressBar("TrustBar", txtCol, 0.5f, UIStyle.AccentEmerald, 7f);
             _trustBarFill = _trustBar.transform.Find("Fill").GetComponent<Image>();
 
-            Image cashPill = UIStyle.CreatePillBadge("CashPill", root, "$5K", UIStyle.SurfaceInset, UIStyle.AccentGold, 20, 166f, 54f, iconKey: "coin", useMono: true);
+            Image cashPill = UIStyle.CreatePillBadge("CashPill", root, "$5K", UIStyle.SurfaceInset, UIStyle.AccentGold, 17, 142f, 44f, iconKey: "coin", useMono: true);
             _cashText = cashPill.transform.Find("Txt").GetComponent<Text>();
-            Outline cashOl = _cashText.gameObject.AddComponent<Outline>();
-            cashOl.effectColor = new Color(0.04f, 0.02f, 0f, 0.85f);
-            cashOl.effectDistance = new Vector2(1.2f, -1.2f);
+            _cashText.resizeTextForBestFit = true;
+            _cashText.resizeTextMinSize = 12;
+            _cashText.resizeTextMaxSize = 17;
 
-            Image setBg = UIStyle.CreatePanel("SettingsBtn", root, Color.white, true);
-            Sprite steelSp = UIStyle.LoadUISprite("game_btn_steel");
-            if (steelSp != null) { setBg.sprite = steelSp; setBg.type = Image.Type.Sliced; }
-            else setBg.color = UIStyle.SurfaceElevated;
-
+            // Circular Matte Settings Button (#3 / #5 style)
+            Image setBg = UIStyle.CreatePanel("SettingsBtn", root, UIStyle.SurfaceElevated, false);
+            setBg.sprite = UIStyle.CircleSprite;
             LayoutElement sLe = setBg.gameObject.AddComponent<LayoutElement>();
-            sLe.minWidth = 62f;
-            sLe.preferredWidth = 62f;
-            sLe.minHeight = 62f;
-            sLe.preferredHeight = 62f;
+            sLe.minWidth = 52f;
+            sLe.preferredWidth = 52f;
+            sLe.minHeight = 52f;
+            sLe.preferredHeight = 52f;
+            sLe.flexibleWidth = 0f;
+            sLe.flexibleHeight = 0f;
 
             Button setBtn = setBg.gameObject.AddComponent<Button>();
             setBtn.targetGraphic = setBg;
             setBg.gameObject.AddComponent<ButtonPunch>();
             setBtn.onClick.AddListener(() => onSettingsClick?.Invoke());
 
-            _settingsIcon = UIStyle.CreateIcon("Ic", setBg.transform, "settings", UIStyle.TextPrimary, 32f);
+            _settingsIcon = UIStyle.CreateIcon("Ic", setBg.transform, "settings", UIStyle.TextPrimary, 26f);
             _settingsIcon.rectTransform.anchorMin = new Vector2(0.5f, 0.5f);
             _settingsIcon.rectTransform.anchorMax = new Vector2(0.5f, 0.5f);
-            _settingsIcon.rectTransform.anchoredPosition = new Vector2(0f, 2f);
-            _settingsIcon.rectTransform.sizeDelta = new Vector2(32f, 32f);
+            _settingsIcon.rectTransform.anchoredPosition = Vector2.zero;
+            _settingsIcon.rectTransform.sizeDelta = new Vector2(26f, 26f);
         }
 
         public void Refresh(CareerEngine engine, ModConfig mod, bool isModScreenOpen)
@@ -153,15 +167,9 @@ namespace PitchLegend.UI.Views
             LeagueConfig uLg = engine.GetUserLeague();
             string lgTag = uLg != null ? uLg.shortName : $"D{tier}";
 
-            if (_clubEnergyStrip != null)
-            {
-                Color cCol = isMgr ? UIStyle.AccentPurple : (club != null ? UIStyle.Hex(club.primaryColor) : UIStyle.AccentCyanFocus);
-                _clubEnergyStrip.color = Color.Lerp(cCol, Color.white, 0.18f);
-            }
-
             Sprite avSp = UIStyle.ResolvePlayerPortrait(s, club);
             if (avSp != null) _avatarArt.sprite = avSp;
-            _avatarFrame.color = isMgr ? UIStyle.AccentPurple : UIStyle.AccentCyanFocus;
+            _avatarFrame.color = isMgr ? UIStyle.AccentPurple : UIStyle.AccentEmerald;
 
             if (_trustBar != null && _trustBarFill != null)
             {

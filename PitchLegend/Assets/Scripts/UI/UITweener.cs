@@ -184,6 +184,9 @@ namespace PitchLegend.UI
         private void Start()
         {
 #if UNITY_STANDALONE_WIN && !UNITY_EDITOR
+            string[] args = System.Environment.GetCommandLineArgs();
+            for (int i = 0; i < args.Length; i++)
+                if (args[i] == "--ui-audit-capture") return;
             int maxH = Screen.currentResolution.height > 0 ? Screen.currentResolution.height - 96 : 900;
             if (maxH < 864) _presetIdx = 0;
             ApplyPreset();
@@ -211,6 +214,103 @@ namespace PitchLegend.UI
             Vector2Int p = Presets[_presetIdx];
             Screen.SetResolution(p.x, p.y, FullScreenMode.Windowed);
 #endif
+        }
+    }
+
+    // Locks wide/maximized desktop windows to a crisp centered 9:16 (1080x1920) mobile viewport,
+    // while allowing native portrait phones (9:16, 9:19.5, 9:20) to fill edge-to-edge cleanly.
+    public class ResponsivePortraitViewport : MonoBehaviour
+    {
+        private CanvasScaler _scaler;
+        private RectTransform _safeRoot;
+        private Image _bezelFrame;
+        private GameObject _wideHint;
+        private int _lastW = -1;
+        private int _lastH = -1;
+
+        public void Init(CanvasScaler scaler, RectTransform safeRoot, Image bezelFrame)
+        {
+            _scaler = scaler;
+            _safeRoot = safeRoot;
+            _bezelFrame = bezelFrame;
+        }
+
+        public void SetWideHint(GameObject hintGo)
+        {
+            _wideHint = hintGo;
+            UpdateWideHintVisibility();
+        }
+
+        public void ApplyNow()
+        {
+            _lastW = -1;
+            _lastH = -1;
+            Update();
+        }
+
+        private void Update()
+        {
+            if (_safeRoot == null || _scaler == null) return;
+            int w = Screen.width;
+            int h = Screen.height;
+            if (w <= 0 || h <= 0) return;
+            if (w == _lastW && h == _lastH) return;
+            _lastW = w;
+            _lastH = h;
+
+            float aspect = (float)w / h;
+            bool isWideDesktop = aspect > 0.585f;
+
+            if (isWideDesktop)
+            {
+                _scaler.matchWidthOrHeight = 1f; // Locks logical canvas height to 1920
+                _safeRoot.anchorMin = new Vector2(0.5f, 0f);
+                _safeRoot.anchorMax = new Vector2(0.5f, 1f);
+                _safeRoot.pivot = new Vector2(0.5f, 0.5f);
+                _safeRoot.anchoredPosition = Vector2.zero;
+                _safeRoot.sizeDelta = new Vector2(1080f, 0f);
+
+                if (_bezelFrame != null)
+                {
+                    _bezelFrame.gameObject.SetActive(true);
+                    _bezelFrame.transform.SetSiblingIndex(_safeRoot.GetSiblingIndex());
+                    _bezelFrame.rectTransform.anchorMin = new Vector2(0.5f, 0f);
+                    _bezelFrame.rectTransform.anchorMax = new Vector2(0.5f, 1f);
+                    _bezelFrame.rectTransform.pivot = new Vector2(0.5f, 0.5f);
+                    _bezelFrame.rectTransform.anchoredPosition = Vector2.zero;
+                    _bezelFrame.rectTransform.sizeDelta = new Vector2(1086f, 0f);
+                }
+            }
+            else
+            {
+                _scaler.matchWidthOrHeight = 0f; // Locks logical canvas width to 1080
+                Rect safe = Screen.safeArea;
+                if (safe.width > 0 && safe.height > 0)
+                {
+                    _safeRoot.anchorMin = new Vector2(safe.x / w, safe.y / h);
+                    _safeRoot.anchorMax = new Vector2((safe.x + safe.width) / w, (safe.y + safe.height) / h);
+                }
+                else
+                {
+                    _safeRoot.anchorMin = Vector2.zero;
+                    _safeRoot.anchorMax = Vector2.one;
+                }
+                _safeRoot.pivot = new Vector2(0.5f, 0.5f);
+                _safeRoot.offsetMin = Vector2.zero;
+                _safeRoot.offsetMax = Vector2.zero;
+
+                if (_bezelFrame != null) _bezelFrame.gameObject.SetActive(false);
+            }
+
+            UpdateWideHintVisibility();
+            Canvas.ForceUpdateCanvases();
+        }
+
+        private void UpdateWideHintVisibility()
+        {
+            if (_wideHint == null || Screen.height <= 0) return;
+            float aspect = (float)Screen.width / Screen.height;
+            _wideHint.SetActive(aspect > 0.72f);
         }
     }
 }
