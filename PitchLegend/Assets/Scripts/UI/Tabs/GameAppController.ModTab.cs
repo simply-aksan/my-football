@@ -15,8 +15,8 @@ namespace PitchLegend.UI
         // =====================================================================
         private void BuildModTab(Transform content, CareerSaveData s)
         {
-            UIStyle.CreateSectionTitle(content, "Mods & Sandbox Settings");
-            UIStyle.CreateText("ModSub", content, "Customize progression freely — auto-saved to external mod_config.json.", 18, UIStyle.TextSecondary);
+            UIStyle.CreateEditorialPageHeader(content, "Live Config", "SANDBOX & MODS", "JSON SYNC", UIStyle.SurfaceElevated);
+            UIStyle.CreateText("ModSub", content, "Customize progression freely — auto-saved to external mod_config.json.", 16, UIStyle.TextSecondary, TextAnchor.MiddleLeft);
 
             UIStyle.CreateCard("MultCard", content, out _, 20, 12f);
             Transform mc = content.Find("MultCard");
@@ -88,10 +88,12 @@ namespace PitchLegend.UI
             RectTransform row = UIStyle.CreateHorizontalRow($"Mult_{label}", parent, 10f, false);
             Text lbl = UIStyle.CreateText("Lbl", row, label, 19, UIStyle.TextPrimary, TextAnchor.MiddleLeft);
             lbl.gameObject.AddComponent<LayoutElement>().flexibleWidth = 1f;
-            UIStyle.CreateSecondaryButton("Dec", row, "-", onDec, 48f).GetComponent<LayoutElement>().preferredWidth = 64f;
+            LayoutElement decLe = UIStyle.EnsureLayoutElement(UIStyle.CreateSecondaryButton("Dec", row, "-", onDec, 48f));
+            decLe.minWidth = 64f; decLe.preferredWidth = 64f;
             Text val = UIStyle.CreateText("Val", row, valueStr, 20, UIStyle.AccentGold, TextAnchor.MiddleCenter, FontStyle.Bold, useMono: true);
             val.gameObject.AddComponent<LayoutElement>().minWidth = 76f;
-            UIStyle.CreateSecondaryButton("Inc", row, "+", onInc, 48f).GetComponent<LayoutElement>().preferredWidth = 64f;
+            LayoutElement incLe = UIStyle.EnsureLayoutElement(UIStyle.CreateSecondaryButton("Inc", row, "+", onInc, 48f));
+            incLe.minWidth = 64f; incLe.preferredWidth = 64f;
         }
 
         private void AddModToggle(Transform parent, string label, bool isOn, UnityEngine.Events.UnityAction onToggle)

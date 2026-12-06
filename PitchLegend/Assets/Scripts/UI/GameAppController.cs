@@ -62,7 +62,10 @@ namespace PitchLegend.UI
 
         // Core Canvas & persistent containers
         private Canvas _canvas;
+        private CanvasScaler _canvasScaler;
         private RectTransform _safeRoot;
+        private Image _desktopBezelFrame;
+        private Text _deskHint;
         private RectTransform _screenContainer;
         private RectTransform _modalLayer;
         private Image _toastBg;
@@ -107,6 +110,14 @@ namespace PitchLegend.UI
             desktopCtrl.OnEscapePressed = HandleBackKey;
 
             BuildRootCanvas();
+
+            string auditOutDir = GetCommandLineArgValue("--ui-audit-capture");
+            if (!string.IsNullOrEmpty(auditOutDir))
+            {
+                StartCoroutine(RunVisualAuditCoroutine(auditOutDir));
+                return;
+            }
+
             ShowTitleScreen();
         }
 
@@ -149,17 +160,28 @@ namespace PitchLegend.UI
             _canvas = canvasGo.GetComponent<Canvas>();
             _canvas.renderMode = RenderMode.ScreenSpaceOverlay;
 
-            CanvasScaler scaler = canvasGo.GetComponent<CanvasScaler>();
-            scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
-            scaler.referenceResolution = new Vector2(1080f, 1920f);
-            scaler.screenMatchMode = CanvasScaler.ScreenMatchMode.MatchWidthOrHeight;
-            scaler.matchWidthOrHeight = 0.5f;
+            _canvasScaler = canvasGo.GetComponent<CanvasScaler>();
+            _canvasScaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+            _canvasScaler.referenceResolution = new Vector2(1080f, 1920f);
+            _canvasScaler.screenMatchMode = CanvasScaler.ScreenMatchMode.MatchWidthOrHeight;
+            _canvasScaler.matchWidthOrHeight = 0f;
 
-            Image bg = UIStyle.CreatePanel("BgFull", canvasGo.transform, UIStyle.BgCanvas, false);
+            Image bg = UIStyle.CreatePanel("BgFull", canvasGo.transform, UIStyle.Hex("#050807"), false);
             UIStyle.StretchFill(bg.rectTransform);
 
             _safeRoot = UIStyle.CreateRect("SafeRoot", canvasGo.transform);
-            ApplySafeArea(_safeRoot);
+            _safeRoot.gameObject.AddComponent<RectMask2D>();
+            Image phoneBg = _safeRoot.gameObject.AddComponent<Image>();
+            phoneBg.color = UIStyle.BgCanvas;
+            phoneBg.raycastTarget = false;
+
+            _desktopBezelFrame = UIStyle.CreatePanel("DesktopBezel", canvasGo.transform, new Color(0.18f, 0.26f, 0.22f, 0.58f), false);
+            _desktopBezelFrame.raycastTarget = false;
+            _desktopBezelFrame.gameObject.SetActive(false);
+
+            ResponsivePortraitViewport vp = canvasGo.AddComponent<ResponsivePortraitViewport>();
+            vp.Init(_canvasScaler, _safeRoot, _desktopBezelFrame);
+            vp.ApplyNow();
 
             _screenContainer = UIStyle.CreateRect("ScreenContainer", _safeRoot);
             UIStyle.StretchFill(_screenContainer);
@@ -181,12 +203,13 @@ namespace PitchLegend.UI
             _toastBg.gameObject.SetActive(false);
 
 #if UNITY_STANDALONE_WIN && !UNITY_EDITOR
-            Text deskHint = UIStyle.CreateText("DeskHint", canvasGo.transform, "MOBILE PREVIEW 9:16  •  F1 Resize  •  Esc Back", 13, new Color(1f, 1f, 1f, 0.36f), TextAnchor.UpperCenter, FontStyle.Normal, useMono: true);
-            deskHint.rectTransform.anchorMin = new Vector2(0f, 1f);
-            deskHint.rectTransform.anchorMax = new Vector2(1f, 1f);
-            deskHint.rectTransform.pivot = new Vector2(0.5f, 1f);
-            deskHint.rectTransform.anchoredPosition = new Vector2(0f, -2f);
-            deskHint.rectTransform.sizeDelta = new Vector2(0f, 20f);
+            _deskHint = UIStyle.CreateText("DeskHint", canvasGo.transform, "PITCH LEGEND 9:16  •  F1 Resize  •  Esc Back", 14, new Color(0.75f, 0.85f, 0.95f, 0.42f), TextAnchor.LowerLeft, FontStyle.Normal, useMono: true);
+            _deskHint.rectTransform.anchorMin = new Vector2(0f, 0f);
+            _deskHint.rectTransform.anchorMax = new Vector2(0f, 0f);
+            _deskHint.rectTransform.pivot = new Vector2(0f, 0f);
+            _deskHint.rectTransform.anchoredPosition = new Vector2(18f, 14f);
+            _deskHint.rectTransform.sizeDelta = new Vector2(480f, 24f);
+            vp.SetWideHint(_deskHint.gameObject);
 #endif
         }
 
@@ -244,8 +267,8 @@ namespace PitchLegend.UI
                 _hubRoot = UIStyle.CreateRect("HubRoot", _screenContainer);
                 UIStyle.StretchFill(_hubRoot);
 
-                UIStyle.CreateHeroBackdrop(_hubRoot, "bg_fc_hub_backdrop", 0.34f);
-                _clubAmbientGlow = UIStyle.CreatePanel("ClubAmbientGlow", _hubRoot, new Color(0.06f, 0.72f, 0.50f, 0.22f), false);
+                UIStyle.CreateHeroBackdrop(_hubRoot, "bg_fc_hub_backdrop", 0.72f);
+                _clubAmbientGlow = UIStyle.CreatePanel("ClubAmbientGlow", _hubRoot, new Color(0.71f, 1.0f, 0.10f, 0.05f), false);
                 _clubAmbientGlow.sprite = UIStyle.CircleSprite;
                 _clubAmbientGlow.raycastTarget = false;
                 _clubAmbientGlow.rectTransform.anchorMin = new Vector2(-0.28f, 0.56f);
@@ -253,19 +276,11 @@ namespace PitchLegend.UI
                 _clubAmbientGlow.rectTransform.offsetMin = Vector2.zero;
                 _clubAmbientGlow.rectTransform.offsetMax = Vector2.zero;
 
-                Image goldRimGlow = UIStyle.CreatePanel("GoldAmbientGlow", _hubRoot, new Color(0.96f, 0.65f, 0.08f, 0.10f), false);
-                goldRimGlow.sprite = UIStyle.CircleSprite;
-                goldRimGlow.raycastTarget = false;
-                goldRimGlow.rectTransform.anchorMin = new Vector2(0.28f, -0.15f);
-                goldRimGlow.rectTransform.anchorMax = new Vector2(1.25f, 0.42f);
-                goldRimGlow.rectTransform.offsetMin = Vector2.zero;
-                goldRimGlow.rectTransform.offsetMax = Vector2.zero;
-
                 RectTransform bodyArea = UIStyle.CreateRect("BodyArea", _hubRoot);
                 bodyArea.anchorMin = new Vector2(0f, 0f);
                 bodyArea.anchorMax = new Vector2(1f, 1f);
-                bodyArea.offsetMin = new Vector2(0f, 130f);
-                bodyArea.offsetMax = new Vector2(0f, -154f);
+                bodyArea.offsetMin = new Vector2(0f, 128f);
+                bodyArea.offsetMax = new Vector2(0f, -142f);
 
                 foreach (CareerTab tab in Enum.GetValues(typeof(CareerTab)))
                 {
@@ -315,7 +330,7 @@ namespace PitchLegend.UI
             {
                 ClubConfig uClub = _engine.GetUserClub();
                 Color cCol = uClub != null ? UIStyle.Hex(uClub.primaryColor) : UIStyle.AccentEmerald;
-                _clubAmbientGlow.color = new Color(cCol.r, cCol.g, cCol.b, 0.14f);
+                _clubAmbientGlow.color = new Color(cCol.r, cCol.g, cCol.b, 0.06f);
             }
 
             foreach (KeyValuePair<CareerTab, ScrollRect> kv in _tabScrolls)

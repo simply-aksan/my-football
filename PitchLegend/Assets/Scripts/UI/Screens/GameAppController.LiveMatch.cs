@@ -52,7 +52,7 @@ namespace PitchLegend.UI
             else sbPlate.color = UIStyle.SurfaceElevated;
 
             VerticalLayoutGroup sbVlg = sbPlate.gameObject.AddComponent<VerticalLayoutGroup>();
-            sbVlg.padding = new RectOffset(20, 20, 14, 18);
+            sbVlg.padding = new RectOffset(24, 24, 18, 20);
             sbVlg.spacing = 8f;
             sbVlg.childControlWidth = true;
             sbVlg.childControlHeight = true;
@@ -72,7 +72,7 @@ namespace PitchLegend.UI
             Text compTxt = UIStyle.CreateText("Comp", liveTop, $"LIVE  •  {ctx.competitionTitle.ToUpperInvariant()}", 15, (ctx.isWorldCupMatch || ctx.isInternationalMatch || ctx.isScoutingTrialMatch) ? UIStyle.AccentGold : UIStyle.AccentCyanFocus, TextAnchor.MiddleLeft, FontStyle.Bold, useMono: true, dropShadow: true);
             compTxt.gameObject.AddComponent<LayoutElement>().flexibleWidth = 1f;
 
-            Image minPill = UIStyle.CreatePillBadge("MinPill", liveTop, "0'", new Color(0.05f, 0.28f, 0.20f, 0.96f), UIStyle.AccentEmerald, 20, 88f, 34f, useMono: true);
+            Image minPill = UIStyle.CreatePillBadge("MinPill", liveTop, "0'", UIStyle.AccentEmerald, UIStyle.InkDark, 20, 88f, 36f, useMono: true);
             _matchMinuteText = minPill.transform.Find("Txt").GetComponent<Text>();
 
             RectTransform bugRow = UIStyle.CreateHorizontalRow("BugRow", sb, 10f, false);
@@ -296,7 +296,7 @@ namespace PitchLegend.UI
                 RectTransform top = UIStyle.CreateHorizontalRow("Top", optPlate.transform, 10f, false);
                 Text lbl = UIStyle.CreateText("Lbl", top, opt.label.ToUpperInvariant(), 21, Color.white, TextAnchor.MiddleLeft, FontStyle.Bold, dropShadow: true, outline: true);
                 lbl.gameObject.AddComponent<LayoutElement>().flexibleWidth = 1f;
-                UIStyle.CreatePillBadge("Pct", top, $"{pct}%", UIStyle.SurfaceInset, oddsCol, 18, 86f, 34f, useMono: true);
+                UIStyle.CreatePillBadge("Pct", top, $"{pct}%", UIStyle.SurfaceInset, oddsCol, 18, 86f, 38f, useMono: true);
 
                 UIStyle.CreateText("Desc", optPlate.transform, opt.description, 16, UIStyle.TextSecondary);
                 UIStyle.CreateProgressBar("OddsBar", optPlate.transform, opt.successChance, oddsCol, 10f);

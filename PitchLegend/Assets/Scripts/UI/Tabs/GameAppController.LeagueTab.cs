@@ -24,7 +24,7 @@ namespace PitchLegend.UI
             if (string.IsNullOrEmpty(_selectedLeagueId) || _world.TryGetLeague(_selectedLeagueId) == null)
                 _selectedLeagueId = _engine.GetUserLeagueId();
 
-            UIStyle.CreateRibbonHeader(content, "11 REAL LEAGUES, CONTINENTAL CUPS & FIFA HUB", UIStyle.AccentGold);
+            UIStyle.CreateEditorialPageHeader(content, "Explore", "LEAGUES", "11 LEAGUES • 202 CLUBS", UIStyle.SurfaceElevated);
 
             // Top Confederation / Cups Switcher
             RectTransform regRow = UIStyle.CreateHorizontalRow("RegionTabs", content, 8f);
@@ -41,8 +41,8 @@ namespace PitchLegend.UI
                     else if (rIdx == 2) _selectedLeagueId = "lg_americas";
                     RefreshCareerHub();
                 };
-                if (active) UIStyle.CreatePrimaryButton($"Reg_{rIdx}", regRow, regNames[i], () => onPick(), 54f);
-                else UIStyle.CreateSecondaryButton($"Reg_{rIdx}", regRow, regNames[i], () => onPick(), 54f);
+                if (active) UIStyle.CreatePrimaryButton($"Reg_{rIdx}", regRow, regNames[i], () => onPick(), 48f);
+                else UIStyle.CreateSecondaryButton($"Reg_{rIdx}", regRow, regNames[i], () => onPick(), 48f);
             }
 
             if (_leagueRegionTab == 3)
@@ -70,10 +70,19 @@ namespace PitchLegend.UI
                         LeagueConfig lg = regionLeagues[k];
                         string lid = lg.id;
                         bool sel = _selectedLeagueId == lid;
-                        UIStyle.CreateButton($"LgBtn_{lid}", lgRow, lg.shortName,
+                        Button lgBtn = UIStyle.CreateButton($"LgBtn_{lid}", lgRow, lg.shortName,
                             sel ? UIStyle.AccentCyanFocus : UIStyle.SurfaceElevated,
                             sel ? UIStyle.BgCanvas : UIStyle.TextPrimary, 15,
-                            () => { _selectedLeagueId = lid; RefreshCareerHub(); }, 46f);
+                            () => { _selectedLeagueId = lid; RefreshCareerHub(); }, 42f);
+                        LayoutElement lle = UIStyle.EnsureLayoutElement(lgBtn);
+                        lle.minWidth = 0f; lle.preferredWidth = 0f; lle.flexibleWidth = 1f;
+                    }
+                    int countInRow = Mathf.Min(perRow, regionLeagues.Count - r);
+                    for (int padCol = countInRow; padCol < perRow; padCol++)
+                    {
+                        RectTransform sp = UIStyle.CreateRect($"LgPad_{padCol}", lgRow);
+                        LayoutElement sle = sp.gameObject.AddComponent<LayoutElement>();
+                        sle.minWidth = 0f; sle.preferredWidth = 0f; sle.flexibleWidth = 1f; sle.minHeight = 42f;
                     }
                 }
             }
@@ -86,8 +95,8 @@ namespace PitchLegend.UI
             {
                 LeagueSubTab lt = lSubs[i];
                 bool active = lt == _leagueSubTab;
-                if (active) UIStyle.CreatePrestigeButton($"LS_{lt}", statTabs, lNames[i], () => { _leagueSubTab = lt; RefreshCareerHub(); }, 48f);
-                else UIStyle.CreateSecondaryButton($"LS_{lt}", statTabs, lNames[i], () => { _leagueSubTab = lt; RefreshCareerHub(); }, 48f);
+                if (active) UIStyle.CreatePrestigeButton($"LS_{lt}", statTabs, lNames[i], () => { _leagueSubTab = lt; RefreshCareerHub(); }, 44f);
+                else UIStyle.CreateSecondaryButton($"LS_{lt}", statTabs, lNames[i], () => { _leagueSubTab = lt; RefreshCareerHub(); }, 44f);
             }
 
             LeagueConfig activeLg = _world.GetLeague(_selectedLeagueId);
@@ -102,7 +111,7 @@ namespace PitchLegend.UI
                 RectTransform metaHdr = UIStyle.CreateHorizontalRow("MetaHdr", tCard, 8f, false);
                 Text eb = UIStyle.CreateEyebrow(metaHdr, $"S{s.seasonNumber} STANDINGS  •  TAP CLUB FOR 18-MAN SQUAD");
                 eb.gameObject.AddComponent<LayoutElement>().flexibleWidth = 1f;
-                UIStyle.CreatePillBadge("CoeffPill", metaHdr, $"COEFF x{coeff:0.0}", UIStyle.PrestigeSurface, UIStyle.AccentGold, 13, 0f, 28f, useMono: true);
+                UIStyle.CreatePillBadge("CoeffPill", metaHdr, $"COEFF x{coeff:0.0}", UIStyle.PrestigeSurface, UIStyle.AccentGold, 14, 0f, 32f, useMono: true);
 
                 UIStyle.CreateSectionTitle(tCard, lgName);
 
@@ -138,7 +147,7 @@ namespace PitchLegend.UI
                     }
                     if (isUserClub) rankCol = UIStyle.AccentGold;
                     string gd = row.GoalDifference >= 0 ? $"+{row.GoalDifference}" : row.GoalDifference.ToString();
-                    string formStr = (row.recentForm != null && row.recentForm.Count > 0) ? string.Join("", row.recentForm) : "—";
+                    string formStr = FormatColorCodedForm(row.recentForm);
                     AddStandingRow(tCard, cfg, s.GetClubTier(cid), (i + 1).ToString(), row.clubName, row.played.ToString(), gd, formStr, row.points.ToString(), bg, rankCol, isUserClub, () => ShowClubSquadModal(cid));
                 }
 
@@ -151,10 +160,10 @@ namespace PitchLegend.UI
                 {
                     LeaguePlayerStatRow sc = top5[i];
                     RectTransform sr = UIStyle.CreateHorizontalRow($"Sc_{i}", sCard, 10f, false);
-                    UIStyle.CreateText("R", sr, $"{i + 1}.", 17, UIStyle.TextMuted, TextAnchor.MiddleLeft, FontStyle.Bold, useMono: true).GetComponent<LayoutElement>().minWidth = 30f;
+                    AddCell(sr, $"{i + 1}.", 32f, UIStyle.TextMuted, TextAnchor.MiddleLeft, FontStyle.Bold, useMono: true);
                     Text pn = UIStyle.CreateText("N", sr, $"{sc.playerName}  ({sc.clubShort} • {sc.position})", 18, sc.isUser ? UIStyle.AccentGold : UIStyle.TextPrimary, TextAnchor.MiddleLeft, sc.isUser ? FontStyle.Bold : FontStyle.Normal);
-                    pn.gameObject.AddComponent<LayoutElement>().flexibleWidth = 1f;
-                    UIStyle.CreateText("G", sr, $"{sc.goals}G  {sc.assists}A", 17, sc.isUser ? UIStyle.AccentEmerald : UIStyle.TextSecondary, TextAnchor.MiddleRight, FontStyle.Bold, useMono: true);
+                    UIStyle.EnsureLayoutElement(pn).flexibleWidth = 1f;
+                    AddCell(sr, $"{sc.goals}G  {sc.assists}A", 110f, sc.isUser ? UIStyle.AccentEmerald : UIStyle.TextSecondary, TextAnchor.MiddleRight, FontStyle.Bold, useMono: true);
                 }
             }
             else if (_leagueSubTab == LeagueSubTab.TeamStats)
@@ -229,6 +238,7 @@ namespace PitchLegend.UI
                 hlg.childControlWidth = true;
                 hlg.childControlHeight = true;
                 hlg.childForceExpandWidth = false;
+                hlg.childForceExpandHeight = false;
 
                 Color rankCol = i == 0 ? UIStyle.AccentGold : (i < 3 ? UIStyle.AccentEmerald : UIStyle.TextMuted);
                 AddCell(rowBg.transform, (i + 1).ToString(), 32f, rankCol, TextAnchor.MiddleCenter, FontStyle.Bold, useMono: true);
@@ -290,6 +300,7 @@ namespace PitchLegend.UI
                 hlg.childControlWidth = true;
                 hlg.childControlHeight = true;
                 hlg.childForceExpandWidth = false;
+                hlg.childForceExpandHeight = false;
 
                 UIStyle.CreateClubCrest("Cr", rowImg.transform, cfg, 34f, s.GetClubTier(cid));
                 Text cn = AddCell(rowImg.transform, row.clubName, 190f, isUser ? UIStyle.AccentGold : UIStyle.TextPrimary, TextAnchor.MiddleLeft, isUser ? FontStyle.Bold : FontStyle.Normal);
@@ -318,6 +329,7 @@ namespace PitchLegend.UI
             hlg.childControlWidth = true;
             hlg.childControlHeight = true;
             hlg.childForceExpandWidth = false;
+            hlg.childForceExpandHeight = false;
 
             FontStyle fs = highlight ? FontStyle.Bold : FontStyle.Normal;
             AddCell(rowImg.transform, pos, 32f, rankCol, TextAnchor.MiddleCenter, FontStyle.Bold, useMono: true);
@@ -328,8 +340,24 @@ namespace PitchLegend.UI
             clubTxt.GetComponent<LayoutElement>().flexibleWidth = 1f;
             AddCell(rowImg.transform, p, 38f, UIStyle.TextSecondary, TextAnchor.MiddleCenter, fs, useMono: true);
             AddCell(rowImg.transform, gd, 50f, UIStyle.TextSecondary, TextAnchor.MiddleCenter, fs, useMono: true);
-            AddCell(rowImg.transform, form, 92f, UIStyle.AccentEmerald, TextAnchor.MiddleCenter, FontStyle.Bold, useMono: true);
+            Text formCell = AddCell(rowImg.transform, form, 96f, UIStyle.TextMuted, TextAnchor.MiddleCenter, FontStyle.Bold, useMono: true);
+            formCell.supportRichText = true;
             AddCell(rowImg.transform, pts, 48f, highlight ? UIStyle.AccentGold : UIStyle.TextPrimary, TextAnchor.MiddleRight, FontStyle.Bold, useMono: true);
+        }
+
+        private static string FormatColorCodedForm(List<string> recentForm)
+        {
+            if (recentForm == null || recentForm.Count == 0) return "—";
+            System.Text.StringBuilder sb = new System.Text.StringBuilder();
+            for (int i = 0; i < recentForm.Count; i++)
+            {
+                string f = recentForm[i];
+                if (f == "W") sb.Append("<color=#B6FF1A>W</color>");
+                else if (f == "D") sb.Append("<color=#A3B5AC>D</color>");
+                else if (f == "L") sb.Append("<color=#EF4444>L</color>");
+                else sb.Append(f);
+            }
+            return sb.ToString();
         }
 
         private Text AddCell(Transform parent, string text, float width, Color color, TextAnchor align, FontStyle style, bool useMono = false)
@@ -347,7 +375,7 @@ namespace PitchLegend.UI
             UIStyle.CreateCard("FACard", content, out _, 20, 10f);
             Transform fa = content.Find("FACard");
             RectTransform fh = UIStyle.CreateHorizontalRow("FH", fa, 14f, false);
-            UIStyle.CreateArtThumbnail("FIc", fh, "trophy_facup", 76f, UIStyle.BorderHairline);
+            UIStyle.CreateArtThumbnail("FIc", fh, "trophy_continental_poty", 76f, UIStyle.AccentCyanFocus);
             RectTransform fCol = UIStyle.CreateRect("FCol", fh);
             fCol.gameObject.AddComponent<LayoutElement>().flexibleWidth = 1f;
             VerticalLayoutGroup fv = fCol.gameObject.AddComponent<VerticalLayoutGroup>();
@@ -371,7 +399,8 @@ namespace PitchLegend.UI
                 UIStyle.CreateCard($"Cont_{conf}", content, out _, 18, 8f);
                 Transform card = content.Find($"Cont_{conf}");
                 RectTransform ch = UIStyle.CreateHorizontalRow("CH", card, 14f, false);
-                UIStyle.CreateArtThumbnail("CIc", ch, "trophy_continental", 72f, UIStyle.AccentGold);
+                string confArt = conf == Confederation.UEFA ? "trophy_continental" : (conf == Confederation.AFC ? "trophy_euro_intl" : "trophy_playmaker");
+                UIStyle.CreateArtThumbnail("CIc", ch, confArt, 72f, UIStyle.AccentGold);
                 RectTransform cCol = UIStyle.CreateRect("CCol", ch);
                 cCol.gameObject.AddComponent<LayoutElement>().flexibleWidth = 1f;
                 VerticalLayoutGroup cv = cCol.gameObject.AddComponent<VerticalLayoutGroup>();
@@ -409,7 +438,7 @@ namespace PitchLegend.UI
             UIStyle.CreateCard("WCCard", content, out _, 20, 10f);
             Transform wc = content.Find("WCCard");
             RectTransform wh = UIStyle.CreateHorizontalRow("WH", wc, 14f, false);
-            UIStyle.CreateArtThumbnail("WIc", wh, s.seasonNumber % 4 == 0 ? "trophy_worldcup" : "trophy_euro_intl", 78f, UIStyle.AccentGold);
+            UIStyle.CreateArtThumbnail("WIc", wh, "trophy_worldcup", 78f, UIStyle.AccentGold);
             RectTransform wCol = UIStyle.CreateRect("WCol", wh);
             wCol.gameObject.AddComponent<LayoutElement>().flexibleWidth = 1f;
             VerticalLayoutGroup wv = wCol.gameObject.AddComponent<VerticalLayoutGroup>();

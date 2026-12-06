@@ -15,11 +15,16 @@ namespace PitchLegend.UI
         // =====================================================================
         private void BuildEditorialShopTab(Transform content, CareerSaveData s)
         {
-            UIStyle.CreateRibbonHeader(content, "CAREER OFFICE  •  GEAR, LIFESTYLE & SPONSORS", UIStyle.AccentGold);
+            UIStyle.CreateEditorialPageHeader(content, "Career Office", "LIFESTYLE & GEAR", $"${FormatCompactNumber(s.money)}", UIStyle.PrestigeSurface);
             RectTransform metaRow = UIStyle.CreateHorizontalRow("ShopMetaPills", content, 10f);
-            UIStyle.CreatePillBadge("BalP", metaRow, $"${s.money:N0}", UIStyle.SurfaceInset, UIStyle.AccentGold, 17, 0f, 42f, iconKey: "coin", useMono: true);
-            UIStyle.CreatePillBadge("FanP", metaRow, $"{FormatCompactNumber(s.fans)} FANS", UIStyle.SurfaceInset, UIStyle.AccentCyanFocus, 16, 0f, 42f, iconKey: "star", useMono: true);
-            UIStyle.CreatePillBadge("SpP", metaRow, $"SPONSOR x{_engine.GetSponsorPayoutMultiplier():0.00}", UIStyle.SurfaceInset, UIStyle.AccentEmerald, 15, 0f, 42f, useMono: true);
+            Image p1 = UIStyle.CreatePillBadge("BalP", metaRow, $"${s.money:N0}", UIStyle.SurfaceInset, UIStyle.AccentGold, 18, 0f, 46f, iconKey: "coin", useMono: true);
+            Image p2 = UIStyle.CreatePillBadge("FanP", metaRow, $"{FormatCompactNumber(s.fans)} FANS", UIStyle.SurfaceInset, UIStyle.AccentCyanFocus, 17, 0f, 46f, iconKey: "star", useMono: true);
+            Image p3 = UIStyle.CreatePillBadge("SpP", metaRow, $"SPONSOR x{_engine.GetSponsorPayoutMultiplier():0.00}", UIStyle.SurfaceInset, UIStyle.Hex("#34D399"), 16, 0f, 46f, useMono: true);
+            foreach (Image pi in new[] { p1, p2, p3 })
+            {
+                LayoutElement ple = UIStyle.EnsureLayoutElement(pi);
+                ple.minWidth = 0f; ple.preferredWidth = 0f; ple.flexibleWidth = 1f;
+            }
 
             // Tactile Game Category Tabs
             RectTransform subRow = UIStyle.CreateHorizontalRow("ShopCats", content, 6f);
@@ -49,10 +54,12 @@ namespace PitchLegend.UI
                 bv.spacing = 4f;
                 UIStyle.CreateEyebrow(bCol, "CELEBRITY STYLING & INK", UIStyle.AccentGold);
                 UIStyle.CreateText("BN", bCol, "VIP BARBER & STYLE STUDIO", 21, Color.white, TextAnchor.MiddleLeft, FontStyle.Bold, dropShadow: true);
-                UIStyle.CreateText("BD", bCol, "Edit 13 appearance categories anytime & unlock signature Ombre dyes, Carbon Mask, Studs & Tattoos!", 15, UIStyle.TextSecondary);
-                Button openBar = UIStyle.CreatePrestigeButton("OpenBar", bRow, "OPEN STUDIO", ShowEditAppearanceModal, 64f);
-                openBar.GetComponent<LayoutElement>().minWidth = 162f;
-                openBar.GetComponent<LayoutElement>().preferredWidth = 162f;
+                UIStyle.CreateText("BD", bCol, "Edit 13 appearance categories anytime & unlock signature Ombre dyes, Carbon Mask, Studs & Tattoos!", 15, UIStyle.Hex("#CBD5E1"));
+                Button openBar = UIStyle.CreatePrestigeButton("OpenBar", bRow, "OPEN STUDIO", ShowEditAppearanceModal, 60f);
+                LayoutElement obLe = UIStyle.EnsureLayoutElement(openBar);
+                obLe.minWidth = 186f;
+                obLe.preferredWidth = 186f;
+                obLe.flexibleWidth = 0f;
             }
             List<ShopItemConfig> catalog = _engine.GetShopCatalog();
             for (int i = 0; i < catalog.Count; i++)
@@ -79,7 +86,7 @@ namespace PitchLegend.UI
                 cv.spacing = 4f;
                 UIStyle.CreateEyebrow(col, owned ? "OWNED  •  ACTIVE PERK" : $"{rarityLabel} TIER", rarityCol);
                 UIStyle.CreateText("Name", col, item.name.ToUpperInvariant(), 21, Color.white, TextAnchor.MiddleLeft, FontStyle.Bold, dropShadow: true, outline: true);
-                UIStyle.CreateText("Desc", col, item.description, 16, UIStyle.TextSecondary);
+                UIStyle.CreateText("Desc", col, item.description, 16, isLegendTier ? UIStyle.Hex("#CBD5E1") : UIStyle.TextSecondary);
 
                 Button buyBtn;
                 if (owned)

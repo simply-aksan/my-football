@@ -18,7 +18,10 @@ namespace PitchLegend.UI
             int tier = _engine.GetUserDivisionTier();
             LeagueConfig uLg = _engine.GetUserLeague();
 
-            Transform locker = UIStyle.CreateIllustratedCard("LockerHero", content, "bg_locker_room", out _, pad: 18, spacing: 8f, scrimAlpha: 0.60f);
+            UIStyle.CreateEditorialPageHeader(content, "Explore", _clubSubTab == ClubSubTab.PitchXI ? "TACTICS" : "MY SQUAD",
+                s.manager.isActive ? "HEAD COACH" : $"VAL ${FormatCompactNumber(s.marketValue)}", UIStyle.PrestigeSurface);
+
+            Transform locker = UIStyle.CreateIllustratedCard("LockerHero", content, "bg_locker_room", out _, pad: 18, spacing: 8f, scrimAlpha: 0.64f);
             PortraitOutfitMode lockMode = s.manager.isActive ? PortraitOutfitMode.ManagerSuit : (s.worldCup != null && s.worldCup.active ? PortraitOutfitMode.NationalTeam : PortraitOutfitMode.AutoClub);
             PlayerCardWidget.Build(locker, s.playerName, s.nationality, s.position,
                 s.manager.isActive ? s.GetClubRating(s.manager.clubId) : s.GetOverall(),
@@ -139,7 +142,7 @@ namespace PitchLegend.UI
                 }
                 else
                 {
-                    UIStyle.CreateText("LoanDesc", lh, "Struggling for minutes behind a higher-OVR starter? Request a 1-Season Loan to a stepping-stone club for guaranteed Starting XI football & rapid XP!", 16, UIStyle.TextSecondary);
+                    UIStyle.CreateText("LoanDesc", lh, "Struggling for minutes behind a higher-OVR starter? Request a 1-Season Loan to a stepping-stone club for guaranteed Starting XI football & rapid XP!", 16, UIStyle.Hex("#CBD5E1"));
                     UIStyle.CreateSecondaryButton("ReqLoanBtn", lh, "REQUEST 1-SEASON LOAN OUT (GUARANTEED STARTER)", () =>
                     {
                         string msg = _engine.RequestSeasonLoanOut();
@@ -186,7 +189,7 @@ namespace PitchLegend.UI
                 }
                 else
                 {
-                    UIStyle.CreateText("NoTgt", tc, "Pick any of the 202 clubs across 11 leagues (Real Madrid, Man City, Barcelona, Inter, Ajax, Al-Hilal, Flamengo, Persib, etc.) and your Agent will build a 3-milestone transfer pathway!", 16, UIStyle.TextSecondary);
+                    UIStyle.CreateText("NoTgt", tc, "Pick any of the 202 clubs across 11 leagues (Real Madrid, Man City, Barcelona, Inter, Ajax, Al-Hilal, Flamengo, Persib, etc.) and your Agent will build a 3-milestone transfer pathway!", 16, UIStyle.Hex("#CBD5E1"));
                     UIStyle.CreatePrestigeButton("PickTgt", tc, "CHOOSE DREAM TARGET CLUB (202 CLUBS)", ShowTargetClubPickerModal, 62f);
                 }
             }
@@ -197,7 +200,7 @@ namespace PitchLegend.UI
                 UIStyle.CreateCard("OffersCard", content, out _, 20, 12f);
                 Transform oCard = content.Find("OffersCard");
                 UIStyle.CreateEyebrow(oCard, $"FC TRANSFER ROOM  •  ACTIVE OFFERS ({s.transferOffers.Count})", UIStyle.AccentCyanFocus);
-                if (s.transferOffers.Count == 0) UIStyle.CreateText("NoOffers", oCard, "No active bids yet. Perform on the pitch, set a Dream Target Club, or reach January/Summer transfer windows.", 17, UIStyle.TextMuted);
+                if (s.transferOffers.Count == 0) UIStyle.CreateText("NoOffers", oCard, "No active bids yet. Perform on the pitch, set a Dream Target Club, or reach January/Summer transfer windows.", 17, UIStyle.TextSecondary);
                 else
                 {
                     for (int i = 0; i < s.transferOffers.Count; i++)
@@ -318,6 +321,7 @@ namespace PitchLegend.UI
                 hlg.childControlWidth = true;
                 hlg.childControlHeight = true;
                 hlg.childForceExpandWidth = false;
+                hlg.childForceExpandHeight = false;
 
                 Color posCol = GetPositionColor(m.position);
                 AddCell(row.transform, m.position.ToString(), 50f, posCol, TextAnchor.MiddleCenter, FontStyle.Bold, useMono: true);
@@ -362,7 +366,7 @@ namespace PitchLegend.UI
         {
             if (s.lastBallonDorRanking != null && s.lastBallonDorRanking.Count >= 3)
             {
-                Transform bc = UIStyle.CreateIllustratedCard("BallonCard", content, "bg_awards_gala", out _, pad: 22, spacing: 10f, scrimAlpha: 0.56f);
+                Transform bc = UIStyle.CreateIllustratedCard("BallonCard", content, "evt_luxury_gala", out _, pad: 22, spacing: 10f, scrimAlpha: 0.56f);
                 RectTransform bh = UIStyle.CreateHorizontalRow("BH", bc, 14f, false);
                 UIStyle.CreateArtThumbnail("BIc", bh, "trophy_ballondor", 74f, UIStyle.AccentGold);
                 RectTransform bCol = UIStyle.CreateRect("BCol", bh);

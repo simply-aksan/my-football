@@ -19,20 +19,26 @@ namespace PitchLegend.UI
             int fac = s.GetClubFacilities(s.contract.clubId, club != null ? club.facilities : 1);
             int maxSlots = _engine.GetWeeklyTrainingAllowance();
 
+            // #3 Editorial Broadcast Header
+            UIStyle.CreateEditorialPageHeader(content, "Pro Performance", "TRAINING", $"{s.trainingSessionsLeftThisWeek}/{maxSlots} READY");
+
             // Illustrated Training Pitch Hero Stage + Glowing Drill Counter
-            Transform hero = UIStyle.CreateIllustratedCard("TrainBanner", content, "bg_training_pitch", out _, pad: 22, spacing: 8f, scrimAlpha: 0.56f);
-            RectTransform tHdr = UIStyle.CreateHorizontalRow("THdr", hero, 12f, false);
+            Transform hero = UIStyle.CreateIllustratedCard("TrainBanner", content, "bg_training_pitch", out _, pad: 22, spacing: 8f, scrimAlpha: 0.66f);
+            RectTransform tHdr = UIStyle.CreateHorizontalRow("THdr", hero, 14f, false);
             RectTransform tLeft = UIStyle.CreateRect("TLeft", tHdr);
             tLeft.gameObject.AddComponent<LayoutElement>().flexibleWidth = 1f;
             VerticalLayoutGroup tlv = tLeft.gameObject.AddComponent<VerticalLayoutGroup>();
-            tlv.spacing = 4f;
+            tlv.spacing = 6f;
+            tlv.childControlWidth = true;
+            tlv.childControlHeight = true;
+            tlv.childForceExpandHeight = false;
             UIStyle.CreateEyebrow(tLeft, "PRO TRAINING GROUND", UIStyle.AccentCyanFocus);
             UIStyle.CreateText("TTitle", tLeft, $"{s.trainingSessionsLeftThisWeek} / {maxSlots} SESSIONS READY", 28, Color.white, TextAnchor.MiddleLeft, FontStyle.Bold, dropShadow: true, outline: true);
             UIStyle.CreateText("Sub", tLeft, $"XP x{_engine.GetTotalXpMultiplier():0.00}  •  Facilities Lv.{fac}/5  •  Cost: {(_mod.unlimitedStamina ? "0 HP" : $"{Mathf.RoundToInt(18f * (1f - _engine.GetShopStaminaDrainDiscount() * 0.5f))} HP")}", 16, UIStyle.AccentGold, TextAnchor.MiddleLeft, FontStyle.Bold, useMono: true, dropShadow: true);
             UIStyle.CreateOvrShield("TrOvr", tHdr, s.GetOverall(), "OVR", 74f, 84f);
 
             // Live Hexagon 6-Attribute Radar Chart
-            RadarChartGraphic.BuildWidget(content, s.stats, height: 270f);
+            RadarChartGraphic.BuildWidget(content, s.stats, height: 286f);
 
             // Rarity-Accented 2x3 Attribute Drill Game Tiles!
             UIStyle.CreateBroadcastSectionHeader(content, "ATTRIBUTE TRAINING DRILLS", UIStyle.AccentEmerald);
@@ -51,6 +57,8 @@ namespace PitchLegend.UI
 
                     UIStyle.CreateRarityCard($"Drill_{drill}", row, accent, out _, 18, 10f);
                     Transform card = row.Find($"Drill_{drill}");
+                    LayoutElement cardLe = UIStyle.EnsureLayoutElement(card);
+                    cardLe.minWidth = 0f; cardLe.preferredWidth = 0f; cardLe.flexibleWidth = 1f;
 
                     RectTransform top = UIStyle.CreateHorizontalRow("Top", card, 10f, false);
                     UIStyle.CreateArtThumbnail("DrillIc", top, drillArtKeys[idx], 56f, accent);
@@ -87,7 +95,7 @@ namespace PitchLegend.UI
             UIStyle.CreateText("RT", rCol, "Physio & Rest Session", 21, UIStyle.TextPrimary, TextAnchor.MiddleLeft, FontStyle.Bold);
             UIStyle.CreateText("RD", rCol, "+34% HP, +5 Morale, reduces injury by 1 week.", 17, UIStyle.TextSecondary);
 
-            Button restBtn = UIStyle.CreateSecondaryButton("RestBtn", rr, "Rest", () =>
+            Button restBtn = UIStyle.CreateSecondaryButton("RestBtn", rr, "REST", () =>
             {
                 string res = _engine.PerformTraining(TrainingType.RestRecovery);
                 ConfigAndSaveService.SaveCareer(_engine.Save);

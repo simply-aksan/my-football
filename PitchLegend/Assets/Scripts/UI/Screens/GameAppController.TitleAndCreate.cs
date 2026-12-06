@@ -31,9 +31,9 @@ namespace PitchLegend.UI
             hbv.spacing = 8f;
             hbv.childControlWidth = true;
             hbv.childControlHeight = true;
-            UIStyle.CreateRibbonHeader(heroBlock, "REAL WORLD FOOTBALL UNIVERSE  •  v6.0", UIStyle.AccentCyanFocus);
-            UIStyle.CreateText("Title", heroBlock, "PITCH LEGEND", 70, Color.white, TextAnchor.MiddleCenter, FontStyle.Bold, dropShadow: true, outline: true);
-            UIStyle.CreateText("Sub", heroBlock, "11 LEAGUES  •  202 CLUBS  •  48 NATIONS  •  MERITOCRATIC BALLON D'OR", 16, UIStyle.AccentGold, TextAnchor.MiddleCenter, FontStyle.Bold, useMono: true, dropShadow: true, outline: true);
+            UIStyle.CreateRibbonHeader(heroBlock, "REAL WORLD FOOTBALL UNIVERSE  •  v8.0", UIStyle.AccentEmerald);
+            UIStyle.CreateText("Title", heroBlock, "PITCH LEGEND", 70, Color.white, TextAnchor.MiddleCenter, FontStyle.Bold, dropShadow: true);
+            UIStyle.CreateText("Sub", heroBlock, "11 LEAGUES  •  202 CLUBS  •  48 NATIONS  •  MERITOCRATIC BALLON D'OR", 15, UIStyle.AccentGold, TextAnchor.MiddleCenter, FontStyle.Bold, useMono: true);
 
             UIStyle.CreateBroadcastSectionHeader(content, "SELECT CAREER PROFILE", UIStyle.AccentCyanFocus);
 
@@ -50,7 +50,7 @@ namespace PitchLegend.UI
                     RectTransform top = UIStyle.CreateHorizontalRow("Top", card, 14f, false);
                     ClubConfig peekClub = _world.TryGetClub(peek.ActiveClubId);
                     Sprite avSprite = UIStyle.ResolvePlayerPortrait(peek, peekClub);
-                    UIStyle.CreateSpriteThumbnail("Av", top, avSprite, 86f, sum.isManagerMode ? UIStyle.AccentPurple : UIStyle.AccentCyanFocus);
+                    UIStyle.CreateCircularPortrait("Av", top, avSprite, 88f, sum.isManagerMode ? UIStyle.AccentPurple : UIStyle.AccentEmerald);
 
                     RectTransform metaCol = UIStyle.CreateRect("MetaCol", top);
                     metaCol.gameObject.AddComponent<LayoutElement>().flexibleWidth = 1f;
@@ -60,17 +60,21 @@ namespace PitchLegend.UI
                     UIStyle.CreateEyebrow(metaCol, $"SLOT {slot}  •  {tag}  •  AGE {sum.age}", sum.isManagerMode ? UIStyle.AccentPurple : UIStyle.AccentCyanFocus);
 
                     RectTransform nameFlagRow = UIStyle.CreateHorizontalRow("NFRow", metaCol, 8f, false);
+                    nameFlagRow.GetComponent<HorizontalLayoutGroup>().childAlignment = TextAnchor.MiddleLeft;
                     UIStyle.CreateFlagIcon("Flg", nameFlagRow, peek.nationality, 36f, 24f);
-                    UIStyle.CreateText("Name", nameFlagRow, sum.playerName.ToUpperInvariant(), 25, Color.white, TextAnchor.MiddleLeft, FontStyle.Bold, dropShadow: true, outline: true);
+                    Text pNameTxt = UIStyle.CreateText("Name", nameFlagRow, sum.playerName.ToUpperInvariant(), 25, Color.white, TextAnchor.MiddleLeft, FontStyle.Bold, dropShadow: true, outline: true);
+                    UIStyle.EnsureLayoutElement(pNameTxt).flexibleWidth = 1f;
 
                     RectTransform clubLine = UIStyle.CreateHorizontalRow("CLine", metaCol, 8f, false);
+                    clubLine.GetComponent<HorizontalLayoutGroup>().childAlignment = TextAnchor.MiddleLeft;
                     if (peekClub != null) UIStyle.CreateClubCrest("Cr", clubLine, peekClub, 32f, peek.GetClubTier(peek.ActiveClubId));
-                    UIStyle.CreateText("Club", clubLine, $"{sum.clubName}  •  S{sum.seasonNumber} WK {sum.currentWeek}", 17, UIStyle.TextSecondary, TextAnchor.MiddleLeft, FontStyle.Bold);
+                    Text cTxt = UIStyle.CreateText("Club", clubLine, $"{sum.clubName}  •  S{sum.seasonNumber} WK {sum.currentWeek}", 18, UIStyle.Hex("#CBD5E1"), TextAnchor.MiddleLeft, FontStyle.Bold);
+                    UIStyle.EnsureLayoutElement(cTxt).flexibleWidth = 1f;
 
                     UIStyle.CreateOvrShield("SlotOvr", top, sum.overall, sum.isManagerMode ? "MGR" : sum.positionLabel, 70f, 82f);
 
-                    RectTransform btnRow = UIStyle.CreateHorizontalRow("Actions", card, 12f);
-                    UIStyle.CreatePrimaryButton("ContinueBtn", btnRow, "PLAY CAREER", () =>
+                    RectTransform btnRow = UIStyle.CreateHorizontalRow("Actions", card, 12f, false);
+                    Button playCarBtn = UIStyle.CreatePrimaryButton("ContinueBtn", btnRow, "PLAY CAREER", () =>
                     {
                         UISoundFX.PlayConfirm();
                         CareerSaveData loaded = ConfigAndSaveService.LoadCareer(slotCapture);
@@ -85,6 +89,7 @@ namespace PitchLegend.UI
                             EnterCareerHub();
                         }
                     }, 74f, iconKey: "ball", addSheen: true);
+                    UIStyle.EnsureLayoutElement(playCarBtn).flexibleWidth = 1f;
 
                     Button delBtn = UIStyle.CreateDangerButton("DeleteBtn", btnRow, "DELETE", () =>
                     {
@@ -92,8 +97,10 @@ namespace PitchLegend.UI
                         ShowToast($"Slot {slotCapture} deleted.");
                         ShowTitleScreen();
                     }, 74f);
-                    delBtn.GetComponent<LayoutElement>().preferredWidth = 158f;
-                    delBtn.GetComponent<LayoutElement>().flexibleWidth = 0f;
+                    LayoutElement delLe = UIStyle.EnsureLayoutElement(delBtn);
+                    delLe.minWidth = 186f;
+                    delLe.preferredWidth = 186f;
+                    delLe.flexibleWidth = 0f;
                 }
                 else
                 {
@@ -215,30 +222,34 @@ namespace PitchLegend.UI
             BuildStudioOutfitPreviewBar(cardStage, ShowCreatePlayerScreen);
 
             // 1. MODULAR 512x512 PRO CHARACTER STUDIO (13 CATEGORIES + VISUAL GRIDS + 6 PRESETS!)
-            UIStyle.CreateCard("CharStudioCard", content, out _, 18, 10f, UIStyle.SurfaceCardGlass);
+            UIStyle.CreateCard("CharStudioCard", content, out _, 22, 12f, UIStyle.SurfaceCardGlass);
             Transform csCard = content.Find("CharStudioCard");
             RectTransform csHdr = UIStyle.CreateHorizontalRow("CSHdr", csCard, 10f, false);
             Text csTitle = UIStyle.CreateEyebrow(csHdr, "PRO CHARACTER STUDIO (13 CATEGORIES)", UIStyle.AccentCyanFocus);
             csTitle.gameObject.AddComponent<LayoutElement>().flexibleWidth = 1f;
-            Button rndBtn = UIStyle.CreateSecondaryButton("RndLook", csHdr, "Randomize", () =>
+            Button rndBtn = UIStyle.CreateSecondaryButton("RndLook", csHdr, "RANDOMIZE", () =>
             {
                 CharacterPortraitRenderer.Randomize(_draftAppearance, unlockedFreeOnly: true);
                 ShowCreatePlayerScreen();
-            }, 44f);
-            rndBtn.GetComponent<LayoutElement>().minWidth = 165f;
-            rndBtn.GetComponent<LayoutElement>().preferredWidth = 165f;
+            }, 48f);
+            LayoutElement rndLe = UIStyle.EnsureLayoutElement(rndBtn);
+            rndLe.minWidth = 172f;
+            rndLe.preferredWidth = 172f;
+            rndLe.flexibleWidth = 0f;
 
             // 6 Instant Archetype Preset Chips (2 rows of 3)
-            UIStyle.CreateEyebrow(csCard, "INSTANT PRO LOOK PRESETS", UIStyle.TextMuted);
+            UIStyle.CreateEyebrow(csCard, "INSTANT PRO LOOK PRESETS", UIStyle.TextSecondary);
             for (int pr = 0; pr < CharacterPortraitRenderer.PresetNames.Length; pr += 3)
             {
-                RectTransform pRow = UIStyle.CreateHorizontalRow($"PresetRow_{pr}", csCard, 6f);
+                RectTransform pRow = UIStyle.CreateHorizontalRow($"PresetRow_{pr}", csCard, 8f);
                 for (int k = pr; k < Mathf.Min(pr + 3, CharacterPortraitRenderer.PresetNames.Length); k++)
                 {
                     int pIdx = k;
-                    UIStyle.CreateButton($"Pre_{pIdx}", pRow, CharacterPortraitRenderer.PresetNames[pIdx],
-                        UIStyle.SurfaceElevated, UIStyle.AccentGold, 14,
-                        () => { CharacterPortraitRenderer.ApplyPreset(_draftAppearance, pIdx); ShowCreatePlayerScreen(); }, 40f);
+                    Button pBtn = UIStyle.CreateButton($"Pre_{pIdx}", pRow, CharacterPortraitRenderer.PresetNames[pIdx],
+                        UIStyle.SurfaceElevated, UIStyle.AccentGold, 15,
+                        () => { CharacterPortraitRenderer.ApplyPreset(_draftAppearance, pIdx); ShowCreatePlayerScreen(); }, 44f);
+                    LayoutElement ple = UIStyle.EnsureLayoutElement(pBtn);
+                    ple.minWidth = 0f; ple.preferredWidth = 0f; ple.flexibleWidth = 1f;
                 }
             }
 
@@ -282,11 +293,16 @@ namespace PitchLegend.UI
             nhlg.childControlWidth = true;
             nhlg.childControlHeight = true;
             nhlg.childForceExpandWidth = false;
+            nhlg.childForceExpandHeight = false;
 
-            UIStyle.CreateFlagIcon("CurFlag", natBtnBg.transform, currentNat, 52f, 35f);
+            UIStyle.CreateFlagIcon("CurFlag", natBtnBg.transform, currentNat, 50f, 34f);
             Text natLbl = UIStyle.CreateText("NatVal", natBtnBg.transform, $"{currentNat.ToUpperInvariant()}  ▾", 21, UIStyle.TextPrimary, TextAnchor.MiddleLeft, FontStyle.Bold);
             natLbl.gameObject.AddComponent<LayoutElement>().flexibleWidth = 1f;
-            UIStyle.CreateText("TapHint", natBtnBg.transform, $"{nats.Count} FLAGS", 13, UIStyle.AccentCyanFocus, TextAnchor.MiddleRight, FontStyle.Bold, useMono: true);
+            Text tapHint = UIStyle.CreateText("TapHint", natBtnBg.transform, $"{nats.Count} FLAGS", 13, UIStyle.AccentCyanFocus, TextAnchor.MiddleRight, FontStyle.Bold, useMono: true);
+            LayoutElement thLe = tapHint.gameObject.AddComponent<LayoutElement>();
+            thLe.minWidth = 84f;
+            thLe.preferredWidth = 84f;
+            thLe.flexibleWidth = 0f;
 
             Button nextNat = UIStyle.CreateSecondaryButton("NextNat", natRow, ">", () => { _draftNatIndex = (_draftNatIndex + 1) % nats.Count; ShowCreatePlayerScreen(); }, 64f);
             nextNat.GetComponent<LayoutElement>().minWidth = 76f;
@@ -420,43 +436,55 @@ namespace PitchLegend.UI
 
         private void BuildStudioOutfitPreviewBar(Transform parent, Action onChanged)
         {
-            RectTransform oRow = UIStyle.CreateHorizontalRow("OutfitPrevRow", parent, 6f);
+            Color chipOffBg = UIStyle.SurfaceElevated;
+            Color chipOffTxt = UIStyle.TextSecondary;
+
+            RectTransform oRow = UIStyle.CreateHorizontalRow("OutfitPrevRow", parent, 8f);
             PortraitOutfitMode[] modes = { PortraitOutfitMode.AutoClub, PortraitOutfitMode.NationalTeam, PortraitOutfitMode.GalaTuxedo, PortraitOutfitMode.ManagerSuit };
             string[] mNames = { "CLUB KIT", "TIMNAS", "GALA TUX", "MANAGER" };
             for (int i = 0; i < modes.Length; i++)
             {
                 PortraitOutfitMode md = modes[i];
                 bool sel = _studioOutfitPreview == md;
-                UIStyle.CreateButton($"OM_{md}", oRow, mNames[i],
-                    sel ? UIStyle.AccentCyanFocus : UIStyle.SurfaceCard,
-                    sel ? UIStyle.BgCanvas : UIStyle.TextSecondary, 13,
-                    () => { _studioOutfitPreview = md; onChanged?.Invoke(); }, 38f);
+                Button b = UIStyle.CreateButton($"OM_{md}", oRow, mNames[i],
+                    sel ? UIStyle.AccentEmerald : chipOffBg,
+                    sel ? UIStyle.InkDark : chipOffTxt, 14,
+                    () => { _studioOutfitPreview = md; onChanged?.Invoke(); }, 42f);
+                LayoutElement ble = UIStyle.EnsureLayoutElement(b);
+                ble.minWidth = 0f; ble.preferredWidth = 0f; ble.flexibleWidth = 1f;
             }
 
-            RectTransform tRow = UIStyle.CreateHorizontalRow("OutfitToggleRow", parent, 6f);
-            UIStyle.CreateButton("PrevCapt", tRow, _studioCaptainPreview ? "CAPTAIN ARMBAND: ON ★" : "CAPTAIN ARMBAND: OFF",
-                _studioCaptainPreview ? UIStyle.AccentGold : UIStyle.SurfaceCard,
-                _studioCaptainPreview ? UIStyle.BgCanvas : UIStyle.TextMuted, 13,
-                () => { _studioCaptainPreview = !_studioCaptainPreview; onChanged?.Invoke(); }, 36f);
-            UIStyle.CreateButton("PrevAge", tRow, _studioAgingPreview ? "VETERAN 35Y PREVIEW: ON" : "VETERAN 35Y PREVIEW: OFF",
-                _studioAgingPreview ? UIStyle.AccentPurple : UIStyle.SurfaceCard,
-                _studioAgingPreview ? Color.white : UIStyle.TextMuted, 13,
-                () => { _studioAgingPreview = !_studioAgingPreview; onChanged?.Invoke(); }, 36f);
+            RectTransform tRow = UIStyle.CreateHorizontalRow("OutfitToggleRow", parent, 8f);
+            Button cBtn = UIStyle.CreateButton("PrevCapt", tRow, _studioCaptainPreview ? "CAPTAIN ARMBAND: ON ★" : "CAPTAIN ARMBAND: OFF",
+                _studioCaptainPreview ? UIStyle.AccentGold : chipOffBg,
+                _studioCaptainPreview ? UIStyle.InkDark : chipOffTxt, 14,
+                () => { _studioCaptainPreview = !_studioCaptainPreview; onChanged?.Invoke(); }, 40f);
+            LayoutElement cle = UIStyle.EnsureLayoutElement(cBtn);
+            cle.minWidth = 0f; cle.preferredWidth = 0f; cle.flexibleWidth = 1f;
+
+            Button aBtn = UIStyle.CreateButton("PrevAge", tRow, _studioAgingPreview ? "VETERAN 35Y PREVIEW: ON" : "VETERAN 35Y PREVIEW: OFF",
+                _studioAgingPreview ? UIStyle.AccentPurple : chipOffBg,
+                _studioAgingPreview ? UIStyle.InkDark : chipOffTxt, 14,
+                () => { _studioAgingPreview = !_studioAgingPreview; onChanged?.Invoke(); }, 40f);
+            LayoutElement ale = UIStyle.EnsureLayoutElement(aBtn);
+            ale.minWidth = 0f; ale.preferredWidth = 0f; ale.flexibleWidth = 1f;
         }
 
         private void BuildCharacterCustomizerControls(Transform parent, CharacterAppearance app, Action onChanged, bool isInCareerBarber)
         {
-            RectTransform subRow = UIStyle.CreateHorizontalRow("AvSubTabs", parent, 5f);
+            RectTransform subRow = UIStyle.CreateHorizontalRow("AvSubTabs", parent, 6f);
             AvatarSubTab[] tabs = { AvatarSubTab.Face, AvatarSubTab.EyesNose, AvatarSubTab.HairBeard, AvatarSubTab.FlairInk, AvatarSubTab.KitAge };
             string[] labels = { "FACE", "EYES/NOSE", "HAIR/BEARD", "FLAIR/INK", "KIT/AGE" };
             for (int i = 0; i < tabs.Length; i++)
             {
                 AvatarSubTab t = tabs[i];
                 bool act = _avatarSubTab == t;
-                UIStyle.CreateButton($"AST_{t}", subRow, labels[i],
-                    act ? UIStyle.AccentCyanFocus : UIStyle.SurfaceCard,
-                    act ? UIStyle.BgCanvas : UIStyle.TextMuted, 13,
-                    () => { _avatarSubTab = t; onChanged?.Invoke(); }, 46f);
+                Button b = UIStyle.CreateButton($"AST_{t}", subRow, labels[i],
+                    act ? UIStyle.AccentEmerald : UIStyle.SurfaceElevated,
+                    act ? UIStyle.InkDark : UIStyle.TextSecondary, 14,
+                    () => { _avatarSubTab = t; onChanged?.Invoke(); }, 48f);
+                LayoutElement ble = UIStyle.EnsureLayoutElement(b);
+                ble.minWidth = 0f; ble.preferredWidth = 0f; ble.flexibleWidth = 1f;
             }
 
             if (_avatarSubTab == AvatarSubTab.Face)
@@ -488,8 +516,8 @@ namespace PitchLegend.UI
             }
             else if (_avatarSubTab == AvatarSubTab.HairBeard)
             {
-                BuildChipSelectorGrid(parent, "MODERN HAIRSTYLES (16)", CharacterPortraitRenderer.HairStyleNames, app.hairStyle, 4,
-                    idx => { app.hairStyle = idx; onChanged?.Invoke(); }, compactFont: 12);
+                BuildChipSelectorGrid(parent, "MODERN HAIRSTYLES (16)", CharacterPortraitRenderer.HairStyleNames, app.hairStyle, 3,
+                    idx => { app.hairStyle = idx; onChanged?.Invoke(); }, compactFont: 14);
 
                 int hcIdx = Mathf.Clamp(app.hairColor, 0, CharacterPortraitRenderer.HairColorNames.Length - 1);
                 UIStyle.CreateEyebrow(parent, $"HAIR COLOR (12 • INCL. VIP OMBRE & DYES)  •  {CharacterPortraitRenderer.HairColorNames[hcIdx]}");
@@ -564,6 +592,9 @@ namespace PitchLegend.UI
                     bool locked = lockChecker != null && lockChecker(idx);
                     Image outer = UIStyle.CreatePanel($"Sw_{i}", row, sel ? UIStyle.AccentCyanFocus : (locked ? UIStyle.AccentGold : UIStyle.BorderSubtle), true);
                     LayoutElement le = outer.gameObject.AddComponent<LayoutElement>();
+                    le.minWidth = 0f;
+                    le.preferredWidth = 0f;
+                    le.flexibleWidth = 1f;
                     le.minHeight = 46f;
                     le.preferredHeight = 46f;
 
@@ -606,7 +637,20 @@ namespace PitchLegend.UI
                     string lbl = locked ? $"★ {options[idx]}" : options[idx];
                     Color bgCol = sel ? UIStyle.AccentCyanFocus : (locked ? UIStyle.PrestigeSurface : UIStyle.SurfaceElevated);
                     Color txtCol = sel ? UIStyle.BgCanvas : (locked ? UIStyle.AccentGold : UIStyle.TextPrimary);
-                    UIStyle.CreateButton($"Chip_{idx}", row, lbl, bgCol, txtCol, compactFont, () => onSelect?.Invoke(idx), 44f);
+                    Button chipBtn = UIStyle.CreateButton($"Chip_{idx}", row, lbl, bgCol, txtCol, compactFont, () => onSelect?.Invoke(idx), 46f);
+                    LayoutElement cle = UIStyle.EnsureLayoutElement(chipBtn);
+                    cle.minWidth = 0f;
+                    cle.preferredWidth = 0f;
+                    cle.flexibleWidth = 1f;
+                }
+                for (int padCol = end - r; padCol < perRow; padCol++)
+                {
+                    RectTransform sp = UIStyle.CreateRect($"Pad_{padCol}", row);
+                    LayoutElement sle = sp.gameObject.AddComponent<LayoutElement>();
+                    sle.minWidth = 0f;
+                    sle.preferredWidth = 0f;
+                    sle.flexibleWidth = 1f;
+                    sle.minHeight = 46f;
                 }
             }
         }

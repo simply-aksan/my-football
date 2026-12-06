@@ -16,6 +16,44 @@ namespace PitchLegend.UI
         private void BuildEditorialHome(Transform content, CareerSaveData s)
         {
             MatchContext nextMatch = _engine.PrepareCurrentWeekMatch();
+            int maxWk = Mathf.Max(18, s.maxLeagueWeeks);
+
+            // #3 Editorial Broadcast Header + #1/#3 Compact Weekly Calendar Strip
+            UIStyle.CreateEditorialPageHeader(content, s.manager.isActive ? "Touchline Central" : "Career Central",
+                nextMatch != null && nextMatch.isScoutingTrialMatch ? "SCOUTING TRIAL" : "MATCHDAY",
+                $"S{s.seasonNumber} • WK {s.currentWeek}/{maxWk}");
+
+            if (!s.awaitingTrialMatch)
+            {
+                RectTransform wkStrip = UIStyle.CreateHorizontalRow("WeekCalendarStrip", content, 6f, true);
+                int startWk = Mathf.Max(1, s.currentWeek - 3);
+                if (startWk + 6 > maxWk) startWk = Mathf.Max(1, maxWk - 6);
+                for (int w = startWk; w < startWk + 7 && w <= maxWk; w++)
+                {
+                    bool isCur = w == s.currentWeek;
+                    bool isPast = w < s.currentWeek;
+                    Image chip = UIStyle.CreatePanel($"Wk_{w}", wkStrip, isCur ? UIStyle.AccentEmerald : UIStyle.SurfaceCard, true);
+                    if (!isCur)
+                    {
+                        Sprite chSp = UIStyle.LoadUISprite("card_hairline");
+                        if (chSp != null) { chip.sprite = chSp; chip.type = Image.Type.Sliced; chip.color = Color.white; }
+                    }
+                    LayoutElement wle = chip.gameObject.AddComponent<LayoutElement>();
+                    wle.minWidth = 0f; wle.preferredWidth = 0f; wle.flexibleWidth = 1f;
+                    wle.minHeight = 54f; wle.preferredHeight = 54f; wle.flexibleHeight = 0f;
+
+                    VerticalLayoutGroup wv = chip.gameObject.AddComponent<VerticalLayoutGroup>();
+                    wv.padding = new RectOffset(4, 4, 6, 6);
+                    wv.spacing = 1f;
+                    wv.childAlignment = TextAnchor.MiddleCenter;
+                    wv.childControlWidth = true;
+                    wv.childControlHeight = true;
+                    wv.childForceExpandHeight = false;
+
+                    UIStyle.CreateText("L", chip.transform, "WK", 12, isCur ? UIStyle.InkDark : UIStyle.TextSecondary, TextAnchor.MiddleCenter, FontStyle.Bold, useMono: true);
+                    UIStyle.CreateText("N", chip.transform, w.ToString(), 18, isCur ? UIStyle.InkDark : (isPast ? UIStyle.TextSecondary : UIStyle.TextPrimary), TextAnchor.MiddleCenter, FontStyle.Bold, useMono: true);
+                }
+            }
 
             if (nextMatch != null)
             {
@@ -26,7 +64,7 @@ namespace PitchLegend.UI
                     : (nextMatch.isRivalryMatch
                         ? "evt_fan_ultras"
                         : UIStyle.GetRegionalStadiumBackdropKey(uLg, cType, nextMatch.isWorldCupMatch || nextMatch.isInternationalMatch));
-                Transform hero = UIStyle.CreateIllustratedCard("MatchdayHero", content, heroBg, out _, pad: 20, spacing: 12f, scrimAlpha: 0.56f);
+                Transform hero = UIStyle.CreateIllustratedCard("MatchdayHero", content, heroBg, out _, pad: 22, spacing: 12f, scrimAlpha: 0.62f);
 
                 RectTransform calTop = UIStyle.CreateHorizontalRow("CalTop", hero, 10f, false);
                 string calDay = nextMatch.isScoutingTrialMatch
@@ -42,7 +80,7 @@ namespace PitchLegend.UI
                 {
                     bool lowHp = !_mod.unlimitedStamina && s.stamina < 48f;
                     string fitLbl = _mod.unlimitedStamina ? "HP ∞" : (lowHp ? $"RISK {Mathf.RoundToInt(s.stamina)}%" : $"HP {Mathf.RoundToInt(s.stamina)}%");
-                    UIStyle.CreatePillBadge("FitPill", calTop, fitLbl, lowHp ? UIStyle.DangerSurface : new Color(0.05f, 0.28f, 0.22f, 0.94f), lowHp ? UIStyle.DangerText : UIStyle.AccentEmerald, 14, 0f, 32f, useMono: true);
+                    UIStyle.CreatePillBadge("FitPill", calTop, fitLbl, lowHp ? UIStyle.DangerSurface : UIStyle.AccentEmerald, lowHp ? UIStyle.DangerText : UIStyle.InkDark, 13, 0f, 32f, useMono: true);
                 }
 
                 // DRAMATIC SYMMETRIC TV BROADCAST VS STAGE
@@ -81,7 +119,7 @@ namespace PitchLegend.UI
                 else { vsImg.sprite = UIStyle.CircleSprite; vsImg.color = UIStyle.PrestigeSurface; }
                 vsImg.preserveAspect = true;
                 vsImg.raycastTarget = false;
-                Text vsTxt = UIStyle.CreateText("VsTxt", vsWrap, "VS", 28, Color.white, TextAnchor.MiddleCenter, FontStyle.Bold, useMono: true, dropShadow: true, outline: true);
+                Text vsTxt = UIStyle.CreateText("VsTxt", vsWrap, "VS", 26, UIStyle.AccentEmerald, TextAnchor.MiddleCenter, FontStyle.Bold, useMono: true);
                 UIStyle.StretchFill(vsTxt.rectTransform);
 
                 // Away Column
@@ -128,7 +166,7 @@ namespace PitchLegend.UI
                     UISoundFX.PlayWhistle();
                     StartLiveMatch(nextMatch);
                 }, 86f, iconKey: "ball", addSheen: true);
-                playBtn.gameObject.AddComponent<LayoutElement>().flexibleWidth = 1f;
+                UIStyle.EnsureLayoutElement(playBtn).flexibleWidth = 1f;
                 PulseGlow pg = playBtn.gameObject.AddComponent<PulseGlow>();
                 pg.Speed = 2.6f;
                 pg.ScaleAmp = 0.014f;
@@ -279,10 +317,12 @@ namespace PitchLegend.UI
         private void BuildTwoColumnBentoRow(Transform content, CareerSaveData s)
         {
             RectTransform bentoRow = UIStyle.CreateHorizontalRow("BentoRow", content, 12f, true);
+            bentoRow.GetComponent<HorizontalLayoutGroup>().childForceExpandHeight = true;
 
             UIStyle.CreateRarityCard("LeftBento", bentoRow, s.manager.isActive ? UIStyle.AccentPurple : UIStyle.AccentGold, out _, 18, 10f);
             Transform left = bentoRow.Find("LeftBento");
-            left.gameObject.AddComponent<LayoutElement>().flexibleWidth = 1f;
+            LayoutElement lLe = UIStyle.EnsureLayoutElement(left);
+            lLe.minWidth = 0f; lLe.preferredWidth = 0f; lLe.flexibleWidth = 1f;
 
             if (s.manager.isActive)
             {
@@ -314,7 +354,8 @@ namespace PitchLegend.UI
 
             UIStyle.CreateRarityCard("RightBento", bentoRow, UIStyle.AccentEmerald, out _, 18, 10f);
             Transform right = bentoRow.Find("RightBento");
-            right.gameObject.AddComponent<LayoutElement>().flexibleWidth = 1f;
+            LayoutElement rLe = UIStyle.EnsureLayoutElement(right);
+            rLe.minWidth = 0f; rLe.preferredWidth = 0f; rLe.flexibleWidth = 1f;
 
             if (s.manager.isActive)
             {
@@ -342,7 +383,7 @@ namespace PitchLegend.UI
                 string ntBadge = s.international.calledUp
                     ? (s.international.isCaptain ? $"NT CAPTAIN ({s.international.caps}c)" : (s.international.isWonderkidSeniorFastTrack ? $"WONDERKID NT ({s.international.caps}c)" : $"SENIOR NT ({s.international.caps}c)"))
                     : (s.international.calledUpYouth ? $"U-23 NT ({s.international.youthCaps}c)" : "NT UNCALLED");
-                UIStyle.CreateText("FameLine", right, $"{ntBadge}  •  Fame {FormatCompactNumber(s.fans)}", 13, UIStyle.TextSecondary, TextAnchor.MiddleCenter, FontStyle.Bold, useMono: true);
+                UIStyle.CreateText("FameLine", right, $"{ntBadge}  •  Fame {FormatCompactNumber(s.fans)}", 14, UIStyle.Hex("#CBD5E1"), TextAnchor.MiddleCenter, FontStyle.Bold, useMono: true);
             }
         }
 
@@ -411,7 +452,7 @@ namespace PitchLegend.UI
 
                 RectTransform engRow = UIStyle.CreateHorizontalRow("EngRow", sc, 8f, false);
                 int comments = feat.commentsCount > 0 ? feat.commentsCount : Mathf.Max(14, feat.likes / 18);
-                Text metrics = UIStyle.CreateText("Metrics", engRow, $"♡ {FormatCompactNumber(feat.likes)}     💬 {FormatCompactNumber(comments)}", 17, UIStyle.AccentGold, TextAnchor.MiddleLeft, FontStyle.Bold, useMono: true);
+                Text metrics = UIStyle.CreateText("Metrics", engRow, $"♡ {FormatCompactNumber(feat.likes)}   •   {FormatCompactNumber(comments)} REPLIES", 16, UIStyle.AccentGold, TextAnchor.MiddleLeft, FontStyle.Bold, useMono: true);
                 metrics.gameObject.AddComponent<LayoutElement>().flexibleWidth = 1f;
 
                 Button cmBtn = UIStyle.CreateSecondaryButton("ShowCm", engRow, "+ Show Comments", () => ShowSocialCommentsModal(feat), 46f);
