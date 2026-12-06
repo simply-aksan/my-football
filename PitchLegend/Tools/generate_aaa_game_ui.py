@@ -120,16 +120,17 @@ def make_pill(filename, w, h, top_col, bot_col, rim_col, border_w=1.5):
 
 
 def make_floating_pill_dock(filename, w=512, h=128):
-    """Signature #3 Floating Rounded Pill Bottom Navigation Dock."""
+    """Signature #3 Floating Rounded Pill Bottom Navigation Dock (resolution-scaled)."""
     S = 2
     W, H = w * S, h * S
-    pad_x, pad_y = 6 * S, 8 * S
+    sc = w / 512.0
+    pad_x, pad_y = int(6 * sc * S), int(8 * sc * S)
     r = (H - pad_y * 2) // 2
     img = Image.new("RGBA", (W, H), (0, 0, 0, 0))
 
     sh = Image.new("RGBA", (W, H), (0, 0, 0, 0))
-    ImageDraw.Draw(sh).rounded_rectangle([pad_x, pad_y + 4 * S, W - pad_x, H - pad_y + 4 * S], radius=r, fill=(0, 0, 0, 175))
-    sh = sh.filter(ImageFilter.GaussianBlur(radius=5 * S))
+    ImageDraw.Draw(sh).rounded_rectangle([pad_x, pad_y + int(4 * sc * S), W - pad_x, H - pad_y + int(4 * sc * S)], radius=r, fill=(0, 0, 0, 175))
+    sh = sh.filter(ImageFilter.GaussianBlur(radius=5 * sc * S))
     img = Image.alpha_composite(img, sh)
 
     mask = Image.new("L", (W, H), 0)
@@ -138,13 +139,13 @@ def make_floating_pill_dock(filename, w=512, h=128):
     img = Image.alpha_composite(img, body)
 
     hl = Image.new("RGBA", (W, H), (0, 0, 0, 0))
-    ImageDraw.Draw(hl).line([(pad_x + r, pad_y + 2 * S), (W - pad_x - r, pad_y + 2 * S)], fill=(255, 255, 255, 34), width=2 * S)
+    ImageDraw.Draw(hl).line([(pad_x + r, pad_y + int(2 * sc * S)), (W - pad_x - r, pad_y + int(2 * sc * S))], fill=(255, 255, 255, 34), width=max(2, int(2 * sc * S)))
     hc = Image.new("RGBA", (W, H), (0, 0, 0, 0))
     hc.paste(hl, (0, 0), mask)
     img = Image.alpha_composite(img, hc)
 
     bdr = Image.new("RGBA", (W, H), (0, 0, 0, 0))
-    ImageDraw.Draw(bdr).rounded_rectangle([pad_x, pad_y, W - pad_x, H - pad_y], radius=r, outline=(44, 62, 53, 235), width=2 * S)
+    ImageDraw.Draw(bdr).rounded_rectangle([pad_x, pad_y, W - pad_x, H - pad_y], radius=r, outline=(44, 62, 53, 235), width=max(2, int(2 * sc * S)))
     img = Image.alpha_composite(img, bdr)
 
     img.resize((w, h), Image.Resampling.LANCZOS).save(os.path.join(OUT_DIR, filename))
@@ -155,7 +156,8 @@ def make_dock_active_pill(filename, w=160, h=112):
     """Signature #3 Solid Electric Volt Lime Capsule for Active Bottom Dock Tab."""
     S = 2
     W, H = w * S, h * S
-    pad = 6 * S
+    sc = w / 160.0
+    pad = int(6 * sc * S)
     r = (H - pad * 2) // 2
     img = Image.new("RGBA", (W, H), (0, 0, 0, 0))
 
@@ -165,7 +167,7 @@ def make_dock_active_pill(filename, w=160, h=112):
     img = Image.alpha_composite(img, body)
 
     bdr = Image.new("RGBA", (W, H), (0, 0, 0, 0))
-    ImageDraw.Draw(bdr).rounded_rectangle([pad, pad, W - pad, H - pad], radius=r, outline=(224, 255, 128, 210), width=2 * S)
+    ImageDraw.Draw(bdr).rounded_rectangle([pad, pad, W - pad, H - pad], radius=r, outline=(224, 255, 128, 210), width=max(2, int(2 * sc * S)))
     img = Image.alpha_composite(img, bdr)
 
     img.resize((w, h), Image.Resampling.LANCZOS).save(os.path.join(OUT_DIR, filename))
@@ -176,26 +178,23 @@ def make_vs_badge(filename, size=160):
     """Signature #3 Bold Circular Matte-Black VS Medallion with Crisp Volt Lime Ring."""
     S = 2
     N = size * S
-    pad = 12 * S
+    sc = size / 160.0
+    pad = int(12 * sc * S)
     img = Image.new("RGBA", (N, N), (0, 0, 0, 0))
 
-    # Subtle elevation shadow
     sh = Image.new("RGBA", (N, N), (0, 0, 0, 0))
-    ImageDraw.Draw(sh).ellipse([pad, pad + 4 * S, N - pad, N - pad + 4 * S], fill=(0, 0, 0, 160))
-    sh = sh.filter(ImageFilter.GaussianBlur(radius=6 * S))
+    ImageDraw.Draw(sh).ellipse([pad, pad + int(4 * sc * S), N - pad, N - pad + int(4 * sc * S)], fill=(0, 0, 0, 160))
+    sh = sh.filter(ImageFilter.GaussianBlur(radius=6 * sc * S))
     img = Image.alpha_composite(img, sh)
 
-    # Outer Volt Lime ring
     d = ImageDraw.Draw(img)
     d.ellipse([pad, pad, N - pad, N - pad], fill=(182, 255, 26, 255))
 
-    # Inner deep matte obsidian circle
-    in_pad = pad + 6 * S
+    in_pad = pad + int(6 * sc * S)
     d.ellipse([in_pad, in_pad, N - in_pad, N - in_pad], fill=(12, 18, 15, 255))
 
-    # Subtle inner hairline
-    in2 = in_pad + 4 * S
-    d.ellipse([in2, in2, N - in2, N - in2], outline=(48, 68, 56, 180), width=2 * S)
+    in2 = in_pad + int(4 * sc * S)
+    d.ellipse([in2, in2, N - in2, N - in2], outline=(48, 68, 56, 180), width=max(2, int(2 * sc * S)))
 
     img.resize((size, size), Image.Resampling.LANCZOS).save(os.path.join(OUT_DIR, filename))
     print(f"Generated {filename} ({size}x{size})")
@@ -205,6 +204,7 @@ def make_ovr_shield(filename, w=128, h=148):
     """Clean Modern Stadium Crest Badge (Matte Charcoal + Crisp Brushed Gold/Lime Bezel)."""
     S = 2
     W, H = w * S, h * S
+    sc = w / 128.0
     img = Image.new("RGBA", (W, H), (0, 0, 0, 0))
 
     def shield_pts(inset):
@@ -212,45 +212,44 @@ def make_ovr_shield(filename, w=128, h=148):
         y0, y1 = inset, H - inset
         ym = y0 + int((y1 - y0) * 0.66)
         cx = W // 2
+        c = int(14 * sc * S)
         return [
-            (x0 + 14 * S, y0),
-            (x1 - 14 * S, y0),
-            (x1, y0 + 14 * S),
+            (x0 + c, y0),
+            (x1 - c, y0),
+            (x1, y0 + c),
             (x1, ym),
             (cx, y1),
             (x0, ym),
-            (x0, y0 + 14 * S),
+            (x0, y0 + c),
         ]
 
-    # Brushed gold bezel
     mask_out = Image.new("L", (W, H), 0)
-    ImageDraw.Draw(mask_out).polygon(shield_pts(8 * S), fill=255)
+    ImageDraw.Draw(mask_out).polygon(shield_pts(int(8 * sc * S)), fill=255)
     gold_bezel = draw_vertical_grad_masked(W, H, (248, 206, 78, 255), (194, 134, 18, 255), mask_out)
     img = Image.alpha_composite(img, gold_bezel)
 
-    # Matte stadium pitch-black core
     mask_in = Image.new("L", (W, H), 0)
-    ImageDraw.Draw(mask_in).polygon(shield_pts(13 * S), fill=255)
+    ImageDraw.Draw(mask_in).polygon(shield_pts(int(13 * sc * S)), fill=255)
     core = draw_vertical_grad_masked(W, H, (24, 33, 29, 255), (11, 16, 14, 255), mask_in)
     img = Image.alpha_composite(img, core)
 
-    # Clean top edge sheen
     sh = Image.new("RGBA", (W, H), (0, 0, 0, 0))
     ImageDraw.Draw(sh).rectangle([0, 0, W, int(H * 0.36)], fill=(255, 255, 255, 16))
-    sc = Image.new("RGBA", (W, H), (0, 0, 0, 0))
-    sc.paste(sh, (0, 0), mask_in)
-    img = Image.alpha_composite(img, sc)
+    sc_img = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    sc_img.paste(sh, (0, 0), mask_in)
+    img = Image.alpha_composite(img, sc_img)
 
     img.resize((w, h), Image.Resampling.LANCZOS).save(os.path.join(OUT_DIR, filename))
     print(f"Generated {filename} ({w}x{h})")
 
 
 def make_ribbon_banner(filename, w=512, h=88):
-    """Clean Editorial Pill/Rounded Header Strip (replaces sci-fi hexagon banner)."""
+    """Clean Editorial Pill/Rounded Header Strip (resolution-scaled)."""
     S = 2
     W, H = w * S, h * S
-    pad = 5 * S
-    r = 18 * S
+    sc = w / 512.0
+    pad = int(5 * sc * S)
+    r = int(18 * sc * S)
     img = Image.new("RGBA", (W, H), (0, 0, 0, 0))
 
     mask = Image.new("L", (W, H), 0)
@@ -258,15 +257,17 @@ def make_ribbon_banner(filename, w=512, h=88):
     body = draw_vertical_grad_masked(W, H, (23, 33, 28, 246), (15, 22, 19, 252), mask)
     img = Image.alpha_composite(img, body)
 
-    # Crisp Volt Lime accent pill on left & right inner edge
     acc = Image.new("RGBA", (W, H), (0, 0, 0, 0))
     ad = ImageDraw.Draw(acc)
-    ad.rounded_rectangle([pad + 10 * S, pad + 18 * S, pad + 16 * S, H - pad - 18 * S], radius=3 * S, fill=(182, 255, 26, 235))
-    ad.rounded_rectangle([W - pad - 16 * S, pad + 18 * S, W - pad - 10 * S, H - pad - 18 * S], radius=3 * S, fill=(182, 255, 26, 235))
+    ax0, ax1 = int(10 * sc * S), int(16 * sc * S)
+    ay = int(18 * sc * S)
+    ar = max(2, int(3 * sc * S))
+    ad.rounded_rectangle([pad + ax0, pad + ay, pad + ax1, H - pad - ay], radius=ar, fill=(182, 255, 26, 235))
+    ad.rounded_rectangle([W - pad - ax1, pad + ay, W - pad - ax0, H - pad - ay], radius=ar, fill=(182, 255, 26, 235))
     img = Image.alpha_composite(img, acc)
 
     bdr = Image.new("RGBA", (W, H), (0, 0, 0, 0))
-    ImageDraw.Draw(bdr).rounded_rectangle([pad, pad, W - pad, H - pad], radius=r, outline=(46, 66, 56, 230), width=2 * S)
+    ImageDraw.Draw(bdr).rounded_rectangle([pad, pad, W - pad, H - pad], radius=r, outline=(46, 66, 56, 230), width=max(2, int(2 * sc * S)))
     img = Image.alpha_composite(img, bdr)
 
     img.resize((w, h), Image.Resampling.LANCZOS).save(os.path.join(OUT_DIR, filename))
@@ -300,17 +301,17 @@ def make_progress_sprites():
 
 
 def make_minimal_tactical_pitch(filename="pitch_board_vertical.png", w=512, h=680):
-    """Signature #3 + #5 Minimalist Matte Dark Tactical Pitch with subtle mowed stripes & thin crisp lines."""
+    """Signature #3 + #5 Minimalist Matte Dark Tactical Pitch (2K resolution-scaled)."""
     S = 2
     W, H = w * S, h * S
-    r = 26 * S
-    pad = 8 * S
+    sc = w / 512.0
+    r = int(26 * sc * S)
+    pad = int(8 * sc * S)
     img = Image.new("RGBA", (W, H), (0, 0, 0, 0))
 
     mask = Image.new("L", (W, H), 0)
     ImageDraw.Draw(mask).rounded_rectangle([pad, pad, W - pad, H - pad], radius=r, fill=255)
 
-    # Deep stadium forest-charcoal base with subtle horizontal pitch stripes (#5 + #3 fusion!)
     pitch = Image.new("RGBA", (W, H), (14, 24, 19, 255))
     pd = ImageDraw.Draw(pitch)
     stripes = 10
@@ -325,38 +326,32 @@ def make_minimal_tactical_pitch(filename="pitch_board_vertical.png", w=512, h=68
     clipped.paste(pitch, (0, 0), mask)
     img = Image.alpha_composite(img, clipped)
 
-    # Crisp thin tactical markings (like Reference #3 Explore TACTICS!)
     lines = Image.new("RGBA", (W, H), (0, 0, 0, 0))
     ld = ImageDraw.Draw(lines)
     lcol = (54, 82, 67, 190)
-    lw = 2 * S
-    mx, my = 28 * S, 28 * S
+    lw = max(2, int(2 * sc * S))
+    mx, my = int(28 * sc * S), int(28 * sc * S)
     px0, py0, px1, py1 = mx, my, W - mx, H - my
     pw, ph = px1 - px0, py1 - py0
     cx, cy = (px0 + px1) // 2, (py0 + py1) // 2
 
-    # Outer touchline
-    ld.rounded_rectangle([px0, py0, px1, py1], radius=10 * S, outline=lcol, width=lw)
-    # Halfway line + center circle + center spot
+    ld.rounded_rectangle([px0, py0, px1, py1], radius=int(10 * sc * S), outline=lcol, width=lw)
     ld.line([(px0, cy), (px1, cy)], fill=lcol, width=lw)
     cr = int(pw * 0.17)
     ld.ellipse([cx - cr, cy - cr, cx + cr, cy + cr], outline=lcol, width=lw)
-    ld.ellipse([cx - 5 * S, cy - 5 * S, cx + 5 * S, cy + 5 * S], fill=(182, 255, 26, 175))
+    spot = int(5 * sc * S)
+    ld.ellipse([cx - spot, cy - spot, cx + spot, cy + spot], fill=(182, 255, 26, 175))
 
-    # Top penalty box & 6-yard box
     box_w = int(pw * 0.56)
     box_h = int(ph * 0.14)
     six_w = int(pw * 0.28)
     six_h = int(ph * 0.055)
     ld.rectangle([cx - box_w // 2, py0, cx + box_w // 2, py0 + box_h], outline=lcol, width=lw)
     ld.rectangle([cx - six_w // 2, py0, cx + six_w // 2, py0 + six_h], outline=lcol, width=lw)
-
-    # Bottom penalty box & 6-yard box
     ld.rectangle([cx - box_w // 2, py1 - box_h, cx + box_w // 2, py1], outline=lcol, width=lw)
     ld.rectangle([cx - six_w // 2, py1 - six_h, cx + six_w // 2, py1], outline=lcol, width=lw)
 
-    # Outer rounded frame border
-    ld.rounded_rectangle([pad, pad, W - pad, H - pad], radius=r, outline=(46, 68, 56, 225), width=2 * S)
+    ld.rounded_rectangle([pad, pad, W - pad, H - pad], radius=r, outline=(46, 68, 56, 225), width=lw)
     img = Image.alpha_composite(img, lines)
 
     img.resize((w, h), Image.Resampling.LANCZOS).save(os.path.join(OUT_DIR, filename))
@@ -364,16 +359,17 @@ def make_minimal_tactical_pitch(filename="pitch_board_vertical.png", w=512, h=68
 
 
 def make_pitch_token_card(filename, is_user=False, w=160, h=192):
-    """Clean Matte Rounded Player Token for 4-3-3 Tactics Board (User token has Volt Lime Halo!)."""
+    """Clean Matte Rounded Player Token for 4-3-3 Tactics Board (2K resolution-scaled)."""
     S = 2
     W, H = w * S, h * S
-    pad = 8 * S
-    r = 22 * S
+    sc = w / 160.0
+    pad = int(8 * sc * S)
+    r = int(22 * sc * S)
     img = Image.new("RGBA", (W, H), (0, 0, 0, 0))
 
     sh = Image.new("RGBA", (W, H), (0, 0, 0, 0))
-    ImageDraw.Draw(sh).rounded_rectangle([pad, pad + 4 * S, W - pad, H - pad + 4 * S], radius=r, fill=(0, 0, 0, 145))
-    sh = sh.filter(ImageFilter.GaussianBlur(radius=4 * S))
+    ImageDraw.Draw(sh).rounded_rectangle([pad, pad + int(4 * sc * S), W - pad, H - pad + int(4 * sc * S)], radius=r, fill=(0, 0, 0, 145))
+    sh = sh.filter(ImageFilter.GaussianBlur(radius=4 * sc * S))
     img = Image.alpha_composite(img, sh)
 
     mask = Image.new("L", (W, H), 0)
@@ -381,11 +377,11 @@ def make_pitch_token_card(filename, is_user=False, w=160, h=192):
     if is_user:
         body = draw_vertical_grad_masked(W, H, (30, 42, 24, 248), (15, 22, 14, 252), mask)
         bdr_col = (182, 255, 26, 255)
-        bw = 3 * S
+        bw = max(3, int(3 * sc * S))
     else:
         body = draw_vertical_grad_masked(W, H, (24, 34, 29, 242), (14, 20, 17, 248), mask)
         bdr_col = (54, 74, 64, 225)
-        bw = 2 * S
+        bw = max(2, int(2 * sc * S))
     img = Image.alpha_composite(img, body)
 
     bdr = Image.new("RGBA", (W, H), (0, 0, 0, 0))
@@ -397,102 +393,98 @@ def make_pitch_token_card(filename, is_user=False, w=160, h=192):
 
 
 def main():
-    # 1. Opsi A Matte Rounded Panels (9-slice border: 38,38,38,38)
+    # 1. Opsi A 2K Retina Matte Rounded Panels (2x resolution + spritePixelsPerUnit=200 -> border: 76,76,76,76)
     make_matte_panel(
-        "game_panel_obsidian.png", 256, 256, 22,
+        "game_panel_obsidian.png", 512, 512, 44,
         top_col=(20, 28, 24, 244), bot_col=(15, 21, 18, 248),
-        border_col=(40, 56, 48, 225), top_edge_col=(255, 255, 255, 22), shadow_alpha=85
+        border_col=(40, 56, 48, 225), top_edge_col=(255, 255, 255, 22), shadow_alpha=85, border_w=3.0
     )
     make_matte_panel(
-        "game_panel_elevated.png", 256, 256, 24,
+        "game_panel_elevated.png", 512, 512, 48,
         top_col=(26, 37, 32, 248), bot_col=(18, 26, 22, 252),
-        border_col=(54, 74, 64, 235), top_edge_col=(255, 255, 255, 34), shadow_alpha=110
+        border_col=(54, 74, 64, 235), top_edge_col=(255, 255, 255, 34), shadow_alpha=110, border_w=3.0
     )
     make_matte_panel(
-        "game_panel_gold.png", 256, 256, 24,
+        "game_panel_gold.png", 512, 512, 48,
         top_col=(36, 30, 18, 248), bot_col=(22, 18, 11, 252),
-        border_col=(236, 182, 46, 235), top_edge_col=(255, 236, 160, 48), shadow_alpha=110, border_w=1.8
+        border_col=(236, 182, 46, 235), top_edge_col=(255, 236, 160, 48), shadow_alpha=110, border_w=3.6
     )
     make_matte_panel(
-        "game_panel_cyan_focus.png", 256, 256, 22,
+        "game_panel_cyan_focus.png", 512, 512, 44,
         top_col=(24, 38, 22, 248), bot_col=(15, 24, 15, 252),
-        border_col=(182, 255, 26, 245), top_edge_col=(218, 255, 130, 56), shadow_alpha=100, border_w=1.8
+        border_col=(182, 255, 26, 245), top_edge_col=(218, 255, 130, 56), shadow_alpha=100, border_w=3.6
     )
     make_matte_panel(
-        "game_panel_danger.png", 256, 256, 22,
+        "game_panel_danger.png", 512, 512, 44,
         top_col=(42, 19, 22, 246), bot_col=(26, 12, 14, 252),
-        border_col=(232, 74, 82, 235), top_edge_col=(255, 180, 185, 34), shadow_alpha=95, border_w=1.6
+        border_col=(232, 74, 82, 235), top_edge_col=(255, 180, 185, 34), shadow_alpha=95, border_w=3.2
     )
 
-    # Also unify legacy card_* & pill_hairline sprites to match Opsi A!
+    # Unify card_* & pill_hairline sprites at 2K Retina (256x256, spritePixelsPerUnit=200)
     make_matte_panel(
-        "card_hairline.png", 128, 128, 16,
+        "card_hairline.png", 256, 256, 32,
         top_col=(20, 28, 24, 242), bot_col=(15, 21, 18, 248),
-        border_col=(42, 58, 50, 220), top_edge_col=(255, 255, 255, 20), shadow_alpha=45
+        border_col=(42, 58, 50, 220), top_edge_col=(255, 255, 255, 20), shadow_alpha=45, border_w=2.8
     )
     make_matte_panel(
-        "card_elevated.png", 128, 128, 18,
+        "card_elevated.png", 256, 256, 36,
         top_col=(27, 38, 33, 248), bot_col=(19, 27, 23, 252),
-        border_col=(56, 78, 67, 235), top_edge_col=(255, 255, 255, 30), shadow_alpha=65
+        border_col=(56, 78, 67, 235), top_edge_col=(255, 255, 255, 30), shadow_alpha=65, border_w=2.8
     )
     make_matte_panel(
-        "card_focus_cyan.png", 128, 128, 16,
+        "card_focus_cyan.png", 256, 256, 32,
         top_col=(24, 38, 22, 248), bot_col=(15, 24, 15, 252),
-        border_col=(182, 255, 26, 245), top_edge_col=(218, 255, 130, 48), shadow_alpha=55, border_w=1.8
+        border_col=(182, 255, 26, 245), top_edge_col=(218, 255, 130, 48), shadow_alpha=55, border_w=3.4
     )
     make_matte_panel(
-        "pill_hairline.png", 128, 128, 18,
+        "pill_hairline.png", 256, 256, 36,
         top_col=(18, 26, 22, 246), bot_col=(13, 19, 16, 250),
-        border_col=(52, 72, 62, 235), top_edge_col=(255, 255, 255, 22), shadow_alpha=24
+        border_col=(52, 72, 62, 235), top_edge_col=(255, 255, 255, 22), shadow_alpha=24, border_w=2.8
     )
 
-    # 2. Opsi A Tactile Rounded CTA Buttons (9-slice border: 36,32,36,32)
-    # SIGNATURE #3 / #5 SOLID VOLT LIME PRIMARY BUTTON!
+    # 2. Opsi A 2K Retina Tactile Rounded CTA Buttons (512x256, border: 72,64,72,64, PPU=200)
     make_tactile_matte_button(
-        "game_btn_volt.png", 256, 128, 24,
+        "game_btn_volt.png", 512, 256, 48,
         top_col=(196, 255, 42, 255), bot_col=(166, 238, 14, 255),
         lip_col=(112, 168, 6, 255), rim_col=(224, 255, 136, 225), top_hl_alpha=72
     )
-    # Brushed Champagne Gold Prestige Button
     make_tactile_matte_button(
-        "game_btn_gold.png", 256, 128, 24,
+        "game_btn_gold.png", 512, 256, 48,
         top_col=(250, 212, 82, 255), bot_col=(226, 166, 24, 255),
         lip_col=(156, 104, 8, 255), rim_col=(255, 236, 168, 220), top_hl_alpha=64
     )
-    # Sleek Matte Charcoal Secondary Button
     make_tactile_matte_button(
-        "game_btn_steel.png", 256, 128, 22,
+        "game_btn_steel.png", 512, 256, 44,
         top_col=(34, 46, 40, 250), bot_col=(24, 33, 29, 252),
         lip_col=(12, 17, 15, 255), rim_col=(62, 82, 72, 225), top_hl_alpha=24
     )
-    # Clean Matte Crimson Danger Button
     make_tactile_matte_button(
-        "game_btn_danger.png", 256, 128, 22,
+        "game_btn_danger.png", 512, 256, 44,
         top_col=(236, 74, 82, 255), bot_col=(196, 40, 50, 255),
         lip_col=(124, 20, 28, 255), rim_col=(252, 144, 150, 210), top_hl_alpha=42
     )
 
-    # 3. HUD Bar, Floating Pill Dock, Active Volt Capsule, Scorebug, VS Medallion, OVR Shield, Tactical Pitch
-    make_pill("game_pill_glass.png", 192, 64, (22, 31, 27, 244), (15, 22, 19, 250), (50, 68, 59, 230))
-    make_floating_pill_dock("game_dock_bar.png", 512, 128)
-    make_dock_active_pill("game_dock_active_pill.png", 160, 112)
+    # 3. 2K Retina HUD Bar, Floating Pill Dock, Active Volt Capsule, Scorebug, VS Medallion, OVR Shield, Tactical Pitch
+    make_pill("game_pill_glass.png", 384, 128, (22, 31, 27, 244), (15, 22, 19, 250), (50, 68, 59, 230), border_w=3.0)
+    make_floating_pill_dock("game_dock_bar.png", 1024, 256)
+    make_dock_active_pill("game_dock_active_pill.png", 320, 224)
     make_matte_panel(
-        "game_hud_bar.png", 512, 148, 26,
+        "game_hud_bar.png", 1024, 296, 52,
         top_col=(21, 30, 26, 248), bot_col=(14, 20, 17, 252),
-        border_col=(46, 64, 55, 235), top_edge_col=(255, 255, 255, 28), shadow_alpha=115
+        border_col=(46, 64, 55, 235), top_edge_col=(255, 255, 255, 28), shadow_alpha=115, border_w=3.0
     )
     make_matte_panel(
-        "game_scorebug_plate.png", 512, 128, 24,
+        "game_scorebug_plate.png", 1024, 256, 48,
         top_col=(22, 32, 27, 250), bot_col=(13, 19, 16, 254),
-        border_col=(58, 80, 69, 235), top_edge_col=(182, 255, 26, 85), shadow_alpha=120
+        border_col=(58, 80, 69, 235), top_edge_col=(182, 255, 26, 85), shadow_alpha=120, border_w=3.0
     )
-    make_vs_badge("game_vs_badge.png", 160)
-    make_ovr_shield("game_ovr_shield.png", 128, 148)
+    make_vs_badge("game_vs_badge.png", 320)
+    make_ovr_shield("game_ovr_shield.png", 256, 296)
     make_progress_sprites()
-    make_ribbon_banner("game_ribbon_banner.png", 512, 88)
-    make_minimal_tactical_pitch("pitch_board_vertical.png", 512, 680)
-    make_pitch_token_card("pitch_shield_token.png", is_user=False)
-    make_pitch_token_card("pitch_shield_gold.png", is_user=True)
+    make_ribbon_banner("game_ribbon_banner.png", 1024, 176)
+    make_minimal_tactical_pitch("pitch_board_vertical.png", 1024, 1360)
+    make_pitch_token_card("pitch_shield_token.png", is_user=False, w=320, h=384)
+    make_pitch_token_card("pitch_shield_gold.png", is_user=True, w=320, h=384)
 
 
 if __name__ == "__main__":
