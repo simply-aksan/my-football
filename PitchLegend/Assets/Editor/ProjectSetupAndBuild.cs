@@ -12,7 +12,7 @@ namespace PitchLegend.Editor
     public static class ProjectSetupAndBuild
     {
         private const string MainScenePath = "Assets/Scenes/Main.unity";
-        private const string ApkOutputPath = "Builds/PitchLegend-v7.0-debug.apk";
+        private const string ApkOutputPath = "Builds/PitchLegend-v8.0-2K.apk";
         private const string WinPreviewOutputPath = "Builds/WinPreview/PitchLegend-Preview.exe";
 
         [MenuItem("PitchLegend/1. Setup Main Scene & Project Settings")]
@@ -26,8 +26,9 @@ namespace PitchLegend.Editor
             camGo.tag = "MainCamera";
             Camera cam = camGo.AddComponent<Camera>();
             cam.clearFlags = CameraClearFlags.SolidColor;
-            cam.backgroundColor = new Color(0.035f, 0.059f, 0.110f, 1f);
+            cam.backgroundColor = new Color(0.035f, 0.055f, 0.047f, 1f);
             cam.orthographic = true;
+            cam.allowMSAA = true;
             camGo.AddComponent<AudioListener>();
 
             GameObject appGo = new GameObject("PitchLegendApp");
@@ -36,18 +37,25 @@ namespace PitchLegend.Editor
             EditorSceneManager.SaveScene(scene, MainScenePath);
             EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(MainScenePath, true) };
 
+            // Global 2K Ultra-Crisp Rendering Pipeline Settings
+            QualitySettings.antiAliasing = 4;
+            QualitySettings.anisotropicFiltering = AnisotropicFiltering.ForceEnable;
+            QualitySettings.globalTextureMipmapLimit = 0;
+
             PlayerSettings.companyName = "PitchLegend";
             PlayerSettings.productName = "Pitch Legend";
-            PlayerSettings.bundleVersion = "7.0.0";
+            PlayerSettings.bundleVersion = "8.0.0";
             PlayerSettings.runInBackground = true;
 
             PlayerSettings.SetApplicationIdentifier(BuildTargetGroup.Android, "com.pitchlegend.career");
             PlayerSettings.defaultInterfaceOrientation = UIOrientation.Portrait;
-            PlayerSettings.Android.bundleVersionCode = 8;
+            PlayerSettings.Android.bundleVersionCode = 9;
             PlayerSettings.Android.minSdkVersion = AndroidSdkVersions.AndroidApiLevel23;
             PlayerSettings.Android.targetSdkVersion = AndroidSdkVersions.AndroidApiLevelAuto;
             PlayerSettings.SetScriptingBackend(BuildTargetGroup.Android, ScriptingImplementation.IL2CPP);
             PlayerSettings.Android.targetArchitectures = AndroidArchitecture.ARM64 | AndroidArchitecture.ARMv7;
+            PlayerSettings.Android.renderOutsideSafeArea = true;
+            PlayerSettings.Android.optimizedFramePacing = true;
 
             PlayerSettings.fullScreenMode = FullScreenMode.Windowed;
             PlayerSettings.defaultScreenWidth = 486;
@@ -56,7 +64,7 @@ namespace PitchLegend.Editor
             PlayerSettings.SetScriptingBackend(BuildTargetGroup.Standalone, ScriptingImplementation.Mono2x);
 
             AssetDatabase.SaveAssets();
-            Debug.Log("[PitchLegend] Main scene, Android & Windows 9:16 Preview v7.0 settings configured.");
+            Debug.Log("[PitchLegend] Main scene, 2K Graphics, Android & Windows 9:16 Preview v8.0 settings configured.");
         }
 
         [MenuItem("PitchLegend/2. Build Windows 9:16 Mobile Preview (.exe)")]
@@ -90,10 +98,12 @@ namespace PitchLegend.Editor
             Debug.Log($"[PitchLegend] Windows 9:16 Mobile Preview v7.0 built successfully: {fullOutPath} ({fi.Length:N0} bytes)");
         }
 
-        [MenuItem("PitchLegend/3. Build Debug Android APK")]
+        [MenuItem("PitchLegend/3. Build Android APK (2K v8.0)")]
         public static void BuildAndroidDebugApk()
         {
             SetupSceneAndSettings();
+            AssetDatabase.ImportAsset("Assets/Resources/Art", ImportAssetOptions.ImportRecursive | ImportAssetOptions.ForceUpdate);
+            AssetDatabase.ImportAsset("Assets/Resources/UI", ImportAssetOptions.ImportRecursive | ImportAssetOptions.ForceUpdate);
 
             string fullOutPath = Path.GetFullPath(ApkOutputPath);
             Directory.CreateDirectory(Path.GetDirectoryName(fullOutPath));
@@ -103,7 +113,8 @@ namespace PitchLegend.Editor
                 EditorUserBuildSettings.SwitchActiveBuildTarget(BuildTargetGroup.Android, BuildTarget.Android);
             }
 
-            EditorUserBuildSettings.development = true;
+            // Release-speed clean APK (auto debug-signed for instant phone install, zero red Development Build watermark!)
+            EditorUserBuildSettings.development = false;
             EditorUserBuildSettings.buildAppBundle = false;
 
             BuildPlayerOptions opts = new BuildPlayerOptions
@@ -111,7 +122,7 @@ namespace PitchLegend.Editor
                 scenes = new[] { MainScenePath },
                 locationPathName = fullOutPath,
                 target = BuildTarget.Android,
-                options = BuildOptions.Development
+                options = BuildOptions.None
             };
 
             BuildReport report = BuildPipeline.BuildPlayer(opts);
@@ -121,7 +132,7 @@ namespace PitchLegend.Editor
             }
 
             FileInfo fi = new FileInfo(fullOutPath);
-            Debug.Log($"[PitchLegend] Android APK built successfully: {fullOutPath} ({fi.Length:N0} bytes)");
+            Debug.Log($"[PitchLegend] Android 2K v8.0 APK built successfully: {fullOutPath} ({fi.Length:N0} bytes)");
         }
     }
 }

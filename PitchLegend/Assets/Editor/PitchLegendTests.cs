@@ -56,10 +56,10 @@ namespace PitchLegend.Editor
                 Assert(badCount == 0 && userGhostCount == 0, $"[AUDIT] All {eng.Save.clubSquads.Count} clubs have exact 11 starters after {phase} (bad={badCount}, userGhosts={userGhostCount})");
             }
 
-            // 1. Verify all 81 Studio Art sprites (58 v6 + 23 new v7.0 assets!) + 110 Modular 512x512 Character Layers + 43 UI plates
+            // 1. Verify all 79 Active Studio Art sprites + 110 Modular 512x512 Character Layers + 41 Active UI plates
             string[] artKeys =
             {
-                "bg_stadium_hero", "bg_matchday_tunnel", "bg_training_pitch", "bg_locker_room", "bg_awards_gala",
+                "bg_stadium_hero", "bg_matchday_tunnel", "bg_training_pitch", "bg_locker_room",
                 "bg_stadium_asia_gbk", "bg_stadium_ucl_night", "bg_stadium_americas", "bg_stadium_worldcup",
                 "pitch_stadium_2d", "avatar_player", "avatar_player_2", "avatar_player_3", "avatar_player_4", "avatar_manager", "manager_clipboard",
                 "npc_head_coach", "npc_super_agent", "npc_rival_star", "npc_tv_pundit", "npc_nt_manager", "npc_chief_scout",
@@ -68,7 +68,7 @@ namespace PitchLegend.Editor
                 "km_shot", "km_throughpass", "km_dribble", "km_freekick", "km_defense", "km_touchline",
                 "trophy_ballondor", "trophy_worldcup", "trophy_continental", "trophy_goldenboot", "trophy_facup", "trophy_potm",
                 "trophy_playmaker", "trophy_kopa", "trophy_yashin", "trophy_continental_poty", "trophy_club_worldcup", "trophy_euro_intl",
-                "icon_agent", "icon_sponsor", "shop_boots", "shop_villa",
+                "icon_agent", "icon_sponsor", "shop_villa",
                 "item_speed_boots", "item_strike_boots", "item_gps_vest", "item_apex_boots",
                 "item_fitness_coach", "item_cryo_chamber", "item_video_analyst", "item_private_pitch",
                 "item_sport_car", "item_penthouse", "item_private_jet",
@@ -82,7 +82,7 @@ namespace PitchLegend.Editor
                 if (Resources.Load<Sprite>($"Art/{artKeys[i]}") != null) loadedSprites++;
                 else Debug.LogError($"[ART MISSING] Art/{artKeys[i]}");
             }
-            Assert(loadedSprites == artKeys.Length, $"[v7.0] All {artKeys.Length}/81 Studio Art, NPC Portraits, Drill Icons & Regional Stadiums loaded cleanly");
+            Assert(loadedSprites == artKeys.Length, $"[v8.0] All {artKeys.Length}/79 Active Studio Art, NPC Portraits, Drill Icons & Regional Stadiums loaded cleanly");
 
             int avatarLayers = CharacterPortraitRenderer.VerifyAllModularLayersExist();
             Assert(avatarLayers == 110, $"[v7.0] All {avatarLayers}/110 Modular 512x512 Character Studio PNG layers loaded & readable!");
@@ -114,7 +114,7 @@ namespace PitchLegend.Editor
 
             string[] uiKeys =
             {
-                "card_hairline", "card_elevated", "card_focus_cyan", "btn_primary", "btn_secondary", "pill_hairline",
+                "card_hairline", "card_elevated", "card_focus_cyan", "pill_hairline",
                 "nav_home", "nav_train", "nav_shop", "nav_league", "nav_club",
                 "ui_settings", "ui_ball", "ui_trophy", "ui_bolt", "ui_coin", "ui_back", "ui_star",
                 "pitch_shield_token", "pitch_shield_gold", "hex_playstyle_base", "hex_playstyle_plus", "pitch_board_vertical",
@@ -126,7 +126,7 @@ namespace PitchLegend.Editor
             };
             int uiLoaded = 0;
             for (int i = 0; i < uiKeys.Length; i++) if (Resources.Load<Sprite>($"UI/{uiKeys[i]}") != null) uiLoaded++;
-            Assert(uiLoaded == uiKeys.Length, $"All {uiKeys.Length} 4x-AA Game UI sprites & 9-slice armor plates loaded cleanly");
+            Assert(uiLoaded == uiKeys.Length, $"All {uiKeys.Length} 2K Opsi A Game UI sprites & 9-slice plates loaded cleanly");
 
             Sprite voltBtn = Resources.Load<Sprite>("UI/game_btn_volt");
             Sprite obsPanel = Resources.Load<Sprite>("UI/game_panel_obsidian");
