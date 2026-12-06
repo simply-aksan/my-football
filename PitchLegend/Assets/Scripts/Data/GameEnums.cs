@@ -52,6 +52,14 @@ namespace PitchLegend.Data
         ManagerTouchline = 5
     }
 
+    public enum Confederation
+    {
+        UEFA = 0,
+        AFC = 1,
+        Americas = 2,
+        CAF = 3
+    }
+
     public enum CompetitionType
     {
         League = 0,
@@ -62,7 +70,43 @@ namespace PitchLegend.Data
         NationalCupFinal = 5,
         WorldCupQF = 6,
         WorldCupSF = 7,
-        WorldCupFinal = 8
+        WorldCupFinal = 8,
+        ScoutingTrial = 9,
+        ContinentalQF = 10,
+        ClubWorldCupSemi = 11,
+        ClubWorldCupFinal = 12,
+        InternationalQualifier = 13,
+        InternationalGroup = 14,
+        InternationalR16 = 15,
+        InternationalQF = 16,
+        InternationalSF = 17,
+        InternationalFinal = 18
+    }
+
+    public enum InternationalTournamentType
+    {
+        None = 0,
+        Qualifier = 1,
+        WorldCup = 2,
+        Euro = 3,
+        AsianCup = 4,
+        CopaAmerica = 5,
+        Afcon = 6,
+        AseanCup = 7,
+        YouthU23Cup = 8
+    }
+
+    public enum InternationalStage
+    {
+        None = 0,
+        Group1 = 1,
+        Group2 = 2,
+        Group3 = 3,
+        RoundOf16 = 4,
+        QuarterFinal = 5,
+        SemiFinal = 6,
+        Final = 7,
+        Complete = 8
     }
 
     public enum ShopCategory
@@ -140,4 +184,11 @@ namespace PitchLegend.Data
         BeatRival = 5
     }
 
+    public enum PortraitOutfitMode
+    {
+        AutoClub = 0,
+        NationalTeam = 1,
+        GalaTuxedo = 2,
+        ManagerSuit = 3
+    }
 }

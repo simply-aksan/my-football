@@ -15,10 +15,13 @@ namespace PitchLegend.UI
         // =====================================================================
         private void BuildEditorialShopTab(Transform content, CareerSaveData s)
         {
-            UIStyle.CreateSectionTitle(content, "Career Office — Gear, Lifestyle & Sponsors");
-            UIStyle.CreateText("ShopMeta", content, $"Balance ${s.money:N0}  •  Fans {FormatCompactNumber(s.fans)}  •  Sponsor Multiplier x{_engine.GetSponsorPayoutMultiplier():0.00}", 18, UIStyle.TextSecondary, useMono: true);
+            UIStyle.CreateRibbonHeader(content, "CAREER OFFICE  •  GEAR, LIFESTYLE & SPONSORS", UIStyle.AccentGold);
+            RectTransform metaRow = UIStyle.CreateHorizontalRow("ShopMetaPills", content, 10f);
+            UIStyle.CreatePillBadge("BalP", metaRow, $"${s.money:N0}", UIStyle.SurfaceInset, UIStyle.AccentGold, 17, 0f, 42f, iconKey: "coin", useMono: true);
+            UIStyle.CreatePillBadge("FanP", metaRow, $"{FormatCompactNumber(s.fans)} FANS", UIStyle.SurfaceInset, UIStyle.AccentCyanFocus, 16, 0f, 42f, iconKey: "star", useMono: true);
+            UIStyle.CreatePillBadge("SpP", metaRow, $"SPONSOR x{_engine.GetSponsorPayoutMultiplier():0.00}", UIStyle.SurfaceInset, UIStyle.AccentEmerald, 15, 0f, 42f, useMono: true);
 
-            // Clean Minimal Segmented Control (No Rainbow Buttons!)
+            // Tactile Game Category Tabs
             RectTransform subRow = UIStyle.CreateHorizontalRow("ShopCats", content, 6f);
             ShopSubTab[] subs = { ShopSubTab.Gear, ShopSubTab.Coaching, ShopSubTab.Lifestyle, ShopSubTab.Medical, ShopSubTab.Invest, ShopSubTab.AgentSponsor };
             string[] subNames = { "GEAR", "COACH", "LIFE", "MED", "INVEST", "AGENT" };
@@ -26,15 +29,31 @@ namespace PitchLegend.UI
             {
                 ShopSubTab st = subs[i];
                 bool active = st == _shopSubTab;
-                Color bg = active ? UIStyle.SurfaceElevated : UIStyle.SurfaceCard;
-                Color fg = active ? UIStyle.AccentEmerald : UIStyle.TextMuted;
-                UIStyle.CreateButton($"Sub_{st}", subRow, subNames[i], bg, fg, 15, () => { _shopSubTab = st; RefreshCareerHub(); }, 54f);
+                if (active) UIStyle.CreatePrestigeButton($"Sub_{st}", subRow, subNames[i], () => { _shopSubTab = st; RefreshCareerHub(); }, 54f);
+                else UIStyle.CreateSecondaryButton($"Sub_{st}", subRow, subNames[i], () => { _shopSubTab = st; RefreshCareerHub(); }, 54f);
             }
 
             if (_shopSubTab == ShopSubTab.AgentSponsor) { BuildAgentAndSponsorSection(content, s); return; }
             if (_shopSubTab == ShopSubTab.Invest) { BuildInvestmentsSection(content, s); return; }
 
             ShopCategory catFilter = (ShopCategory)(int)_shopSubTab;
+            if (_shopSubTab == ShopSubTab.Lifestyle)
+            {
+                UIStyle.CreateRarityCard("BarberShortcutCard", content, UIStyle.AccentGold, out _, 18, 10f, isGoldPrestige: true);
+                Transform bc = content.Find("BarberShortcutCard");
+                RectTransform bRow = UIStyle.CreateHorizontalRow("BRow", bc, 14f, false);
+                UIStyle.CreateArtThumbnail("BIc", bRow, "icon_barber_studio", 96f, UIStyle.AccentGold);
+                RectTransform bCol = UIStyle.CreateRect("BCol", bRow);
+                bCol.gameObject.AddComponent<LayoutElement>().flexibleWidth = 1f;
+                VerticalLayoutGroup bv = bCol.gameObject.AddComponent<VerticalLayoutGroup>();
+                bv.spacing = 4f;
+                UIStyle.CreateEyebrow(bCol, "CELEBRITY STYLING & INK", UIStyle.AccentGold);
+                UIStyle.CreateText("BN", bCol, "VIP BARBER & STYLE STUDIO", 21, Color.white, TextAnchor.MiddleLeft, FontStyle.Bold, dropShadow: true);
+                UIStyle.CreateText("BD", bCol, "Edit 13 appearance categories anytime & unlock signature Ombre dyes, Carbon Mask, Studs & Tattoos!", 15, UIStyle.TextSecondary);
+                Button openBar = UIStyle.CreatePrestigeButton("OpenBar", bRow, "OPEN STUDIO", ShowEditAppearanceModal, 64f);
+                openBar.GetComponent<LayoutElement>().minWidth = 162f;
+                openBar.GetComponent<LayoutElement>().preferredWidth = 162f;
+            }
             List<ShopItemConfig> catalog = _engine.GetShopCatalog();
             for (int i = 0; i < catalog.Count; i++)
             {
@@ -44,42 +63,50 @@ namespace PitchLegend.UI
                 string itemId = item.id;
                 bool owned = !item.isConsumable && s.OwnsItem(itemId);
                 int price = _mod.freeShopItems ? 0 : item.cost;
+                bool isLegendTier = item.cost >= 120000;
+                Color rarityCol = owned ? UIStyle.AccentEmerald : (isLegendTier ? UIStyle.AccentGold : (item.cost >= 45000 ? UIStyle.AccentPurple : (item.cost >= 18000 ? UIStyle.AccentCyanFocus : UIStyle.AccentSky)));
+                string rarityLabel = isLegendTier ? "LEGENDARY" : (item.cost >= 45000 ? "EPIC" : (item.cost >= 18000 ? "PRO" : "STARTER"));
 
-                UIStyle.CreateCard($"Item_{itemId}", content, out _, 18, 10f);
+                UIStyle.CreateRarityCard($"Item_{itemId}", content, rarityCol, out _, 18, 10f, isGoldPrestige: isLegendTier);
                 Transform card = content.Find($"Item_{itemId}");
-                RectTransform row = UIStyle.CreateHorizontalRow("Row", card, 16f, false);
+                RectTransform row = UIStyle.CreateHorizontalRow("Row", card, 14f, false);
 
-                UIStyle.CreateArtThumbnail("Icon", row, item.iconKey, 104f, owned ? UIStyle.AccentEmerald : UIStyle.BorderHairline);
+                UIStyle.CreateArtThumbnail("Icon", row, item.iconKey, 108f, rarityCol);
 
                 RectTransform col = UIStyle.CreateRect("Col", row);
                 col.gameObject.AddComponent<LayoutElement>().flexibleWidth = 1f;
                 VerticalLayoutGroup cv = col.gameObject.AddComponent<VerticalLayoutGroup>();
-                cv.spacing = 6f;
-                UIStyle.CreateText("Name", col, item.name, 21, UIStyle.TextPrimary, TextAnchor.MiddleLeft, FontStyle.Bold);
-                UIStyle.CreateText("Desc", col, item.description, 17, UIStyle.TextSecondary);
+                cv.spacing = 4f;
+                UIStyle.CreateEyebrow(col, owned ? "OWNED  •  ACTIVE PERK" : $"{rarityLabel} TIER", rarityCol);
+                UIStyle.CreateText("Name", col, item.name.ToUpperInvariant(), 21, Color.white, TextAnchor.MiddleLeft, FontStyle.Bold, dropShadow: true, outline: true);
+                UIStyle.CreateText("Desc", col, item.description, 16, UIStyle.TextSecondary);
 
                 Button buyBtn;
                 if (owned)
                 {
-                    buyBtn = UIStyle.CreateGhostButton("Owned", row, "OWNED", UIStyle.AccentEmerald, null, 60f);
+                    buyBtn = UIStyle.CreateGhostButton("Owned", row, "OWNED ✓", UIStyle.AccentEmerald, null, 62f);
                     buyBtn.interactable = false;
                 }
                 else if (s.money >= price)
                 {
-                    buyBtn = UIStyle.CreatePrimaryButton("Buy", row, price == 0 ? "FREE" : $"${FormatCompactNumber(price)}", () =>
+                    UnityEngine.Events.UnityAction onBuy = () =>
                     {
+                        UISoundFX.PlayCoin();
                         string res = _engine.BuyShopItem(itemId);
                         ConfigAndSaveService.SaveCareer(_engine.Save);
                         ShowToast(res);
                         RefreshCareerHub();
-                    }, 64f);
+                    };
+                    buyBtn = isLegendTier
+                        ? UIStyle.CreatePrestigeButton("Buy", row, price == 0 ? "FREE" : $"${FormatCompactNumber(price)}", onBuy, 66f)
+                        : UIStyle.CreatePrimaryButton("Buy", row, price == 0 ? "FREE" : $"${FormatCompactNumber(price)}", onBuy, 66f);
                 }
                 else
                 {
-                    buyBtn = UIStyle.CreateSecondaryButton("CantBuy", row, $"${FormatCompactNumber(price)}", () => ShowToast($"Need ${price:N0}."), 64f);
+                    buyBtn = UIStyle.CreateSecondaryButton("CantBuy", row, $"${FormatCompactNumber(price)}", () => ShowToast($"Need ${price:N0}."), 66f);
                 }
-                buyBtn.GetComponent<LayoutElement>().minWidth = 156f;
-                buyBtn.GetComponent<LayoutElement>().preferredWidth = 156f;
+                buyBtn.GetComponent<LayoutElement>().minWidth = 158f;
+                buyBtn.GetComponent<LayoutElement>().preferredWidth = 158f;
             }
         }
 
@@ -139,11 +166,11 @@ namespace PitchLegend.UI
 
         private void BuildAgentAndSponsorSection(Transform content, CareerSaveData s)
         {
-            // Agent Card with custom icon_agent
+            // Agent Card with bespoke npc_super_agent portrait (when hired) or icon_agent
             UIStyle.CreateCard("AgentCard", content, out _, 22, 12f, elevated: true);
             Transform ac = content.Find("AgentCard");
             RectTransform aTop = UIStyle.CreateHorizontalRow("ATop", ac, 16f, false);
-            UIStyle.CreateArtThumbnail("AgIc", aTop, "icon_agent", 92f, UIStyle.BorderHairline);
+            UIStyle.CreateArtThumbnail("AgIc", aTop, s.agentTier >= 1 ? "npc_super_agent" : "icon_agent", 92f, s.agentTier >= 1 ? UIStyle.AccentGold : UIStyle.BorderHairline);
             RectTransform aCol = UIStyle.CreateRect("ACol", aTop);
             aCol.gameObject.AddComponent<LayoutElement>().flexibleWidth = 1f;
             VerticalLayoutGroup av = aCol.gameObject.AddComponent<VerticalLayoutGroup>();

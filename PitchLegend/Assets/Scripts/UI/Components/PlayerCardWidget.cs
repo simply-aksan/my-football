@@ -18,7 +18,10 @@ namespace PitchLegend.UI
             bool isManager = false,
             float height = 410f,
             string avatarArtKey = null,
-            CharacterAppearance customAppearance = null)
+            CharacterAppearance customAppearance = null,
+            PortraitOutfitMode? forcedOutfit = null,
+            bool showCaptainArmband = false,
+            bool showAging = false)
         {
             RectTransform holder = UIStyle.CreateRect("PlayerCardHolder", parent);
             LayoutElement hle = holder.gameObject.AddComponent<LayoutElement>();
@@ -68,10 +71,11 @@ namespace PitchLegend.UI
                 UIStyle.CreateClubCrest("ClubCrest", leftCol, club, 48f, clubTier);
             }
 
-            // Right portrait (supports live layered CharacterAppearance OR static fallback)
+            // Right portrait (supports live 512x512 layered CharacterAppearance with Dynamic Outfit, Captain Armband & Aging!)
             if (customAppearance != null && customAppearance.isCustom)
             {
-                Sprite dynSp = CharacterPortraitRenderer.GetPortrait(customAppearance, club, nationality, isManager);
+                PortraitOutfitMode mode = forcedOutfit ?? (isManager ? PortraitOutfitMode.ManagerSuit : PortraitOutfitMode.AutoClub);
+                Sprite dynSp = CharacterPortraitRenderer.GetPortrait(customAppearance, club, nationality, mode, showCaptainArmband, showAging);
                 UIStyle.CreateSpriteThumbnail("Portrait", topArea, dynSp, cardWidth * 0.48f, new Color(1f, 1f, 1f, 0.35f));
             }
             else

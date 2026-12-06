@@ -27,13 +27,17 @@ namespace PitchLegend.Simulation
                 }
                 if (pool.Count == 0) continue;
                 ClubConfig chosen = pool[_rng.Next(pool.Count)];
+                string lgId = Save.GetClubLeagueId(chosen.id, chosen.leagueId);
+                LeagueConfig lg = World.GetLeague(lgId);
                 offers.Add(new ManagerJobOffer
                 {
                     clubId = chosen.id,
                     clubName = chosen.name,
+                    leagueId = lgId,
+                    leagueName = lg != null ? lg.name : $"Division {tier}",
                     divisionTier = tier,
                     clubRating = Save.GetClubRating(chosen.id),
-                    transferBudget = tier == 1 ? 4500000 : (tier == 2 ? 1500000 : 450000)
+                    transferBudget = tier == 1 ? 6500000 : (tier == 2 ? 2200000 : 550000)
                 });
             }
 
@@ -48,6 +52,8 @@ namespace PitchLegend.Simulation
             if (club == null) return "Club not found.";
 
             int tier = Save.GetClubTier(clubId);
+            LeagueConfig lg = World.TryGetLeague(Save.GetClubLeagueId(clubId, club.leagueId));
+            float coeff = lg != null ? lg.leagueCoefficient : 1.0f;
             Save.isRetired = false;
             Save.seasonEndedWaitingSummary = false;
             Save.awaitingOpeningClubChoice = false;
@@ -56,7 +62,7 @@ namespace PitchLegend.Simulation
             Save.currentMatchObjectives.Clear();
             Save.manager.isActive = true;
             Save.manager.clubId = clubId;
-            Save.manager.clubBudget = tier == 1 ? 4500000 : (tier == 2 ? 1500000 : 450000);
+            Save.manager.clubBudget = coeff >= 1.95f ? 6500000 : (coeff >= 1.45f ? 2200000 : 650000);
             Save.manager.boardConfidence = 70f;
             Save.manager.squadMorale = 76f;
             Save.manager.squadSessionsLeftThisWeek = 1;
@@ -69,7 +75,7 @@ namespace PitchLegend.Simulation
             SyncUserInClubSquad();
             RefreshManagerTransferMarket();
             AddNews($"APPOINTED MANAGER: {club.name}",
-                $"Club legend {Save.playerName} takes charge of {club.name} in Division {tier} with a ${Save.manager.clubBudget:N0} transfer warchest!");
+                $"Club legend {Save.playerName} takes charge of {club.name} in {lg?.name ?? $"Division {tier}"} with a ${Save.manager.clubBudget:N0} transfer warchest!");
             return $"Appointed Head Coach of {club.name}!";
         }
 

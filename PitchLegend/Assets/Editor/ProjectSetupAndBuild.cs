@@ -12,7 +12,7 @@ namespace PitchLegend.Editor
     public static class ProjectSetupAndBuild
     {
         private const string MainScenePath = "Assets/Scenes/Main.unity";
-        private const string ApkOutputPath = "Builds/PitchLegend-v4.1-debug.apk";
+        private const string ApkOutputPath = "Builds/PitchLegend-v7.0-debug.apk";
         private const string WinPreviewOutputPath = "Builds/WinPreview/PitchLegend-Preview.exe";
 
         [MenuItem("PitchLegend/1. Setup Main Scene & Project Settings")]
@@ -38,19 +38,17 @@ namespace PitchLegend.Editor
 
             PlayerSettings.companyName = "PitchLegend";
             PlayerSettings.productName = "Pitch Legend";
-            PlayerSettings.bundleVersion = "4.1.0";
+            PlayerSettings.bundleVersion = "7.0.0";
             PlayerSettings.runInBackground = true;
 
-            // Android defaults
             PlayerSettings.SetApplicationIdentifier(BuildTargetGroup.Android, "com.pitchlegend.career");
             PlayerSettings.defaultInterfaceOrientation = UIOrientation.Portrait;
-            PlayerSettings.Android.bundleVersionCode = 5;
+            PlayerSettings.Android.bundleVersionCode = 8;
             PlayerSettings.Android.minSdkVersion = AndroidSdkVersions.AndroidApiLevel23;
             PlayerSettings.Android.targetSdkVersion = AndroidSdkVersions.AndroidApiLevelAuto;
             PlayerSettings.SetScriptingBackend(BuildTargetGroup.Android, ScriptingImplementation.IL2CPP);
             PlayerSettings.Android.targetArchitectures = AndroidArchitecture.ARM64 | AndroidArchitecture.ARMv7;
 
-            // Windows 9:16 Portrait Mobile Preview defaults
             PlayerSettings.fullScreenMode = FullScreenMode.Windowed;
             PlayerSettings.defaultScreenWidth = 486;
             PlayerSettings.defaultScreenHeight = 864;
@@ -58,7 +56,7 @@ namespace PitchLegend.Editor
             PlayerSettings.SetScriptingBackend(BuildTargetGroup.Standalone, ScriptingImplementation.Mono2x);
 
             AssetDatabase.SaveAssets();
-            Debug.Log("[PitchLegend] Main scene, Android & Windows 9:16 Preview settings configured.");
+            Debug.Log("[PitchLegend] Main scene, Android & Windows 9:16 Preview v7.0 settings configured.");
         }
 
         [MenuItem("PitchLegend/2. Build Windows 9:16 Mobile Preview (.exe)")]
@@ -89,7 +87,7 @@ namespace PitchLegend.Editor
             }
 
             FileInfo fi = new FileInfo(fullOutPath);
-            Debug.Log($"[PitchLegend] Windows 9:16 Mobile Preview built successfully: {fullOutPath} ({fi.Length:N0} bytes)");
+            Debug.Log($"[PitchLegend] Windows 9:16 Mobile Preview v7.0 built successfully: {fullOutPath} ({fi.Length:N0} bytes)");
         }
 
         [MenuItem("PitchLegend/3. Build Debug Android APK")]

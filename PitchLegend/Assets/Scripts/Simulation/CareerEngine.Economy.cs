@@ -251,5 +251,68 @@ namespace PitchLegend.Simulation
             return $"Signed with {found.brandName}!";
         }
 
+        // =====================================================================
+        // v7.0 VIP BARBER & STYLE STUDIO UNLOCKS + CAPTAINCY VISUAL CHECK
+        // =====================================================================
+        public List<BarberStyleItem> GetBarberUnlockCatalog()
+        {
+            return ConfigAndSaveService.GetBarberUnlockCatalog();
+        }
+
+        public BarberStyleItem FindBarberLock(string category, int optionIndex)
+        {
+            List<BarberStyleItem> list = ConfigAndSaveService.GetBarberUnlockCatalog();
+            for (int i = 0; i < list.Count; i++)
+            {
+                if (list[i].category == category && list[i].optionIndex == optionIndex)
+                    return list[i];
+            }
+            return null;
+        }
+
+        public bool IsBarberStyleUnlocked(string category, int optionIndex)
+        {
+            BarberStyleItem item = FindBarberLock(category, optionIndex);
+            if (item == null) return true; // All standard haircuts, faces, eyes, noses, mouths, beards & basic accessories are 100% FREE!
+            if (Save == null) return true; // Unlocked during preview? Lock VIP styles during active career until Fame/Cash unlocked, or allow free preview in Create?
+            if (Mod != null && Mod.freeShopItems) return true;
+            if (Save.OwnsBarberStyle(item.styleId)) return true;
+            if (Save.fans >= item.freeAtFans) return true;
+            return false;
+        }
+
+        public string UnlockBarberStyle(string styleId)
+        {
+            if (Save == null) return "No active career.";
+            List<BarberStyleItem> list = ConfigAndSaveService.GetBarberUnlockCatalog();
+            BarberStyleItem item = null;
+            for (int i = 0; i < list.Count; i++)
+                if (list[i].styleId == styleId) { item = list[i]; break; }
+            if (item == null) return "Style item not found.";
+            if (Save.unlockedStyleIds == null) Save.unlockedStyleIds = new List<string>();
+            if (Save.OwnsBarberStyle(styleId) || Save.fans >= item.freeAtFans) return $"{item.displayName} is already unlocked!";
+
+            int price = Mod != null && Mod.freeShopItems ? 0 : item.cost;
+            if (Save.money < price) return $"Need ${price:N0} (or reach {item.freeAtFans:N0} Fans to unlock free!).";
+
+            Save.money -= price;
+            Save.unlockedStyleIds.Add(styleId);
+            Save.fans += 1200;
+            AddPersonalityPoints(PersonalityType.Maverick, 10);
+            AddNews($"VIP Barber Studio: {item.displayName}", $"Unveiled a signature new look! Fans love the swagger (+1,200 Fans).");
+            return $"Unlocked {item.displayName}! (+1,200 Fans)";
+        }
+
+        public bool IsPlayerCaptainForOutfit(PortraitOutfitMode mode)
+        {
+            if (Save == null || Save.manager.isActive) return false;
+            if (mode == PortraitOutfitMode.NationalTeam)
+                return Save.international != null && Save.international.isCaptain;
+            if (mode == PortraitOutfitMode.AutoClub)
+                return (Save.contract != null && Save.contract.role == SquadRole.Star && Save.coachTrust >= 82f) ||
+                       (Save.international != null && Save.international.isCaptain);
+            return false;
+        }
+
     }
 }

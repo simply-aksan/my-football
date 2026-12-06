@@ -6,30 +6,33 @@ using PitchLegend.Simulation;
 
 namespace PitchLegend.UI.Views
 {
-    // Pure 5-Tab Minimalist Bottom Bar (FotMob / EA FC Mobile Style — Zero Boxy Buttons!)
+    // Floating Sculpted Stadium Console Bottom Navigation Dock (EA FC Mobile Style)
     public class BottomDockView : MonoBehaviour
     {
         private RectTransform _rowRoot;
 
         public static BottomDockView Build(Transform parent)
         {
-            Image dockBg = UIStyle.CreatePanel("BottomBar", parent, UIStyle.SurfaceBar, false);
+            Image dockBg = UIStyle.CreatePanel("BottomBar", parent, Color.white, true);
+            Sprite sp = UIStyle.LoadUISprite("game_dock_bar");
+            if (sp != null)
+            {
+                dockBg.sprite = sp;
+                dockBg.type = Image.Type.Sliced;
+                dockBg.color = Color.white;
+            }
+            else dockBg.color = UIStyle.SurfaceBar;
+
             dockBg.rectTransform.anchorMin = new Vector2(0f, 0f);
             dockBg.rectTransform.anchorMax = new Vector2(1f, 0f);
             dockBg.rectTransform.pivot = new Vector2(0.5f, 0f);
-            dockBg.rectTransform.anchoredPosition = Vector2.zero;
-            dockBg.rectTransform.sizeDelta = new Vector2(0f, 118f);
-
-            Image topLine = UIStyle.CreatePanel("DockLine", dockBg.transform, UIStyle.BorderSubtle, false);
-            topLine.rectTransform.anchorMin = new Vector2(0f, 1f);
-            topLine.rectTransform.anchorMax = new Vector2(1f, 1f);
-            topLine.rectTransform.pivot = new Vector2(0.5f, 1f);
-            topLine.rectTransform.sizeDelta = new Vector2(0f, 2f);
+            dockBg.rectTransform.anchoredPosition = new Vector2(0f, 8f);
+            dockBg.rectTransform.sizeDelta = new Vector2(-22f, 118f);
 
             RectTransform row = UIStyle.CreateRect("NavRow", dockBg.transform);
-            UIStyle.StretchFill(row, 8f, 0f, 8f, 2f);
+            UIStyle.StretchFill(row, 14f, 10f, 14f, 10f);
             HorizontalLayoutGroup hlg = row.gameObject.AddComponent<HorizontalLayoutGroup>();
-            hlg.spacing = 4f;
+            hlg.spacing = 6f;
             hlg.childAlignment = TextAnchor.MiddleCenter;
             hlg.childControlWidth = true;
             hlg.childControlHeight = true;
@@ -59,65 +62,82 @@ namespace PitchLegend.UI.Views
             bool clubAlert = !isMgr && (s.transferOffers.Count > 0 || s.contractRenewalAvailable);
             bool homeAlert = !isMgr && ((s.pendingPopupEvent != null && s.pendingPopupEvent.active) || (s.activeDilemma != null && s.activeDilemma.active));
 
-            AddMinimalTab("Home", "home", "CENTRAL", activeTabIndex == 0, onHomeTab, homeAlert, homeAlert ? "!" : null);
-            AddMinimalTab("Train", isMgr ? "settings" : "train", isMgr ? "TACTICS" : "DEVELOP", activeTabIndex == 1, onTrainTab, trainLeft > 0, trainLeft > 0 ? trainLeft.ToString() : null);
-            AddMinimalTab("Shop", "shop", isMgr ? "MARKET" : "OFFICE", activeTabIndex == 2, onShopTab, false, null);
-            AddMinimalTab("League", "league", "LEAGUES", activeTabIndex == 3, onLeagueTab, false, null);
-            AddMinimalTab("Club", "club", "SQUAD", activeTabIndex == 4, onClubTab, clubAlert, clubAlert ? "!" : null);
+            AddGameTab("Home", "home", "LOBBY", activeTabIndex == 0, onHomeTab, homeAlert, homeAlert ? "!" : null);
+            AddGameTab("Train", isMgr ? "settings" : "train", isMgr ? "TACTICS" : "TRAIN", activeTabIndex == 1, onTrainTab, trainLeft > 0, trainLeft > 0 ? trainLeft.ToString() : null);
+            AddGameTab("Shop", "shop", isMgr ? "MARKET" : "OFFICE", activeTabIndex == 2, onShopTab, false, null);
+            AddGameTab("League", "league", "LEAGUES", activeTabIndex == 3, onLeagueTab, false, null);
+            AddGameTab("Club", "club", "SQUAD", activeTabIndex == 4, onClubTab, clubAlert, clubAlert ? "!" : null);
         }
 
-        private void AddMinimalTab(string id, string iconKey, string label, bool active, Action onClick, bool showDot, string badgeText)
+        private void AddGameTab(string id, string iconKey, string label, bool active, Action onClick, bool showDot, string badgeText)
         {
             RectTransform tabRt = UIStyle.CreateRect($"Nav_{id}", _rowRoot);
-            Image hitArea = tabRt.gameObject.AddComponent<Image>();
-            hitArea.color = Color.clear; // Zero ugly rectangle background!
-
-            Button btn = tabRt.gameObject.AddComponent<Button>();
-            btn.targetGraphic = hitArea;
-            tabRt.gameObject.AddComponent<ButtonPunch>();
-            btn.onClick.AddListener(() => onClick?.Invoke());
-
-            // Crisp 3px glowing Emerald top indicator bar ONLY on active tab
+            Image bg = tabRt.gameObject.AddComponent<Image>();
             if (active)
             {
-                Image indicator = UIStyle.CreatePanel("ActiveBar", tabRt, UIStyle.AccentEmerald, true);
-                indicator.raycastTarget = false;
-                indicator.rectTransform.anchorMin = new Vector2(0.24f, 1f);
-                indicator.rectTransform.anchorMax = new Vector2(0.76f, 1f);
-                indicator.rectTransform.pivot = new Vector2(0.5f, 1f);
-                indicator.rectTransform.anchoredPosition = Vector2.zero;
-                indicator.rectTransform.sizeDelta = new Vector2(0f, 5f);
+                Sprite pod = UIStyle.LoadUISprite("game_dock_active_pill");
+                if (pod != null) { bg.sprite = pod; bg.type = Image.Type.Sliced; bg.color = Color.white; }
+                else { bg.sprite = UIStyle.FlatRoundedSprite; bg.type = Image.Type.Sliced; bg.color = new Color(0.07f, 0.28f, 0.30f, 0.92f); }
+            }
+            else
+            {
+                bg.color = Color.clear;
             }
 
-            // Icon + Micro Label vertical stack
+            Button btn = tabRt.gameObject.AddComponent<Button>();
+            btn.targetGraphic = bg;
+            ButtonPunch punch = tabRt.gameObject.AddComponent<ButtonPunch>();
+            punch.PlaySound = false;
+            btn.onClick.AddListener(() => { UISoundFX.PlayTab(); onClick?.Invoke(); });
+
+            // Luminous top spotlight bar on active pod
+            if (active)
+            {
+                Image topGlow = UIStyle.CreatePanel("ActiveGlow", tabRt, UIStyle.AccentCyanFocus, true);
+                topGlow.raycastTarget = false;
+                topGlow.rectTransform.anchorMin = new Vector2(0.24f, 1f);
+                topGlow.rectTransform.anchorMax = new Vector2(0.76f, 1f);
+                topGlow.rectTransform.pivot = new Vector2(0.5f, 1f);
+                topGlow.rectTransform.anchoredPosition = new Vector2(0f, -2f);
+                topGlow.rectTransform.sizeDelta = new Vector2(0f, 4f);
+            }
+
+            // Icon + Crisp Label stack
             RectTransform stack = UIStyle.CreateRect("Stack", tabRt);
-            UIStyle.StretchFill(stack, 4f, 10f, 4f, 14f);
+            UIStyle.StretchFill(stack, 4f, 8f, 4f, 10f);
             VerticalLayoutGroup vlg = stack.gameObject.AddComponent<VerticalLayoutGroup>();
-            vlg.spacing = 6f;
+            vlg.spacing = 4f;
             vlg.childAlignment = TextAnchor.MiddleCenter;
             vlg.childControlWidth = true;
             vlg.childControlHeight = true;
             vlg.childForceExpandWidth = false;
             vlg.childForceExpandHeight = false;
 
-            Color iconCol = active ? UIStyle.AccentEmerald : UIStyle.TextMuted;
-            Color lblCol = active ? UIStyle.TextPrimary : UIStyle.TextMuted;
+            Color iconCol = active ? UIStyle.AccentCyanFocus : UIStyle.TextSecondary;
+            Color lblCol = active ? Color.white : UIStyle.TextMuted;
 
-            UIStyle.CreateIcon("Icon", stack, iconKey, iconCol, 38f);
-            UIStyle.CreateText("Lbl", stack, label, 14, lblCol, TextAnchor.MiddleCenter, FontStyle.Bold);
+            UIStyle.CreateIcon("Icon", stack, iconKey, iconCol, active ? 40f : 34f);
+            UIStyle.CreateText("Lbl", stack, label, active ? 15 : 14, lblCol, TextAnchor.MiddleCenter, FontStyle.Bold, dropShadow: active, outline: active);
 
-            // Clean subtle notification pip
+            // Pulsing Game Alert Badge
             if (showDot)
             {
-                Image pip = UIStyle.CreatePanel("Pip", tabRt, badgeText == "!" ? UIStyle.AccentDanger : UIStyle.AccentEmerald, false);
+                bool urgent = badgeText == "!";
+                Image pip = UIStyle.CreatePanel("Pip", tabRt, urgent ? UIStyle.AccentDanger : UIStyle.AccentEmerald, false);
                 pip.sprite = UIStyle.CircleSprite;
                 pip.raycastTarget = false;
-                pip.rectTransform.anchorMin = new Vector2(0.64f, 0.72f);
-                pip.rectTransform.anchorMax = new Vector2(0.64f, 0.72f);
-                pip.rectTransform.sizeDelta = new Vector2(24f, 24f);
+                pip.rectTransform.anchorMin = new Vector2(0.66f, 0.74f);
+                pip.rectTransform.anchorMax = new Vector2(0.66f, 0.74f);
+                pip.rectTransform.sizeDelta = new Vector2(26f, 26f);
+                if (urgent)
+                {
+                    PulseGlow pg = pip.gameObject.AddComponent<PulseGlow>();
+                    pg.Speed = 4.5f;
+                    pg.ScaleAmp = 0.08f;
+                }
                 if (!string.IsNullOrEmpty(badgeText))
                 {
-                    Text bt = UIStyle.CreateText("BT", pip.transform, badgeText, 13, badgeText == "!" ? Color.white : UIStyle.BgCanvas, TextAnchor.MiddleCenter, FontStyle.Bold, useMono: true);
+                    Text bt = UIStyle.CreateText("BT", pip.transform, badgeText, 14, urgent ? Color.white : UIStyle.BgCanvas, TextAnchor.MiddleCenter, FontStyle.Bold, useMono: true, outline: urgent);
                     UIStyle.StretchFill(bt.rectTransform);
                 }
             }

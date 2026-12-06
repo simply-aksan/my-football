@@ -74,14 +74,69 @@ namespace PitchLegend.UI
             return img;
         }
 
-        public static Sprite ResolvePlayerPortrait(CareerSaveData save, ClubConfig club = null)
+        public static Sprite ResolvePlayerPortrait(
+            CareerSaveData save,
+            ClubConfig club = null,
+            PortraitOutfitMode? forcedOutfit = null,
+            bool? forcedCaptain = null)
         {
             if (save == null) return LoadArtSprite("avatar_player");
             if (save.appearance != null && save.appearance.isCustom)
             {
-                return CharacterPortraitRenderer.GetPortrait(save.appearance, club, save.nationality, save.manager != null && save.manager.isActive);
+                PortraitOutfitMode mode;
+                if (forcedOutfit.HasValue)
+                {
+                    mode = forcedOutfit.Value;
+                }
+                else if (save.manager != null && save.manager.isActive)
+                {
+                    mode = PortraitOutfitMode.ManagerSuit;
+                }
+                else if (save.worldCup != null && save.worldCup.active)
+                {
+                    mode = PortraitOutfitMode.NationalTeam;
+                }
+                else
+                {
+                    mode = PortraitOutfitMode.AutoClub;
+                }
+
+                bool isCaptain = forcedCaptain.HasValue
+                    ? forcedCaptain.Value
+                    : (mode == PortraitOutfitMode.NationalTeam
+                        ? (save.international != null && save.international.isCaptain)
+                        : (mode == PortraitOutfitMode.AutoClub &&
+                           ((save.contract != null && save.contract.role == SquadRole.Star && save.coachTrust >= 82f) ||
+                            (save.international != null && save.international.isCaptain))));
+
+                bool showAging = save.age >= 32 && save.appearance.enableAging;
+                return CharacterPortraitRenderer.GetPortrait(save.appearance, club, save.nationality, mode, isCaptain, showAging);
             }
             return LoadArtSprite(save.GetAvatarArtKey());
+        }
+
+        public static string GetRegionalStadiumBackdropKey(LeagueConfig league, CompetitionType comp = CompetitionType.League, bool isWorldCup = false)
+        {
+            if (isWorldCup || comp == CompetitionType.ClubWorldCupFinal || comp == CompetitionType.ClubWorldCupSemi ||
+                comp == CompetitionType.WorldCupFinal || comp == CompetitionType.WorldCupSF || comp == CompetitionType.WorldCupQF ||
+                comp == CompetitionType.InternationalFinal || comp == CompetitionType.InternationalSF || comp == CompetitionType.InternationalGroup ||
+                comp == CompetitionType.InternationalR16 || comp == CompetitionType.InternationalQF)
+            {
+                return "bg_stadium_worldcup";
+            }
+            if (comp == CompetitionType.ContinentalFinal || comp == CompetitionType.ContinentalSemi || comp == CompetitionType.ContinentalQF)
+            {
+                if (league != null && league.confederation == Confederation.AFC) return "bg_stadium_asia_gbk";
+                if (league != null && league.confederation == Confederation.Americas) return "bg_stadium_americas";
+                return "bg_stadium_ucl_night";
+            }
+            if (league != null)
+            {
+                if (league.confederation == Confederation.AFC) return "bg_stadium_asia_gbk";
+                if (league.confederation == Confederation.Americas) return "bg_stadium_americas";
+                if (league.confederation == Confederation.UEFA) return "bg_stadium_ucl_night";
+            }
+            return "bg_stadium_hero";
         }
 
         public static Image CreateSpriteThumbnail(string name, Transform parent, Sprite sprite, float size, Color? borderColor = null)
@@ -108,16 +163,16 @@ namespace PitchLegend.UI
             return frame;
         }
 
-        // FC 26/27 Interactive Focus Task Row (cyan glowing border when highlighted!)
+        // FC 26/27 Interactive Focus Task Row (Chamfered Armor Plate + Neon Cyan Focus Glow!)
         public static Button CreateFocusTaskRow(string name, Transform parent, string title, string rightBadge, bool highlightFocus, UnityEngine.Events.UnityAction onClick, ClubConfig crestClub = null, string iconKey = "bolt")
         {
             Image row = CreatePanel(name, parent, SurfaceCard, true);
-            Sprite sp = LoadUISprite(highlightFocus ? "card_focus_cyan" : "card_hairline");
+            Sprite sp = LoadUISprite(highlightFocus ? "game_panel_cyan_focus" : "game_panel_obsidian") ?? LoadUISprite(highlightFocus ? "card_focus_cyan" : "card_hairline");
             if (sp != null) { row.sprite = sp; row.type = Image.Type.Sliced; row.color = Color.white; }
 
             LayoutElement le = row.gameObject.AddComponent<LayoutElement>();
-            le.minHeight = 68f;
-            le.preferredHeight = 68f;
+            le.minHeight = 76f;
+            le.preferredHeight = 76f;
 
             Button btn = row.gameObject.AddComponent<Button>();
             btn.targetGraphic = row;
@@ -125,24 +180,105 @@ namespace PitchLegend.UI
             if (onClick != null) btn.onClick.AddListener(onClick);
 
             HorizontalLayoutGroup hlg = row.gameObject.AddComponent<HorizontalLayoutGroup>();
-            hlg.padding = new RectOffset(16, 16, 10, 10);
+            hlg.padding = new RectOffset(18, 18, 12, 14);
             hlg.spacing = 14f;
             hlg.childAlignment = TextAnchor.MiddleCenter;
             hlg.childControlWidth = true;
             hlg.childControlHeight = true;
             hlg.childForceExpandWidth = false;
 
-            if (crestClub != null) CreateClubCrest("Cr", row.transform, crestClub, 42f, crestClub.divisionTier);
-            else CreateIcon("Ic", row.transform, iconKey, highlightFocus ? AccentCyanFocus : AccentEmerald, 28f);
+            if (crestClub != null) CreateClubCrest("Cr", row.transform, crestClub, 46f, crestClub.divisionTier);
+            else
+            {
+                Image icPod = CreatePanel("IcPod", row.transform, highlightFocus ? new Color(0.08f, 0.42f, 0.46f, 0.85f) : new Color(0.10f, 0.16f, 0.28f, 0.90f), true);
+                LayoutElement iple = icPod.gameObject.AddComponent<LayoutElement>();
+                iple.minWidth = 44f; iple.preferredWidth = 44f; iple.minHeight = 44f; iple.preferredHeight = 44f;
+                Image ic = CreateIcon("Ic", icPod.transform, iconKey, highlightFocus ? AccentCyanFocus : AccentEmerald, 26f);
+                ic.rectTransform.anchorMin = new Vector2(0.5f, 0.5f);
+                ic.rectTransform.anchorMax = new Vector2(0.5f, 0.5f);
+                ic.rectTransform.sizeDelta = new Vector2(26f, 26f);
+            }
 
-            Text t = CreateText("Title", row.transform, title, 19, TextPrimary, TextAnchor.MiddleLeft, FontStyle.Bold);
+            Text t = CreateText("Title", row.transform, title, 19, TextPrimary, TextAnchor.MiddleLeft, FontStyle.Bold, dropShadow: true);
             t.gameObject.AddComponent<LayoutElement>().flexibleWidth = 1f;
 
             if (!string.IsNullOrEmpty(rightBadge))
             {
-                CreatePillBadge("Badge", row.transform, rightBadge, highlightFocus ? new Color(0.08f, 0.32f, 0.36f, 0.9f) : SurfaceInset, highlightFocus ? AccentCyanFocus : AccentGold, 14, 0f, 32f, useMono: true);
+                CreatePillBadge("Badge", row.transform, rightBadge, highlightFocus ? new Color(0.07f, 0.36f, 0.40f, 0.96f) : SurfaceInset, highlightFocus ? AccentCyanFocus : AccentGold, 14, 0f, 34f, useMono: true);
             }
             return btn;
+        }
+
+        // Angled Championship Ribbon Header for Modal Titles & Showcase Banners
+        public static Image CreateRibbonHeader(Transform parent, string title, Color? textColor = null)
+        {
+            Image rib = CreatePanel("RibbonHdr", parent, Color.white, true);
+            Sprite sp = LoadUISprite("game_ribbon_banner");
+            if (sp != null) { rib.sprite = sp; rib.type = Image.Type.Sliced; rib.color = Color.white; }
+            else rib.color = SurfaceElevated;
+            LayoutElement le = rib.gameObject.AddComponent<LayoutElement>();
+            le.minHeight = 58f;
+            le.preferredHeight = 58f;
+            Text t = CreateText("Title", rib.transform, title.ToUpperInvariant(), 18, textColor ?? AccentGold, TextAnchor.MiddleCenter, FontStyle.Bold, useMono: true, dropShadow: true, outline: true);
+            StretchFill(t.rectTransform, 26f, 6f, 26f, 6f);
+            return rib;
+        }
+
+        // Gleaming Gold/Obsidian OVR Hex Shield for HUD & Player Showcase
+        public static Image CreateOvrShield(string name, Transform parent, int ovr, string subTag, float width = 84f, float height = 96f)
+        {
+            Image sh = CreatePanel(name, parent, Color.white, false);
+            Sprite sp = LoadUISprite("game_ovr_shield");
+            if (sp != null) sh.sprite = sp;
+            else { sh.sprite = FlatRoundedSprite; sh.type = Image.Type.Sliced; sh.color = PrestigeSurface; }
+            sh.preserveAspect = true;
+            LayoutElement le = sh.gameObject.AddComponent<LayoutElement>();
+            le.minWidth = width; le.preferredWidth = width;
+            le.minHeight = height; le.preferredHeight = height;
+            le.flexibleWidth = 0f;
+
+            Text num = CreateText("OvrNum", sh.transform, ovr.ToString(), Mathf.RoundToInt(width * 0.42f), Color.white, TextAnchor.MiddleCenter, FontStyle.Bold, useMono: true, dropShadow: true, outline: true);
+            num.rectTransform.anchorMin = new Vector2(0.08f, 0.34f);
+            num.rectTransform.anchorMax = new Vector2(0.92f, 0.88f);
+            num.rectTransform.offsetMin = Vector2.zero;
+            num.rectTransform.offsetMax = Vector2.zero;
+
+            Text tag = CreateText("OvrSub", sh.transform, subTag.ToUpperInvariant(), Mathf.Max(12, Mathf.RoundToInt(width * 0.16f)), AccentGold, TextAnchor.MiddleCenter, FontStyle.Bold, useMono: true, outline: true);
+            tag.rectTransform.anchorMin = new Vector2(0.10f, 0.12f);
+            tag.rectTransform.anchorMax = new Vector2(0.90f, 0.38f);
+            tag.rectTransform.offsetMin = Vector2.zero;
+            tag.rectTransform.offsetMax = Vector2.zero;
+            return sh;
+        }
+
+        // Rarity-Accented Game Card (glowing colored energy strip across top edge + obsidian chamfered frame!)
+        public static Image CreateRarityCard(string name, Transform parent, Color accentColor, out VerticalLayoutGroup layout, int pad = 20, float spacing = 10f, bool isGoldPrestige = false)
+        {
+            Image card = CreateCard(name, parent, out layout, pad, spacing, isGoldPrestige ? (Color?)PrestigeSurface : null, elevated: !isGoldPrestige);
+            Image bar = CreatePanel("TopRarityBar", card.transform, accentColor, true);
+            Sprite rb = LoadUISprite("game_rarity_bar");
+            if (rb != null) { bar.sprite = rb; bar.type = Image.Type.Sliced; }
+            bar.raycastTarget = false;
+            bar.gameObject.AddComponent<LayoutElement>().ignoreLayout = true;
+            bar.rectTransform.anchorMin = new Vector2(0.06f, 1f);
+            bar.rectTransform.anchorMax = new Vector2(0.94f, 1f);
+            bar.rectTransform.pivot = new Vector2(0.5f, 1f);
+            bar.rectTransform.anchoredPosition = new Vector2(0f, -4f);
+            bar.rectTransform.sizeDelta = new Vector2(0f, 5f);
+            return card;
+        }
+
+        // Bold Sports Broadcast Section Header with vertical glowing bar
+        public static RectTransform CreateBroadcastSectionHeader(Transform parent, string label, Color? accent = null)
+        {
+            RectTransform row = CreateHorizontalRow("SecHdr_" + label, parent, 10f, false);
+            Image bar = CreatePanel("Bar", row, accent ?? AccentCyanFocus, true);
+            bar.raycastTarget = false;
+            LayoutElement ble = bar.gameObject.AddComponent<LayoutElement>();
+            ble.minWidth = 6f; ble.preferredWidth = 6f; ble.minHeight = 26f; ble.preferredHeight = 26f;
+            Text t = CreateText("Txt", row, label.ToUpperInvariant(), 17, TextPrimary, TextAnchor.MiddleLeft, FontStyle.Bold, useMono: true, dropShadow: true);
+            t.gameObject.AddComponent<LayoutElement>().flexibleWidth = 1f;
+            return row;
         }
 
         public static Color Hex(string hex)
@@ -441,21 +577,21 @@ namespace PitchLegend.UI
             StretchFill(dim.rectTransform);
         }
 
-        // Dramatic Editorial Banner Card with 16:9 Custom Illustrated Art + Dark Scrim
+        // Dramatic Broadcast Illustrated Stage Card with Chamfered Frame + Rich Scrim + Top Rim Glow
         public static Transform CreateIllustratedCard(string name, Transform parent, string artKey, out VerticalLayoutGroup layout, int pad = 24, float spacing = 12f, float scrimAlpha = 0.68f)
         {
             Image outer = CreatePanel(name, parent, Color.white, true);
-            Sprite hairline = LoadUISprite("card_elevated");
-            if (hairline != null) { outer.sprite = hairline; outer.color = Color.white; }
+            Sprite frame = LoadUISprite("game_panel_elevated") ?? LoadUISprite("card_elevated");
+            if (frame != null) { outer.sprite = frame; outer.type = Image.Type.Sliced; outer.color = Color.white; }
             else { outer.color = SurfaceElevated; }
 
-            // Clipped background artwork inside card
+            // Clipped background artwork inside chamfered armor card
             Image maskImg = CreatePanel("ArtMask", outer.transform, Color.white, true);
             maskImg.sprite = FlatRoundedSprite;
             maskImg.raycastTarget = false;
             LayoutElement mle = maskImg.gameObject.AddComponent<LayoutElement>();
             mle.ignoreLayout = true;
-            StretchFill(maskImg.rectTransform, 2f, 2f, 2f, 2f);
+            StretchFill(maskImg.rectTransform, 10f, 14f, 10f, 10f);
             Mask mask = maskImg.gameObject.AddComponent<Mask>();
             mask.showMaskGraphic = false;
 
@@ -468,12 +604,20 @@ namespace PitchLegend.UI
                 bg.raycastTarget = false;
                 StretchFill(bg.rectTransform);
             }
-            Image scrim = CreatePanel("Scrim", maskImg.transform, new Color(0.03f, 0.05f, 0.10f, scrimAlpha), false);
+            Image scrim = CreatePanel("Scrim", maskImg.transform, new Color(0.025f, 0.045f, 0.095f, scrimAlpha), false);
             scrim.raycastTarget = false;
             StretchFill(scrim.rectTransform);
 
+            // Subtle lower dark vignette strip so buttons/text at bottom always hit 4.5:1+ contrast
+            Image lowerShade = CreatePanel("LowerShade", maskImg.transform, new Color(0.02f, 0.035f, 0.08f, Mathf.Clamp01(scrimAlpha * 0.45f)), false);
+            lowerShade.raycastTarget = false;
+            lowerShade.rectTransform.anchorMin = new Vector2(0f, 0f);
+            lowerShade.rectTransform.anchorMax = new Vector2(1f, 0.48f);
+            lowerShade.rectTransform.offsetMin = Vector2.zero;
+            lowerShade.rectTransform.offsetMax = Vector2.zero;
+
             layout = outer.gameObject.AddComponent<VerticalLayoutGroup>();
-            layout.padding = new RectOffset(pad, pad, pad, pad);
+            layout.padding = new RectOffset(pad + 4, pad + 4, pad + 2, pad + 6);
             layout.spacing = spacing;
             layout.childControlWidth = true;
             layout.childControlHeight = true;
@@ -527,7 +671,8 @@ namespace PitchLegend.UI
             TextAnchor alignment = TextAnchor.MiddleLeft,
             FontStyle style = FontStyle.Normal,
             bool useMono = false,
-            bool dropShadow = false)
+            bool dropShadow = false,
+            bool outline = false)
         {
             RectTransform rt = CreateRect(name, parent);
             Text t = rt.gameObject.AddComponent<Text>();
@@ -541,46 +686,72 @@ namespace PitchLegend.UI
             t.verticalOverflow = VerticalWrapMode.Overflow;
             t.raycastTarget = false;
 
+            if (outline)
+            {
+                Outline ol = rt.gameObject.AddComponent<Outline>();
+                ol.effectColor = new Color(0.02f, 0.04f, 0.08f, 0.88f);
+                ol.effectDistance = new Vector2(1.6f, -1.6f);
+            }
             if (dropShadow)
             {
                 Shadow sh = rt.gameObject.AddComponent<Shadow>();
-                sh.effectColor = new Color(0f, 0f, 0f, 0.55f);
-                sh.effectDistance = new Vector2(1.5f, -1.5f);
+                sh.effectColor = new Color(0f, 0f, 0f, 0.68f);
+                sh.effectDistance = new Vector2(2f, -2.5f);
             }
             return t;
         }
 
-        // Strict Button Hierarchy: Primary (Emerald), Secondary (Hairline Slate), Ghost, Prestige (Gold), Danger
-        public static Button CreatePrimaryButton(string name, Transform parent, string label, UnityEngine.Events.UnityAction onClick, float height = 78f, string iconKey = null)
+        // AAA Tactile 3D Sports Game Buttons (Volt Primary, Gold Prestige, Steel Secondary, Crimson Danger)
+        public static Button CreatePrimaryButton(string name, Transform parent, string label, UnityEngine.Events.UnityAction onClick, float height = 80f, string iconKey = null, bool addSheen = false)
         {
-            Button btn = CreateStyledButton(name, parent, label, "btn_primary", AccentEmerald, Color.white, 22, onClick, height, iconKey);
+            Button btn = CreateStyledButton(name, parent, label, "game_btn_volt", AccentEmerald, Color.white, 22, onClick, height, iconKey, outlineText: true);
+            if (addSheen) AttachSheenSweep(btn.transform);
             return btn;
         }
 
         public static Button CreateSecondaryButton(string name, Transform parent, string label, UnityEngine.Events.UnityAction onClick, float height = 68f, string iconKey = null)
         {
-            return CreateStyledButton(name, parent, label, "btn_secondary", SurfaceElevated, TextPrimary, 20, onClick, height, iconKey);
+            return CreateStyledButton(name, parent, label, "game_btn_steel", SurfaceElevated, TextPrimary, 20, onClick, height, iconKey, outlineText: false);
         }
 
-        public static Button CreatePrestigeButton(string name, Transform parent, string label, UnityEngine.Events.UnityAction onClick, float height = 70f, string iconKey = null)
+        public static Button CreatePrestigeButton(string name, Transform parent, string label, UnityEngine.Events.UnityAction onClick, float height = 72f, string iconKey = null)
         {
-            return CreateButton(name, parent, label, PrestigeSurface, AccentGold, 21, onClick, height, iconKey);
+            return CreateStyledButton(name, parent, label, "game_btn_gold", PrestigeSurface, Hex("#1A0E02"), 21, onClick, height, iconKey, outlineText: false);
         }
 
-        public static Button CreateDangerButton(string name, Transform parent, string label, UnityEngine.Events.UnityAction onClick, float height = 64f, string iconKey = null)
+        public static Button CreateDangerButton(string name, Transform parent, string label, UnityEngine.Events.UnityAction onClick, float height = 66f, string iconKey = null)
         {
-            return CreateButton(name, parent, label, DangerSurface, DangerText, 20, onClick, height, iconKey);
+            return CreateStyledButton(name, parent, label, "game_btn_danger", DangerSurface, Color.white, 20, onClick, height, iconKey, outlineText: true);
         }
 
         public static Button CreateGhostButton(string name, Transform parent, string label, Color textColor, UnityEngine.Events.UnityAction onClick, float height = 56f, string iconKey = null)
         {
-            return CreateButton(name, parent, label, new Color(1f, 1f, 1f, 0.04f), textColor, 19, onClick, height, iconKey);
+            return CreateButton(name, parent, label, new Color(1f, 1f, 1f, 0.05f), textColor, 19, onClick, height, iconKey);
         }
 
-        private static Button CreateStyledButton(string name, Transform parent, string label, string spriteKey, Color fallbackColor, Color textColor, int fontSize, UnityEngine.Events.UnityAction onClick, float height, string iconKey)
+        private static void AttachSheenSweep(Transform parent)
+        {
+            Image maskImg = CreatePanel("SheenMask", parent, Color.white, true);
+            maskImg.raycastTarget = false;
+            LayoutElement le = maskImg.gameObject.AddComponent<LayoutElement>();
+            le.ignoreLayout = true;
+            StretchFill(maskImg.rectTransform, 8f, 10f, 8f, 6f);
+            Mask m = maskImg.gameObject.AddComponent<Mask>();
+            m.showMaskGraphic = false;
+
+            Image bar = CreatePanel("SheenBar", maskImg.transform, new Color(1f, 1f, 1f, 0.24f), false);
+            bar.raycastTarget = false;
+            bar.rectTransform.localEulerAngles = new Vector3(0f, 0f, -16f);
+            bar.rectTransform.offsetMin = Vector2.zero;
+            bar.rectTransform.offsetMax = Vector2.zero;
+            SheenSweep sw = maskImg.gameObject.AddComponent<SheenSweep>();
+            sw.Init(bar.rectTransform);
+        }
+
+        private static Button CreateStyledButton(string name, Transform parent, string label, string spriteKey, Color fallbackColor, Color textColor, int fontSize, UnityEngine.Events.UnityAction onClick, float height, string iconKey, bool outlineText = false)
         {
             Sprite sp = LoadUISprite(spriteKey);
-            Button btn = CreateButton(name, parent, label, sp != null ? Color.white : fallbackColor, textColor, fontSize, onClick, height, iconKey);
+            Button btn = CreateButton(name, parent, label, sp != null ? Color.white : fallbackColor, textColor, fontSize, onClick, height, iconKey, outlineText);
             if (sp != null)
             {
                 Image img = btn.GetComponent<Image>();
@@ -599,7 +770,8 @@ namespace PitchLegend.UI
             int fontSize,
             UnityEngine.Events.UnityAction onClick,
             float preferredHeight = 76f,
-            string iconKey = null)
+            string iconKey = null,
+            bool outlineText = false)
         {
             Image bg = CreatePanel(name, parent, bgColor, true);
             Button btn = bg.gameObject.AddComponent<Button>();
@@ -608,9 +780,9 @@ namespace PitchLegend.UI
 
             ColorBlock cb = btn.colors;
             cb.normalColor = Color.white;
-            cb.highlightedColor = new Color(1.06f, 1.06f, 1.06f, 1f);
+            cb.highlightedColor = new Color(1.07f, 1.07f, 1.07f, 1f);
             cb.pressedColor = new Color(0.84f, 0.84f, 0.84f, 1f);
-            cb.disabledColor = new Color(0.45f, 0.45f, 0.45f, 0.45f);
+            cb.disabledColor = new Color(0.45f, 0.45f, 0.45f, 0.48f);
             btn.colors = cb;
             if (onClick != null) btn.onClick.AddListener(onClick);
 
@@ -621,7 +793,7 @@ namespace PitchLegend.UI
             if (!string.IsNullOrEmpty(iconKey))
             {
                 HorizontalLayoutGroup hlg = bg.gameObject.AddComponent<HorizontalLayoutGroup>();
-                hlg.padding = new RectOffset(14, 14, 6, 6);
+                hlg.padding = new RectOffset(16, 16, 6, 11);
                 hlg.spacing = 10f;
                 hlg.childAlignment = TextAnchor.MiddleCenter;
                 hlg.childControlWidth = true;
@@ -631,12 +803,18 @@ namespace PitchLegend.UI
 
                 CreateIcon("Icon", bg.transform, iconKey, textColor, Mathf.Clamp(fontSize + 6f, 22f, 34f));
                 if (!string.IsNullOrEmpty(label))
-                    CreateText("Label", bg.transform, label, fontSize, textColor, TextAnchor.MiddleCenter, FontStyle.Bold);
+                    CreateText("Label", bg.transform, label, fontSize, textColor, TextAnchor.MiddleCenter, FontStyle.Bold, dropShadow: outlineText, outline: outlineText);
             }
             else
             {
-                Text lbl = CreateText("Label", bg.transform, label, fontSize, textColor, TextAnchor.MiddleCenter, FontStyle.Bold);
-                StretchFill(lbl.rectTransform, 12f, 6f, 12f, 6f);
+                Text lbl = CreateText("Label", bg.transform, label, fontSize, textColor, TextAnchor.MiddleCenter, FontStyle.Bold, dropShadow: outlineText, outline: outlineText);
+                lbl.resizeTextForBestFit = true;
+                lbl.resizeTextMinSize = Mathf.Max(10, fontSize - 6);
+                lbl.resizeTextMaxSize = fontSize;
+                lbl.verticalOverflow = VerticalWrapMode.Truncate;
+                float padX = preferredHeight <= 52f ? 7f : 14f;
+                float padY = preferredHeight <= 52f ? 4f : 8f;
+                StretchFill(lbl.rectTransform, padX, padY, padX, padY);
             }
             return btn;
         }
@@ -708,22 +886,36 @@ namespace PitchLegend.UI
             return sr;
         }
 
-        // Airy Editorial Card with crisp 1px hairline sprite
+        // Chamfered Obsidian / Elevated / Gold Prestige Game Armor Card
         public static Image CreateCard(string name, Transform parent, out VerticalLayoutGroup layout, int pad = 22, float spacing = 12f, Color? bgOverride = null, bool elevated = false)
         {
             Image card = CreatePanel(name, parent, bgOverride ?? SurfaceCard, true);
+            Sprite sp = null;
             if (!bgOverride.HasValue)
             {
-                Sprite sp = LoadUISprite(elevated ? "card_elevated" : "card_hairline");
-                if (sp != null)
-                {
-                    card.sprite = sp;
-                    card.type = Image.Type.Sliced;
-                    card.color = Color.white;
-                }
+                sp = LoadUISprite(elevated ? "game_panel_elevated" : "game_panel_obsidian") ?? LoadUISprite(elevated ? "card_elevated" : "card_hairline");
+            }
+            else if (bgOverride.Value == PrestigeSurface)
+            {
+                sp = LoadUISprite("game_panel_gold");
+            }
+            else if (bgOverride.Value == DangerSurface)
+            {
+                sp = LoadUISprite("game_panel_danger");
+            }
+            else if (bgOverride.Value == SurfaceCardGlass)
+            {
+                sp = LoadUISprite("game_panel_obsidian");
+            }
+
+            if (sp != null)
+            {
+                card.sprite = sp;
+                card.type = Image.Type.Sliced;
+                card.color = Color.white;
             }
             layout = card.gameObject.AddComponent<VerticalLayoutGroup>();
-            layout.padding = new RectOffset(pad, pad, pad, pad);
+            layout.padding = new RectOffset(pad + 4, pad + 4, pad + 2, pad + 6);
             layout.spacing = spacing;
             layout.childControlWidth = true;
             layout.childControlHeight = true;
@@ -745,27 +937,32 @@ namespace PitchLegend.UI
             return row;
         }
 
-        public static SmoothProgressBar CreateSmoothProgressBar(string name, Transform parent, float normalizedValue, Color fillColor, float height = 10f)
+        public static SmoothProgressBar CreateSmoothProgressBar(string name, Transform parent, float normalizedValue, Color fillColor, float height = 14f)
         {
-            Image bg = CreatePanel(name, parent, SurfaceInset, true);
-            bg.sprite = FlatRoundedSprite;
+            Sprite trackSp = LoadUISprite("game_progress_track") ?? FlatRoundedSprite;
+            Sprite fillSp = LoadUISprite("game_progress_fill") ?? FlatRoundedSprite;
+
+            Image bg = CreatePanel(name, parent, trackSp != FlatRoundedSprite ? Color.white : SurfaceInset, true);
+            bg.sprite = trackSp;
+            bg.type = Image.Type.Sliced;
             LayoutElement le = bg.gameObject.AddComponent<LayoutElement>();
             le.minHeight = height;
             le.preferredHeight = height;
 
             Image fill = CreatePanel("Fill", bg.transform, fillColor, true);
-            fill.sprite = FlatRoundedSprite;
+            fill.sprite = fillSp;
+            fill.type = Image.Type.Sliced;
             fill.rectTransform.anchorMin = new Vector2(0f, 0f);
             fill.rectTransform.anchorMax = new Vector2(Mathf.Clamp01(normalizedValue), 1f);
-            fill.rectTransform.offsetMin = Vector2.zero;
-            fill.rectTransform.offsetMax = Vector2.zero;
+            fill.rectTransform.offsetMin = new Vector2(2f, 2f);
+            fill.rectTransform.offsetMax = new Vector2(-2f, -2f);
 
             SmoothProgressBar spb = bg.gameObject.AddComponent<SmoothProgressBar>();
             spb.Init(fill.rectTransform, normalizedValue);
             return spb;
         }
 
-        public static Image CreateProgressBar(string name, Transform parent, float normalizedValue, Color fillColor, float height = 10f)
+        public static Image CreateProgressBar(string name, Transform parent, float normalizedValue, Color fillColor, float height = 14f)
         {
             SmoothProgressBar spb = CreateSmoothProgressBar(name, parent, normalizedValue, fillColor, height);
             return spb.transform.Find("Fill").GetComponent<Image>();
@@ -776,8 +973,8 @@ namespace PitchLegend.UI
             Image pill = CreatePanel(name, parent, bgColor, true);
             if (bgColor == SurfaceInset)
             {
-                Sprite ps = LoadUISprite("pill_hairline");
-                if (ps != null) { pill.sprite = ps; pill.color = Color.white; }
+                Sprite ps = LoadUISprite("game_pill_glass") ?? LoadUISprite("pill_hairline");
+                if (ps != null) { pill.sprite = ps; pill.type = Image.Type.Sliced; pill.color = Color.white; }
             }
             LayoutElement le = pill.gameObject.AddComponent<LayoutElement>();
             le.minHeight = height;
@@ -814,27 +1011,27 @@ namespace PitchLegend.UI
         public static Image CreateAccentTimelineCard(string name, Transform parent, Color stripeColor, string tag, string headline, string body)
         {
             Image card = CreatePanel(name, parent, SurfaceCard, true);
-            Sprite sp = LoadUISprite("card_hairline");
-            if (sp != null) { card.sprite = sp; card.color = Color.white; }
+            Sprite sp = LoadUISprite("game_panel_obsidian") ?? LoadUISprite("card_hairline");
+            if (sp != null) { card.sprite = sp; card.type = Image.Type.Sliced; card.color = Color.white; }
 
             HorizontalLayoutGroup hlg = card.gameObject.AddComponent<HorizontalLayoutGroup>();
-            hlg.padding = new RectOffset(0, 20, 0, 0);
-            hlg.spacing = 16f;
+            hlg.padding = new RectOffset(10, 22, 10, 14);
+            hlg.spacing = 14f;
             hlg.childControlWidth = true;
             hlg.childControlHeight = true;
             hlg.childForceExpandWidth = false;
             hlg.childForceExpandHeight = true;
 
-            Image stripe = CreatePanel("Stripe", card.transform, stripeColor, false);
+            Image stripe = CreatePanel("Stripe", card.transform, stripeColor, true);
             LayoutElement sle = stripe.gameObject.AddComponent<LayoutElement>();
-            sle.minWidth = 6f;
-            sle.preferredWidth = 6f;
+            sle.minWidth = 7f;
+            sle.preferredWidth = 7f;
             sle.flexibleWidth = 0f;
 
             RectTransform col = CreateRect("BodyCol", card.transform);
             col.gameObject.AddComponent<LayoutElement>().flexibleWidth = 1f;
             VerticalLayoutGroup vlg = col.gameObject.AddComponent<VerticalLayoutGroup>();
-            vlg.padding = new RectOffset(2, 0, 16, 16);
+            vlg.padding = new RectOffset(2, 0, 8, 8);
             vlg.spacing = 5f;
             vlg.childControlWidth = true;
             vlg.childControlHeight = true;
@@ -842,9 +1039,9 @@ namespace PitchLegend.UI
             vlg.childForceExpandHeight = false;
 
             RectTransform topRow = CreateHorizontalRow("Top", col, 10f, false);
-            Text h = CreateText("Head", topRow, headline, 21, TextPrimary, TextAnchor.MiddleLeft, FontStyle.Bold);
+            Text h = CreateText("Head", topRow, headline, 21, TextPrimary, TextAnchor.MiddleLeft, FontStyle.Bold, dropShadow: true);
             h.gameObject.AddComponent<LayoutElement>().flexibleWidth = 1f;
-            Text tg = CreateText("Tag", topRow, tag, 15, TextMuted, TextAnchor.MiddleRight, FontStyle.Bold, useMono: true);
+            Text tg = CreateText("Tag", topRow, tag, 15, AccentGold, TextAnchor.MiddleRight, FontStyle.Bold, useMono: true);
             tg.gameObject.AddComponent<LayoutElement>().minWidth = 96f;
 
             if (!string.IsNullOrEmpty(body)) CreateText("Body", col, body, 18, TextSecondary, TextAnchor.MiddleLeft);

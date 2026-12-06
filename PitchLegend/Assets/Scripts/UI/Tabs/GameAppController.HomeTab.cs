@@ -10,73 +10,132 @@ namespace PitchLegend.UI
     public partial class GameAppController : MonoBehaviour
     {
         // =====================================================================
-        // FC 26 / FC 27 CAREER CENTRAL HUB (MATCHDAY LOCKUP + CYAN FOCUS TASKS
-        // + 2-COLUMN BENTO PILLARS + VISUAL ILLUSTRATED SOCIAL CAROUSEL)
+        // v6.0 CAREER CENTRAL HUB: SCOUTING TRIAL, MATCHDAY STAGE, SMART MULTI-SIM,
+        // LOAN/NT STATUS BENTO & REACTIVE SOCIAL MEDIA CAROUSEL
         // =====================================================================
         private void BuildEditorialHome(Transform content, CareerSaveData s)
         {
             MatchContext nextMatch = _engine.PrepareCurrentWeekMatch();
 
-            // 1. FC 26/27 MATCHDAY BROADCAST LOCKUP
             if (nextMatch != null)
             {
-                string heroBg = nextMatch.isWorldCupMatch
-                    ? "bg_stadium_hero"
-                    : (nextMatch.isRivalryMatch ? "evt_fan_ultras" : "bg_matchday_tunnel");
-                Transform hero = UIStyle.CreateIllustratedCard("MatchdayHero", content, heroBg, out _, pad: 22, spacing: 12f, scrimAlpha: 0.66f);
+                LeagueConfig uLg = _engine.GetUserLeague();
+                CompetitionType cType = nextMatch.fixture != null ? nextMatch.fixture.competition : CompetitionType.League;
+                string heroBg = nextMatch.isScoutingTrialMatch
+                    ? "evt_scouting_trial"
+                    : (nextMatch.isRivalryMatch
+                        ? "evt_fan_ultras"
+                        : UIStyle.GetRegionalStadiumBackdropKey(uLg, cType, nextMatch.isWorldCupMatch || nextMatch.isInternationalMatch));
+                Transform hero = UIStyle.CreateIllustratedCard("MatchdayHero", content, heroBg, out _, pad: 20, spacing: 12f, scrimAlpha: 0.56f);
 
-                // Bold FC 26 Calendar Header + Sharpness / Reinjury Badge
                 RectTransform calTop = UIStyle.CreateHorizontalRow("CalTop", hero, 10f, false);
-                string calDay = s.currentWeek <= 18 ? $"SATURDAY, MATCHDAY {s.currentWeek}" : "CUP KNOCKOUT NIGHT";
-                Text calTxt = UIStyle.CreateText("CalHdr", calTop, calDay, 24, UIStyle.TextPrimary, TextAnchor.MiddleLeft, FontStyle.Bold, dropShadow: true);
+                string calDay = nextMatch.isScoutingTrialMatch
+                    ? "CAREER KICKOFF  •  GLOBAL SCOUTING TRIAL"
+                    : (s.currentWeek <= s.maxLeagueWeeks ? $"WEEK {s.currentWeek}/{s.maxLeagueWeeks}  •  {nextMatch.competitionTitle}" : nextMatch.competitionTitle);
+                Color eyeCol = (nextMatch.isWorldCupMatch || nextMatch.isInternationalMatch || nextMatch.isRivalryMatch || nextMatch.isScoutingTrialMatch)
+                    ? UIStyle.AccentGold
+                    : UIStyle.AccentCyanFocus;
+                Text calTxt = UIStyle.CreateText("CalHdr", calTop, calDay.ToUpperInvariant(), 16, eyeCol, TextAnchor.MiddleLeft, FontStyle.Bold, useMono: true, dropShadow: true, outline: true);
                 calTxt.gameObject.AddComponent<LayoutElement>().flexibleWidth = 1f;
 
                 if (!s.manager.isActive)
                 {
                     bool lowHp = !_mod.unlimitedStamina && s.stamina < 48f;
-                    string fitLbl = _mod.unlimitedStamina ? "FITNESS: ∞" : (lowHp ? $"REINJURY RISK ({Mathf.RoundToInt(s.stamina)}%)" : $"FITNESS {Mathf.RoundToInt(s.stamina)}%");
-                    UIStyle.CreatePillBadge("FitPill", calTop, fitLbl, lowHp ? UIStyle.DangerSurface : new Color(0.05f, 0.22f, 0.18f, 0.9f), lowHp ? UIStyle.DangerText : UIStyle.AccentEmerald, 13, 0f, 30f, useMono: true);
+                    string fitLbl = _mod.unlimitedStamina ? "HP ∞" : (lowHp ? $"RISK {Mathf.RoundToInt(s.stamina)}%" : $"HP {Mathf.RoundToInt(s.stamina)}%");
+                    UIStyle.CreatePillBadge("FitPill", calTop, fitLbl, lowHp ? UIStyle.DangerSurface : new Color(0.05f, 0.28f, 0.22f, 0.94f), lowHp ? UIStyle.DangerText : UIStyle.AccentEmerald, 14, 0f, 32f, useMono: true);
                 }
 
-                Color eyeCol = (nextMatch.isWorldCupMatch || nextMatch.isRivalryMatch) ? UIStyle.AccentGold : UIStyle.AccentCyanFocus;
-                UIStyle.CreateEyebrow(hero, nextMatch.competitionTitle, eyeCol);
-                UIStyle.CreateDivider(hero, 1f);
+                // DRAMATIC SYMMETRIC TV BROADCAST VS STAGE
+                RectTransform vsStage = UIStyle.CreateHorizontalRow("VsStage", hero, 10f, false);
 
-                // Authentic FC 26 Side-by-Side Crests + Vertical Rule + Stacked Bold Club Names!
-                RectTransform lockup = UIStyle.CreateHorizontalRow("FCLockup", hero, 16f, false);
-                if (nextMatch.isWorldCupMatch)
+                // Home Column
+                RectTransform homeCol = UIStyle.CreateRect("HomeCol", vsStage);
+                homeCol.gameObject.AddComponent<LayoutElement>().flexibleWidth = 1f;
+                VerticalLayoutGroup hv = homeCol.gameObject.AddComponent<VerticalLayoutGroup>();
+                hv.spacing = 6f;
+                hv.childAlignment = TextAnchor.MiddleCenter;
+                hv.childControlWidth = true;
+                hv.childControlHeight = true;
+                hv.childForceExpandWidth = false;
+                if (nextMatch.isWorldCupMatch || nextMatch.isInternationalMatch)
                 {
-                    UIStyle.CreateFlagIcon("HFlag", lockup, s.worldCup.userNation, 74f, 50f);
-                    UIStyle.CreateFlagIcon("AFlag", lockup, s.worldCup.currentOpponentNation, 74f, 50f);
+                    string hNat = nextMatch.HomeName.Replace(" NT", "").Replace(" U-23", "");
+                    UIStyle.CreateFlagIcon("HFlag", homeCol, hNat, 104f, 70f);
                 }
+                else if (nextMatch.isScoutingTrialMatch)
+                {
+                    UIStyle.CreateFlagIcon("HFlag", homeCol, s.nationality, 104f, 70f);
+                }
+                else UIStyle.CreateClubCrest("HCrest", homeCol, nextMatch.homeClub, 106f, s.GetClubTier(nextMatch.fixture.homeClubId));
+                UIStyle.CreateText("HomeBig", homeCol, nextMatch.HomeName.ToUpperInvariant(), 18, Color.white, TextAnchor.MiddleCenter, FontStyle.Bold, dropShadow: true, outline: true);
+                UIStyle.CreatePillBadge("HOvr", homeCol, $"OVR {nextMatch.homeRating}", UIStyle.SurfaceInset, UIStyle.AccentGold, 14, 96f, 28f, useMono: true);
+
+                // Center VS Emblem
+                RectTransform vsWrap = UIStyle.CreateRect("VsWrap", vsStage);
+                LayoutElement vsLe = vsWrap.gameObject.AddComponent<LayoutElement>();
+                vsLe.minWidth = 90f; vsLe.preferredWidth = 90f;
+                vsLe.minHeight = 90f; vsLe.preferredHeight = 90f;
+                Image vsImg = vsWrap.gameObject.AddComponent<Image>();
+                Sprite vsSp = UIStyle.LoadUISprite("game_vs_badge");
+                if (vsSp != null) vsImg.sprite = vsSp;
+                else { vsImg.sprite = UIStyle.CircleSprite; vsImg.color = UIStyle.PrestigeSurface; }
+                vsImg.preserveAspect = true;
+                vsImg.raycastTarget = false;
+                Text vsTxt = UIStyle.CreateText("VsTxt", vsWrap, "VS", 28, Color.white, TextAnchor.MiddleCenter, FontStyle.Bold, useMono: true, dropShadow: true, outline: true);
+                UIStyle.StretchFill(vsTxt.rectTransform);
+
+                // Away Column
+                RectTransform awayCol = UIStyle.CreateRect("AwayCol", vsStage);
+                awayCol.gameObject.AddComponent<LayoutElement>().flexibleWidth = 1f;
+                VerticalLayoutGroup av = awayCol.gameObject.AddComponent<VerticalLayoutGroup>();
+                av.spacing = 6f;
+                av.childAlignment = TextAnchor.MiddleCenter;
+                awayCol.GetComponent<VerticalLayoutGroup>().childControlWidth = true;
+                awayCol.GetComponent<VerticalLayoutGroup>().childControlHeight = true;
+                awayCol.GetComponent<VerticalLayoutGroup>().childForceExpandWidth = false;
+                if (nextMatch.isWorldCupMatch || nextMatch.isInternationalMatch)
+                {
+                    string aNat = nextMatch.AwayName.Replace(" NT", "").Replace(" U-23", "");
+                    UIStyle.CreateFlagIcon("AFlag", awayCol, aNat, 104f, 70f);
+                }
+                else if (nextMatch.isScoutingTrialMatch)
+                {
+                    UIStyle.CreateIcon("AScout", awayCol, "star", UIStyle.AccentGold, 82f);
+                }
+                else UIStyle.CreateClubCrest("ACrest", awayCol, nextMatch.awayClub, 106f, s.GetClubTier(nextMatch.fixture.awayClubId));
+                UIStyle.CreateText("AwayBig", awayCol, nextMatch.AwayName.ToUpperInvariant(), 18, Color.white, TextAnchor.MiddleCenter, FontStyle.Bold, dropShadow: true, outline: true);
+                UIStyle.CreatePillBadge("AOvr", awayCol, $"OVR {nextMatch.awayRating}", UIStyle.SurfaceInset, UIStyle.AccentSky, 14, 96f, 28f, useMono: true);
+
+                string roleLine;
+                if (nextMatch.isScoutingTrialMatch)
+                    roleLine = "AUDITION BEFORE 202 CLUB SCOUTS — HIGH RATING UNLOCKS ACADEMY LOAN OFFERS!";
+                else if (nextMatch.isManagerMatch)
+                    roleLine = $"HEAD COACH ({s.manager.tactic.ToString().ToUpperInvariant()})  •  TOUCHLINE CONTROL";
+                else if (nextMatch.userInjured)
+                    roleLine = $"SIDELINED ({s.injuryWeeksRemaining}w INJURY) — VISIT MEDICAL OFFICE";
+                else if (nextMatch.userIsStarter)
+                    roleLine = $"STARTING XI ({s.position})  •  {(nextMatch.isRivalryMatch ? nextMatch.rivalryLabel : (s.international.isCaptain && nextMatch.isInternationalMatch ? "NATIONAL TEAM CAPTAIN (C)" : "READY FOR KICKOFF"))}";
                 else
-                {
-                    UIStyle.CreateClubCrest("HCrest", lockup, nextMatch.homeClub, 76f, s.GetClubTier(nextMatch.fixture.homeClubId));
-                    Image vRule = UIStyle.CreatePanel("VRule", lockup, UIStyle.BorderHairline, false);
-                    LayoutElement vrLe = vRule.gameObject.AddComponent<LayoutElement>();
-                    vrLe.minWidth = 2f; vrLe.preferredWidth = 2f; vrLe.minHeight = 66f; vrLe.preferredHeight = 66f;
-                    UIStyle.CreateClubCrest("ACrest", lockup, nextMatch.awayClub, 76f, s.GetClubTier(nextMatch.fixture.awayClubId));
-                }
+                    roleLine = "IMPACT SUPER-SUB (60')  •  PROVE YOUR WORTH OR REQUEST LOAN";
 
-                RectTransform namesStack = UIStyle.CreateRect("NamesStack", lockup);
-                namesStack.gameObject.AddComponent<LayoutElement>().flexibleWidth = 1f;
-                VerticalLayoutGroup nsv = namesStack.gameObject.AddComponent<VerticalLayoutGroup>();
-                nsv.spacing = 3f;
-                UIStyle.CreateText("HomeBig", namesStack, nextMatch.HomeName.ToUpperInvariant(), 24, UIStyle.TextPrimary, TextAnchor.MiddleLeft, FontStyle.Bold, dropShadow: true);
-                UIStyle.CreateText("AwayBig", namesStack, nextMatch.AwayName.ToUpperInvariant(), 24, UIStyle.TextPrimary, TextAnchor.MiddleLeft, FontStyle.Bold, dropShadow: true);
+                UIStyle.CreateText("Role", hero, roleLine, 15, nextMatch.userInjured ? UIStyle.DangerText : UIStyle.AccentGold, TextAnchor.MiddleCenter, FontStyle.Bold, useMono: true, dropShadow: true, outline: true);
 
-                string roleLine = nextMatch.isManagerMatch
-                    ? $"Tactic: {s.manager.tactic}  •  OVR {nextMatch.homeRating} vs {nextMatch.awayRating}"
-                    : (nextMatch.userInjured ? $"SIDELINED ({s.injuryWeeksRemaining}w Injury) — Visit Medical Office"
-                    : (nextMatch.userIsStarter ? $"STARTING XI ({s.position})  •  Team OVR {nextMatch.homeRating} vs {nextMatch.awayRating}" : $"IMPACT SUB (60')  •  Team OVR {nextMatch.homeRating} vs {nextMatch.awayRating}"));
-                UIStyle.CreateText("Role", hero, roleLine, 16, nextMatch.userInjured ? UIStyle.DangerText : UIStyle.TextSecondary, useMono: true);
-
+                // KICKOFF CTA + FAST SIM
                 RectTransform ctaRow = UIStyle.CreateHorizontalRow("CtaRow", hero, 12f, false);
-                Button playBtn = UIStyle.CreatePrimaryButton("PlayBtn", ctaRow, nextMatch.isManagerMatch ? "DIRECT 2D MATCH" : "PLAY 2D MATCH", () => StartLiveMatch(nextMatch), 74f, iconKey: "ball");
-                playBtn.gameObject.AddComponent<LayoutElement>().flexibleWidth = 1f;
-
-                Button simBtn = UIStyle.CreateSecondaryButton("SimBtn", ctaRow, "FAST SIM", () =>
+                string playLbl = nextMatch.isScoutingTrialMatch ? "PLAY 2D TRIAL" : (nextMatch.isManagerMatch ? "KICKOFF — DIRECT 2D" : "KICKOFF — PLAY 2D");
+                Button playBtn = UIStyle.CreatePrimaryButton("PlayBtn", ctaRow, playLbl, () =>
                 {
+                    UISoundFX.PlayWhistle();
+                    StartLiveMatch(nextMatch);
+                }, 86f, iconKey: "ball", addSheen: true);
+                playBtn.gameObject.AddComponent<LayoutElement>().flexibleWidth = 1f;
+                PulseGlow pg = playBtn.gameObject.AddComponent<PulseGlow>();
+                pg.Speed = 2.6f;
+                pg.ScaleAmp = 0.014f;
+
+                Button simBtn = UIStyle.CreatePrestigeButton("SimBtn", ctaRow, "FAST SIM", () =>
+                {
+                    UISoundFX.PlayConfirm();
                     MatchSimulator sim = new MatchSimulator(nextMatch, s, _mod);
                     MatchOutcome outcome = sim.FastSimRemaining();
                     _engine.CompleteMatchAndAdvanceWeek(outcome);
@@ -85,32 +144,59 @@ namespace PitchLegend.UI
                     bool showPostMatch = !_engine.Save.seasonEndedWaitingSummary && !_engine.Save.isRetired;
                     RefreshCareerHub(suppressAutoModals: showPostMatch);
                     if (showPostMatch) ShowPostMatchModal(outcome);
-                }, 74f);
-                simBtn.GetComponent<LayoutElement>().minWidth = 195f;
-                simBtn.GetComponent<LayoutElement>().preferredWidth = 195f;
+                }, 86f);
+                simBtn.GetComponent<LayoutElement>().minWidth = 205f;
+                simBtn.GetComponent<LayoutElement>().preferredWidth = 205f;
             }
             else
             {
                 UIStyle.CreateCard("OffWeek", content, out _, 22, 12f, elevated: true);
                 Transform ow = content.Find("OffWeek");
-                UIStyle.CreateEyebrow(ow, "CALENDAR  •  OPEN WEEK", UIStyle.AccentCyanFocus, TextAnchor.MiddleCenter);
-                UIStyle.CreateText("Msg", ow, "No fixture scheduled this week.", 21, UIStyle.TextSecondary, TextAnchor.MiddleCenter);
-                UIStyle.CreatePrimaryButton("AdvBtn", ow, "ADVANCE WEEK", () =>
+                UIStyle.CreateEyebrow(ow, $"CALENDAR  •  OPEN WEEK {s.currentWeek}/{s.maxLeagueWeeks}", UIStyle.AccentCyanFocus, TextAnchor.MiddleCenter);
+                UIStyle.CreateText("Msg", ow,
+                    s.currentWeek >= 31
+                        ? "Your domestic league round has concluded — waiting on 20-club European leagues before Continental Cups & Gala."
+                        : "Open week on your domestic schedule — train, visit Barber Studio, or advance calendar.",
+                    19, UIStyle.TextSecondary, TextAnchor.MiddleCenter);
+                RectTransform offRow = UIStyle.CreateHorizontalRow("OffRow", ow, 10f);
+                UIStyle.CreatePrimaryButton("FastFwdBtn", offRow, "FAST-FORWARD TO NEXT MATCH / GALA", () =>
+                {
+                    int skipped = _engine.FastForwardRemainingOffWeeks();
+                    ConfigAndSaveService.SaveCareer(_engine.Save);
+                    ShowToast(skipped > 0 ? $"Fast-forwarded {skipped} open week(s)!" : "Calendar ready!");
+                    RefreshCareerHub();
+                }, 70f, iconKey: "bolt");
+                Button oneWk = UIStyle.CreateSecondaryButton("AdvBtn", offRow, "+1 WEEK", () =>
                 {
                     _engine.AdvanceWeekWithoutMatch();
                     ConfigAndSaveService.SaveCareer(_engine.Save);
                     RefreshCareerHub();
-                }, 72f);
+                }, 70f);
+                oneWk.GetComponent<LayoutElement>().minWidth = 170f;
+                oneWk.GetComponent<LayoutElement>().preferredWidth = 170f;
             }
 
-            // 2. FC 26 INTERACTIVE TASKS & NOTIFICATIONS STACK (GLOWING CYAN FOCUS ROWS!)
+            // SMART CALENDAR MULTI-SIM BAR (Auto-stops on Derbies, Cups, International Call-Ups, Transfer Bids & Drama!)
+            if (!s.awaitingTrialMatch && !s.awaitingOpeningClubChoice && !s.seasonEndedWaitingSummary)
+            {
+                RectTransform multiSimRow = UIStyle.CreateHorizontalRow("SmartSimBar", content, 10f);
+                UIStyle.CreateSecondaryButton("SimMonth", multiSimRow, "SIM NEXT MONTH (4W)", () => RunSmartSimFromHub(4), 56f, iconKey: "bolt");
+                UIStyle.CreateSecondaryButton("SimBig", multiSimRow, "SIM TO BIG MATCH", () => RunSmartSimFromHub(12), 56f, iconKey: "trophy");
+            }
+
             BuildCentralTasksStack(content, s, nextMatch);
-
-            // 3. FC 27 2-COLUMN BENTO TILES: DYNAMIC OVR PILLARS (LEFT) + SEASON STATS (RIGHT)
             BuildTwoColumnBentoRow(content, s);
-
-            // 4. FC 26 VISUAL ILLUSTRATED SOCIAL MEDIA CAROUSEL CARD + NEWS SWITCHER
             BuildSocialCarouselAndTimeline(content, s);
+        }
+
+        private void RunSmartSimFromHub(int maxWeeks)
+        {
+            UISoundFX.PlayConfirm();
+            SmartSimReport rep = _engine.SimulateUntilNextStop(maxWeeks);
+            ConfigAndSaveService.SaveCareer(_engine.Save);
+            _socialCarouselIndex = 0;
+            ShowToast($"Simulated {rep.weeksSimulated}w • {rep.stopReason}", 3.4f);
+            RefreshCareerHub();
         }
 
         private void BuildCentralTasksStack(Transform content, CareerSaveData s, MatchContext nextMatch)
@@ -123,7 +209,20 @@ namespace PitchLegend.UI
             tv.childForceExpandHeight = false;
 
             int taskCount = 0;
-            UIStyle.CreateEyebrow(taskWrap, "CAREER CENTRAL  •  ACTIVE TASKS & DECISIONS", UIStyle.AccentCyanFocus);
+            UIStyle.CreateBroadcastSectionHeader(taskWrap, "ACTIVE CAREER MISSIONS & ALERTS", UIStyle.AccentCyanFocus);
+
+            if (!s.manager.isActive && s.awaitingOpeningClubChoice && s.openingOffers != null && s.openingOffers.Count > 0)
+            {
+                taskCount++;
+                UIStyle.CreateFocusTaskRow("TaskOpenOffers", taskWrap, $"Review {s.openingOffers.Count} Opening Club Contract Offers!", "SIGN CLUB", true, ShowOpeningClubOffersModal, iconKey: "club");
+            }
+
+            if (!s.manager.isActive && s.loan != null && s.loan.isOnLoan && s.loan.loanToBuyOffered)
+            {
+                taskCount++;
+                UIStyle.CreateFocusTaskRow("TaskLoanBuy", taskWrap, $"Loan-to-Buy Option Triggered by {s.loan.loanClubName} (${FormatCompactNumber(s.loan.buyoutFee)})!", "PERMANENT", true,
+                    () => { _clubSubTab = ClubSubTab.ContractTarget; SwitchCareerTab(CareerTab.Club); }, iconKey: "star");
+            }
 
             if (!s.manager.isActive && s.pendingPopupEvent != null && s.pendingPopupEvent.active)
             {
@@ -142,7 +241,7 @@ namespace PitchLegend.UI
                 TransferOffer topBid = s.transferOffers[0];
                 ClubConfig bidClub = _world.GetClub(topBid.clubId);
                 taskCount++;
-                UIStyle.CreateFocusTaskRow("TaskOffer", taskWrap, $"Contract Offer from {topBid.clubName} (${FormatCompactNumber(topBid.weeklySalary)}/wk)", "TRANSFER ROOM", true,
+                UIStyle.CreateFocusTaskRow("TaskOffer", taskWrap, $"Bid from {topBid.clubName} (Fee ${FormatCompactNumber(topBid.transferFee)} • ${FormatCompactNumber(topBid.weeklySalary)}/wk)", "TRANSFER ROOM", true,
                     () => { _clubSubTab = ClubSubTab.ContractTarget; SwitchCareerTab(CareerTab.Club); }, crestClub: bidClub);
             }
 
@@ -154,7 +253,7 @@ namespace PitchLegend.UI
             }
 
             int sessionsLeft = s.manager.isActive ? s.manager.squadSessionsLeftThisWeek : s.trainingSessionsLeftThisWeek;
-            if (sessionsLeft > 0)
+            if (sessionsLeft > 0 && !s.awaitingTrialMatch)
             {
                 taskCount++;
                 UIStyle.CreateFocusTaskRow("TaskTrain", taskWrap,
@@ -170,10 +269,10 @@ namespace PitchLegend.UI
                     () => ShowMatchObjectivesModal(nextMatch), iconKey: "trophy");
             }
 
-            if (!s.manager.isActive && (s.targetClub == null || string.IsNullOrEmpty(s.targetClub.clubId)))
+            if (!s.manager.isActive && !s.awaitingTrialMatch && (s.targetClub == null || string.IsNullOrEmpty(s.targetClub.clubId)))
             {
                 taskCount++;
-                UIStyle.CreateFocusTaskRow("TaskDream", taskWrap, "Select a Dream Target Club with Your Agent", "SET TARGET", false, ShowTargetClubPickerModal, iconKey: "club");
+                UIStyle.CreateFocusTaskRow("TaskDream", taskWrap, "Select a Dream Target Club Across 11 Real Leagues", "SET TARGET", false, ShowTargetClubPickerModal, iconKey: "club");
             }
         }
 
@@ -181,8 +280,7 @@ namespace PitchLegend.UI
         {
             RectTransform bentoRow = UIStyle.CreateHorizontalRow("BentoRow", content, 12f, true);
 
-            // LEFT BENTO TILE: FC 27 Dynamic OVR, Form, Morale & Trust Pillars
-            UIStyle.CreateCard("LeftBento", bentoRow, out _, 18, 10f);
+            UIStyle.CreateRarityCard("LeftBento", bentoRow, s.manager.isActive ? UIStyle.AccentPurple : UIStyle.AccentGold, out _, 18, 10f);
             Transform left = bentoRow.Find("LeftBento");
             left.gameObject.AddComponent<LayoutElement>().flexibleWidth = 1f;
 
@@ -196,19 +294,25 @@ namespace PitchLegend.UI
             {
                 SquadMember me = FindUserInActiveSquad(s);
                 int delta = me != null ? me.formDelta : 0;
-                string arrow = delta > 0 ? $" ▲+{delta}" : (delta < 0 ? $" ▼{delta}" : " •");
+                string arrow = delta > 0 ? $"▲+{delta}" : (delta < 0 ? $"▼{delta}" : "STEADY");
                 Color dCol = delta > 0 ? UIStyle.AccentEmerald : (delta < 0 ? UIStyle.DangerText : UIStyle.AccentGold);
 
-                UIStyle.CreateEyebrow(left, "DYNAMIC OVR & PILLARS", UIStyle.AccentGold);
-                UIStyle.CreateText("DynOvr", left, $"OVR {s.GetOverall() + delta}{arrow}", 28, dCol, TextAnchor.MiddleLeft, FontStyle.Bold, useMono: true);
+                RectTransform ovrTop = UIStyle.CreateHorizontalRow("OvrTop", left, 10f, false);
+                UIStyle.CreateOvrShield("BentoSh", ovrTop, s.GetOverall() + delta, s.position.ToString(), 68f, 78f);
+                RectTransform ovCol = UIStyle.CreateRect("OvCol", ovrTop);
+                ovCol.gameObject.AddComponent<LayoutElement>().flexibleWidth = 1f;
+                VerticalLayoutGroup ovv = ovCol.gameObject.AddComponent<VerticalLayoutGroup>();
+                ovv.spacing = 3f;
+                UIStyle.CreateEyebrow(ovCol, $"VAL ${FormatCompactNumber(s.marketValue)}", UIStyle.AccentGold);
+                UIStyle.CreateText("FormDelta", ovCol, arrow, 20, dCol, TextAnchor.MiddleLeft, FontStyle.Bold, useMono: true, dropShadow: true, outline: true);
+
                 AddCompactBar(left, "Trust", $"{Mathf.RoundToInt(s.coachTrust)}%", s.coachTrust / 100f, UIStyle.AccentSky);
                 AddCompactBar(left, "Morale", $"{Mathf.RoundToInt(s.morale)}%", s.morale / 100f, UIStyle.AccentEmerald);
                 bool inf = _mod.unlimitedStamina;
                 AddCompactBar(left, "Fitness", inf ? "100%" : $"{Mathf.RoundToInt(s.stamina)}%", inf ? 1f : s.stamina / 100f, (!inf && s.stamina < 45f) ? UIStyle.AccentDanger : UIStyle.AccentEmerald);
             }
 
-            // RIGHT BENTO TILE: Season Box Score + Fame & Passive Income
-            UIStyle.CreateCard("RightBento", bentoRow, out _, 18, 10f);
+            UIStyle.CreateRarityCard("RightBento", bentoRow, UIStyle.AccentEmerald, out _, 18, 10f);
             Transform right = bentoRow.Find("RightBento");
             right.gameObject.AddComponent<LayoutElement>().flexibleWidth = 1f;
 
@@ -224,7 +328,9 @@ namespace PitchLegend.UI
             }
             else
             {
-                UIStyle.CreateEyebrow(right, $"SEASON {s.seasonNumber} STATS", UIStyle.AccentEmerald);
+                LeagueConfig uLg = _engine.GetUserLeague();
+                string coeffTag = uLg != null ? $"x{uLg.leagueCoefficient:0.0}" : "x1.0";
+                UIStyle.CreateEyebrow(right, $"S{s.seasonNumber} STATS ({coeffTag} COEFF)", UIStyle.AccentEmerald);
                 RectTransform r1 = UIStyle.CreateHorizontalRow("PR1", right, 6f);
                 AddCleanStatColumn(r1, "APPS", s.currentSeasonStats.appearances.ToString(), UIStyle.TextPrimary);
                 AddCleanStatColumn(r1, "GOALS", s.currentSeasonStats.goals.ToString(), UIStyle.AccentEmerald);
@@ -232,7 +338,11 @@ namespace PitchLegend.UI
                 AddCleanStatColumn(r2, "ASSISTS", s.currentSeasonStats.assists.ToString(), UIStyle.AccentSky);
                 AddCleanStatColumn(r2, "AVG RTG", s.currentSeasonStats.appearances > 0 ? s.currentSeasonStats.AverageRating.ToString("0.00") : "—", UIStyle.AccentGold);
                 UIStyle.CreateDivider(right, 1f);
-                UIStyle.CreateText("FameLine", right, $"Fame {FormatCompactNumber(s.fans)}  •  +${FormatCompactNumber(_engine.GetWeeklyInvestmentIncome())}/wk", 14, UIStyle.TextSecondary, TextAnchor.MiddleCenter, FontStyle.Bold, useMono: true);
+
+                string ntBadge = s.international.calledUp
+                    ? (s.international.isCaptain ? $"NT CAPTAIN ({s.international.caps}c)" : (s.international.isWonderkidSeniorFastTrack ? $"WONDERKID NT ({s.international.caps}c)" : $"SENIOR NT ({s.international.caps}c)"))
+                    : (s.international.calledUpYouth ? $"U-23 NT ({s.international.youthCaps}c)" : "NT UNCALLED");
+                UIStyle.CreateText("FameLine", right, $"{ntBadge}  •  Fame {FormatCompactNumber(s.fans)}", 13, UIStyle.TextSecondary, TextAnchor.MiddleCenter, FontStyle.Bold, useMono: true);
             }
         }
 
@@ -271,7 +381,6 @@ namespace PitchLegend.UI
                 SocialPost feat = s.socialFeed[_socialCarouselIndex];
                 Color badgeCol = string.IsNullOrEmpty(feat.accentHex) ? UIStyle.AccentCyanFocus : UIStyle.Hex(feat.accentHex);
 
-                // Featured FC 26 Visual Social Card (like GOAL card in FC 26 Central!)
                 UIStyle.CreateCard("SocialFeatureCard", content, out _, 18, 12f, elevated: true);
                 Transform sc = content.Find("SocialFeatureCard");
 
@@ -281,7 +390,6 @@ namespace PitchLegend.UI
                 auth.gameObject.AddComponent<LayoutElement>().flexibleWidth = 1f;
                 UIStyle.CreateText("Wk", sTop, $"S{feat.season} W{feat.week}", 14, UIStyle.TextMuted, TextAnchor.MiddleRight, FontStyle.Bold, useMono: true);
 
-                // Embedded 16:9 Editorial Illustration inside Social Card!
                 string artKey = !string.IsNullOrEmpty(feat.artKey) ? feat.artKey : "bg_stadium_hero";
                 RectTransform photoWrap = UIStyle.CreateRect("SocialPhoto", sc);
                 LayoutElement phLe = photoWrap.gameObject.AddComponent<LayoutElement>();
@@ -301,7 +409,6 @@ namespace PitchLegend.UI
 
                 UIStyle.CreateText("Body", sc, feat.body, 18, UIStyle.TextPrimary);
 
-                // Engagement & Carousel Footer (< Prev  •  ♡ Likes  💬 Comments  •  Next >)
                 RectTransform engRow = UIStyle.CreateHorizontalRow("EngRow", sc, 8f, false);
                 int comments = feat.commentsCount > 0 ? feat.commentsCount : Mathf.Max(14, feat.likes / 18);
                 Text metrics = UIStyle.CreateText("Metrics", engRow, $"♡ {FormatCompactNumber(feat.likes)}     💬 {FormatCompactNumber(comments)}", 17, UIStyle.AccentGold, TextAnchor.MiddleLeft, FontStyle.Bold, useMono: true);
@@ -339,8 +446,8 @@ namespace PitchLegend.UI
                     NewsItem item = s.newsFeed[i];
                     Color stripe = UIStyle.BorderHairline;
                     string up = item.headline.ToUpperInvariant();
-                    if (up.Contains("WORLD CUP") || up.Contains("BALLON") || up.Contains("TRANSFER") || up.Contains("AWARD") || up.Contains("DREAM CLUB")) stripe = UIStyle.AccentGold;
-                    else if (up.Contains("SIGNED") || up.Contains("CONTRACT") || up.Contains("PURCHASED") || up.Contains("MANAGER") || up.Contains("OBJECTIVES")) stripe = UIStyle.AccentEmerald;
+                    if (up.Contains("WORLD CUP") || up.Contains("BALLON") || up.Contains("TRANSFER") || up.Contains("AWARD") || up.Contains("GALA") || up.Contains("WONDERKID")) stripe = UIStyle.AccentGold;
+                    else if (up.Contains("SIGNED") || up.Contains("CONTRACT") || up.Contains("LOAN") || up.Contains("MANAGER") || up.Contains("OBJECTIVES")) stripe = UIStyle.AccentEmerald;
                     else if (up.Contains("INJURY") || up.Contains("KNOCK") || up.Contains("EXPIRED")) stripe = UIStyle.AccentDanger;
 
                     UIStyle.CreateAccentTimelineCard($"TL_{i}", content, stripe, $"S{item.season} W{item.week}", item.headline, item.body);
@@ -365,8 +472,8 @@ namespace PitchLegend.UI
             v.spacing = 3f;
             v.childControlWidth = true;
             v.childControlHeight = true;
-            UIStyle.CreateText("V", col, value, 26, valueColor, TextAnchor.MiddleCenter, FontStyle.Bold, useMono: true);
-            UIStyle.CreateEyebrow(col, label, UIStyle.TextMuted, TextAnchor.MiddleCenter);
+            UIStyle.CreateText("V", col, value, 32, valueColor, TextAnchor.MiddleCenter, FontStyle.Bold, useMono: true, dropShadow: true, outline: true);
+            UIStyle.CreateEyebrow(col, label, UIStyle.TextSecondary, TextAnchor.MiddleCenter);
         }
     }
 }

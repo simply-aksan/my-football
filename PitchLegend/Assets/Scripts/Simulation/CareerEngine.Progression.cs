@@ -25,6 +25,7 @@ namespace PitchLegend.Simulation
             if (Save.openingOffers == null) Save.openingOffers = new List<OpeningClubOffer>();
             if (Save.pendingPopupEvent == null) Save.pendingPopupEvent = new CareerStoryEvent();
             if (Save.seenStoryEventIds == null) Save.seenStoryEventIds = new List<string>();
+            if (Save.unlockedStyleIds == null) Save.unlockedStyleIds = new List<string>();
 
             EnsureClubSquadsPopulated(false);
             SyncUserInClubSquad();
@@ -208,20 +209,25 @@ namespace PitchLegend.Simulation
             ClubConfig club = World.GetClub(clubId);
             if (club == null) return "Club not found.";
 
+            string lgId = Save.GetClubLeagueId(clubId, club.leagueId);
+            LeagueConfig lg = World.GetLeague(lgId);
             int tier = Save.GetClubTier(clubId);
             int rating = Save.GetClubRating(clubId);
             int curOvr = Save.GetOverall();
             bool isDef = Save.position == PlayerPosition.GK || Save.position == PlayerPosition.CB ||
                          Save.position == PlayerPosition.LB || Save.position == PlayerPosition.RB || Save.position == PlayerPosition.CDM;
 
-            int reqOvr = Mathf.Clamp(Mathf.Max(curOvr + 2, rating - 4), 58, 91);
-            int reqContrib = isDef ? (tier == 1 ? 6 : (tier == 2 ? 4 : 3)) : (tier == 1 ? 14 : (tier == 2 ? 10 : 7));
-            float reqAvg = tier == 1 ? 7.45f : (tier == 2 ? 7.15f : 6.90f);
+            int reqOvr = Mathf.Clamp(Mathf.Max(curOvr + 2, rating - 5), 58, 91);
+            if (rating >= 85) reqOvr = Mathf.Max(reqOvr, Save.provenInTopFootball ? 75 : 78);
+            else if (rating >= 79) reqOvr = Mathf.Max(reqOvr, Save.provenInTopFootball ? 68 : 71);
+            int reqContrib = isDef ? (rating >= 83 ? 8 : (rating >= 75 ? 5 : 3)) : (rating >= 83 ? 16 : (rating >= 75 ? 11 : 7));
+            float reqAvg = rating >= 83 ? 7.45f : (rating >= 75 ? 7.15f : 6.90f);
 
             Save.targetClub = new TargetClubPlan
             {
                 clubId = club.id,
                 clubName = club.name,
+                leagueId = lgId,
                 divisionTier = tier,
                 targetOverall = reqOvr,
                 targetContributions = reqContrib,
@@ -264,29 +270,36 @@ namespace PitchLegend.Simulation
 
             if (metOvr && metContrib && metRating)
             {
+                ClubConfig target = World.GetClub(plan.clubId);
+                if (target == null || !IsClubUnlockedBySteppingStoneGate(target)) return;
                 plan.completed = true;
                 plan.offerSent = true;
-                ClubConfig target = World.GetClub(plan.clubId);
-                if (target != null && !HasOfferFrom(target.id))
+                if (!HasOfferFrom(target.id))
                 {
+                    string lgId = Save.GetClubLeagueId(target.id, target.leagueId);
+                    LeagueConfig lg = World.GetLeague(lgId);
                     int tier = Save.GetClubTier(target.id);
-                    DivisionConfig div = World.GetDivision(tier);
                     int cRating = Save.GetClubRating(target.id);
                     float ratio = Mathf.Clamp01((curOvr - 50f) / 42f);
-                    int salary = Mathf.Max(div.baseSalaryMin, Mathf.RoundToInt(Mathf.Lerp(div.baseSalaryMin, div.baseSalaryMax, ratio) * GetAgentSalaryMultiplier() * 1.12f));
+                    int minSal = lg != null ? lg.baseSalaryMin : 5000;
+                    int maxSal = lg != null ? lg.baseSalaryMax : 120000;
+                    int salary = Mathf.Max(minSal, Mathf.RoundToInt(Mathf.Lerp(minSal, maxSal, ratio) * GetAgentSalaryMultiplier() * 1.12f));
 
                     Save.transferOffers.Insert(0, new TransferOffer
                     {
                         id = Guid.NewGuid().ToString("N").Substring(0, 8),
                         clubId = target.id,
                         clubName = target.name,
+                        leagueId = lgId,
+                        leagueName = lg != null ? lg.name : $"Division {tier}",
                         divisionTier = tier,
                         clubRating = cRating,
                         weeklySalary = salary,
                         goalBonus = Mathf.Max(800, salary / 4),
-                        contractWeeks = 36,
+                        contractWeeks = 52,
+                        transferFee = CalculatePlayerMarketValue(),
                         promisedRole = curOvr >= cRating - 2 ? SquadRole.Starter : SquadRole.Rotation,
-                        expiresWeek = 20
+                        expiresWeek = Save.maxLeagueWeeks + 2
                     });
                     Save.fans += 4000;
                     AddNews($"DREAM CLUB BID: {target.name}!", $"You met every Agent milestone! {target.name} submitted an official ${salary:N0}/wk offer in CLUB -> Contract!");
@@ -591,17 +604,16 @@ namespace PitchLegend.Simulation
 
         private void GenerateWeeklyWorldSocialPost()
         {
-            if (Save.currentWeek % 2 != 0) return;
-            int randomTier = _rng.Next(1, 4);
-            List<ClubStanding> tbl = GetSortedStandings(randomTier);
-            DivisionConfig div = World.GetDivision(randomTier);
-            if (tbl.Count >= 2 && div != null)
+            if (Save.currentWeek % 2 != 0 || World.leagues == null || World.leagues.Count == 0) return;
+            LeagueConfig lg = World.leagues[_rng.Next(World.leagues.Count)];
+            List<ClubStanding> tbl = GetSortedStandingsByLeague(lg.id);
+            if (tbl.Count >= 2)
             {
-                List<LeaguePlayerStatRow> top = GetLeagueTopScorers(randomTier, 1);
+                List<LeaguePlayerStatRow> top = GetLeagueTopScorers(lg.id, 1);
                 string scorerTxt = top.Count > 0 && top[0].goals > 0 ? $" Top scorer: {top[0].playerName} ({top[0].clubShort}, {top[0].goals}G)." : "";
-                AddSocialPost("@GlobalLeagueWire", $"{div.shortName} Matchday Digest", div.shortName, "#38BDF8",
-                    $"{div.name} W{Save.currentWeek}: {tbl[0].clubName} ({tbl[0].points} pts) lead {tbl[1].clubName} ({tbl[1].points} pts)!{scorerTxt}",
-                    _rng.Next(1100, 14500));
+                AddSocialPost("@GlobalLeagueWire", $"{lg.shortName} Matchday Digest", lg.shortName, "#38BDF8",
+                    $"{lg.name} W{Save.currentWeek}: {tbl[0].clubName} ({tbl[0].points} pts) lead {tbl[1].clubName} ({tbl[1].points} pts)!{scorerTxt}",
+                    _rng.Next(1100, 18500));
             }
         }
 

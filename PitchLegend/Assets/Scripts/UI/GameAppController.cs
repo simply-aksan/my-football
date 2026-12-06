@@ -10,13 +10,14 @@ using PitchLegend.UI.Views;
 namespace PitchLegend.UI
 {
     public partial class GameAppController : MonoBehaviour
-    {        private enum AppScreen { Title, CreatePlayer, CareerHub, LiveMatch }
+    {
+        private enum AppScreen { Title, CreatePlayer, CareerHub, LiveMatch }
         private enum CareerTab { Home = 0, Train = 1, Shop = 2, League = 3, Club = 4, Mod = 5 }
         private enum ShopSubTab { Gear, Coaching, Lifestyle, Medical, Invest, AgentSponsor }
         private enum HomeFeedTab { Social, Timeline }
         private enum LeagueSubTab { Table, Scorers, Assists, Gloves, Ratings, TeamStats }
         private enum ClubSubTab { PitchXI, MySquad, ContractTarget, Honors }
-        private enum AvatarSubTab { FaceSkin, HairBeard, EyesFlair }
+        private enum AvatarSubTab { Face, EyesNose, HairBeard, FlairInk, KitAge }
 
         private WorldConfig _world;
         private ModConfig _mod;
@@ -28,16 +29,23 @@ namespace PitchLegend.UI
         private HomeFeedTab _homeFeedTab = HomeFeedTab.Social;
         private LeagueSubTab _leagueSubTab = LeagueSubTab.Table;
         private ClubSubTab _clubSubTab = ClubSubTab.PitchXI;
-        private AvatarSubTab _avatarSubTab = AvatarSubTab.FaceSkin;
+        private AvatarSubTab _avatarSubTab = AvatarSubTab.Face;
+        private PortraitOutfitMode _studioOutfitPreview = PortraitOutfitMode.AutoClub;
+        private bool _studioCaptainPreview = false;
+        private bool _studioAgingPreview = false;
         private int _socialCarouselIndex = 0;
         private float _createScrollPos = 1f;
         private float _editAppScrollPos = 1f;
         private int _selectedSlotForCreate = 1;
         private int _leagueFilterTier = 3;
+        private int _leagueRegionTab = 0;
+        private string _selectedLeagueId = "lg_liga1";
+        private int _galaModalTab = 0;
+        private string _targetPickerLeagueId = "lg_epl";
         private string _toastMessage = "";
         private float _toastTimer = 0f;
 
-        // Create Player draft state (Sims / FC / FM Character Studio + Starting Age)
+        // Create Player draft state
         private string _draftName = "Alex Pratama";
         private CharacterAppearance _draftAppearance = new CharacterAppearance();
         private int _draftAge = 17;
@@ -160,15 +168,16 @@ namespace PitchLegend.UI
             UIStyle.StretchFill(_modalLayer);
             _modalLayer.gameObject.SetActive(false);
 
-            _toastBg = UIStyle.CreatePanel("Toast", _safeRoot, new Color(0.05f, 0.09f, 0.16f, 0.96f), true);
-            Sprite pill = UIStyle.LoadUISprite("pill_hairline");
-            if (pill != null) { _toastBg.sprite = pill; _toastBg.color = Color.white; }
-            _toastBg.rectTransform.anchorMin = new Vector2(0.06f, 0.085f);
-            _toastBg.rectTransform.anchorMax = new Vector2(0.94f, 0.132f);
+            _toastBg = UIStyle.CreatePanel("Toast", _safeRoot, Color.white, true);
+            Sprite toastSp = UIStyle.LoadUISprite("game_panel_cyan_focus") ?? UIStyle.LoadUISprite("pill_hairline");
+            if (toastSp != null) { _toastBg.sprite = toastSp; _toastBg.type = Image.Type.Sliced; _toastBg.color = Color.white; }
+            else _toastBg.color = new Color(0.05f, 0.09f, 0.16f, 0.96f);
+            _toastBg.rectTransform.anchorMin = new Vector2(0.05f, 0.105f);
+            _toastBg.rectTransform.anchorMax = new Vector2(0.95f, 0.158f);
             _toastBg.rectTransform.offsetMin = Vector2.zero;
             _toastBg.rectTransform.offsetMax = Vector2.zero;
-            _toastText = UIStyle.CreateText("ToastText", _toastBg.transform, "", 20, UIStyle.AccentEmerald, TextAnchor.MiddleCenter, FontStyle.Bold);
-            UIStyle.StretchFill(_toastText.rectTransform, 18f, 6f, 18f, 6f);
+            _toastText = UIStyle.CreateText("ToastText", _toastBg.transform, "", 20, UIStyle.TextPrimary, TextAnchor.MiddleCenter, FontStyle.Bold, dropShadow: true, outline: true);
+            UIStyle.StretchFill(_toastText.rectTransform, 22f, 8f, 22f, 8f);
             _toastBg.gameObject.SetActive(false);
 
 #if UNITY_STANDALONE_WIN && !UNITY_EDITOR
@@ -223,10 +232,6 @@ namespace PitchLegend.UI
             if (_toastBg != null) _toastBg.gameObject.SetActive(true);
         }
 
-
-        // =====================================================================
-        // 3. PERSISTENT EDITORIAL CAREER HUB (SLIM 144px HEADER + PURE 5-TAB BAR)
-        // =====================================================================
         private void EnterCareerHub(bool suppressAutoModals = false)
         {
             _screen = AppScreen.CareerHub;
@@ -239,31 +244,32 @@ namespace PitchLegend.UI
                 _hubRoot = UIStyle.CreateRect("HubRoot", _screenContainer);
                 UIStyle.StretchFill(_hubRoot);
 
-                // FC 26 / FC 27 Atmospheric Stadium Backdrop + Dynamic Club-Colored Ambient Glow!
-                UIStyle.CreateHeroBackdrop(_hubRoot, "bg_fc_hub_backdrop", 0.42f);
-                _clubAmbientGlow = UIStyle.CreatePanel("ClubAmbientGlow", _hubRoot, new Color(0.06f, 0.72f, 0.50f, 0.16f), false);
+                UIStyle.CreateHeroBackdrop(_hubRoot, "bg_fc_hub_backdrop", 0.34f);
+                _clubAmbientGlow = UIStyle.CreatePanel("ClubAmbientGlow", _hubRoot, new Color(0.06f, 0.72f, 0.50f, 0.22f), false);
                 _clubAmbientGlow.sprite = UIStyle.CircleSprite;
                 _clubAmbientGlow.raycastTarget = false;
-                _clubAmbientGlow.rectTransform.anchorMin = new Vector2(-0.25f, 0.58f);
-                _clubAmbientGlow.rectTransform.anchorMax = new Vector2(0.85f, 1.18f);
+                _clubAmbientGlow.rectTransform.anchorMin = new Vector2(-0.28f, 0.56f);
+                _clubAmbientGlow.rectTransform.anchorMax = new Vector2(0.88f, 1.22f);
                 _clubAmbientGlow.rectTransform.offsetMin = Vector2.zero;
                 _clubAmbientGlow.rectTransform.offsetMax = Vector2.zero;
 
-                _topHud = TopHudView.Build(_hubRoot, ShowPlayerProfileModal, () =>
-                {
-                    SwitchCareerTab(_activeTab == CareerTab.Mod ? CareerTab.Home : CareerTab.Mod);
-                });
+                Image goldRimGlow = UIStyle.CreatePanel("GoldAmbientGlow", _hubRoot, new Color(0.96f, 0.65f, 0.08f, 0.10f), false);
+                goldRimGlow.sprite = UIStyle.CircleSprite;
+                goldRimGlow.raycastTarget = false;
+                goldRimGlow.rectTransform.anchorMin = new Vector2(0.28f, -0.15f);
+                goldRimGlow.rectTransform.anchorMax = new Vector2(1.25f, 0.42f);
+                goldRimGlow.rectTransform.offsetMin = Vector2.zero;
+                goldRimGlow.rectTransform.offsetMax = Vector2.zero;
 
-                // Generous viewport between Slim Header (144px) and Minimal 5-Tab Bar (118px)!
                 RectTransform bodyArea = UIStyle.CreateRect("BodyArea", _hubRoot);
                 bodyArea.anchorMin = new Vector2(0f, 0f);
                 bodyArea.anchorMax = new Vector2(1f, 1f);
-                bodyArea.offsetMin = new Vector2(0f, 120f);
-                bodyArea.offsetMax = new Vector2(0f, -146f);
+                bodyArea.offsetMin = new Vector2(0f, 130f);
+                bodyArea.offsetMax = new Vector2(0f, -154f);
 
                 foreach (CareerTab tab in Enum.GetValues(typeof(CareerTab)))
                 {
-                    ScrollRect sr = UIStyle.CreateVerticalScrollView($"Tab_{tab}", bodyArea, out RectTransform content, 18f, 22);
+                    ScrollRect sr = UIStyle.CreateVerticalScrollView($"Tab_{tab}", bodyArea, out RectTransform content, 16f, 18);
                     UIStyle.StretchFill(sr.GetComponent<RectTransform>());
                     PanelFadeIn fader = sr.gameObject.AddComponent<PanelFadeIn>();
                     sr.gameObject.SetActive(false);
@@ -274,6 +280,10 @@ namespace PitchLegend.UI
                     if (!_savedScrollPos.ContainsKey(tab)) _savedScrollPos[tab] = 1f;
                 }
 
+                _topHud = TopHudView.Build(_hubRoot, ShowPlayerProfileModal, () =>
+                {
+                    SwitchCareerTab(_activeTab == CareerTab.Mod ? CareerTab.Home : CareerTab.Mod);
+                });
                 _bottomDock = BottomDockView.Build(_hubRoot);
             }
 
@@ -360,7 +370,7 @@ namespace PitchLegend.UI
 
             if (!suppressAutoModals)
             {
-                if (s.seasonEndedWaitingSummary) ShowSeasonSummaryModal();
+                if (s.seasonEndedWaitingSummary) { _galaModalTab = 0; ShowSeasonSummaryModal(); }
                 else if (s.isRetired) ShowRetiredModal();
                 else if (s.awaitingOpeningClubChoice && s.openingOffers != null && s.openingOffers.Count > 0 && !_modalLayer.gameObject.activeSelf)
                     ShowOpeningClubOffersModal();
@@ -369,6 +379,12 @@ namespace PitchLegend.UI
             }
         }
 
+        private void SyncSelectedLeagueToUserClub()
+        {
+            if (_engine == null || _engine.Save == null) return;
+            _selectedLeagueId = _engine.GetUserLeagueId();
+            _leagueRegionTab = GetRegionIndexForLeague(_selectedLeagueId);
+        }
 
         private string FormatCompactNumber(long n)
         {

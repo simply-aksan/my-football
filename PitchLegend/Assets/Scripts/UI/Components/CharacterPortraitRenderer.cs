@@ -9,120 +9,619 @@ namespace PitchLegend.UI
     {
         public static readonly string[] SkinToneNames =
         {
-            "Porcelain", "Fair Warm", "Mediterranean", "Golden Tan",
-            "Caramel", "Rich Amber", "Espresso", "Ebony"
+            "Porcelain", "Ivory Warm", "Fair Olive", "Mediterranean", "Golden Tan",
+            "Honey Bronze", "Caramel", "Rich Amber", "Espresso", "Deep Ebony"
+        };
+
+        public static readonly string[] SkinHexes =
+        {
+            "#FBE2CE", "#F2CCB0", "#E6B48F", "#D99F76", "#C8895E",
+            "#B67448", "#9E5E36", "#834926", "#64351B", "#462312"
         };
 
         public static readonly string[] FaceShapeNames =
         {
-            "Athletic Oval", "Chiseled Jaw", "Sharp Angular", "Youthful Round"
+            "Athletic Oval", "Chiseled Square", "Sharp V-Taper", "Youthful Compact", "Broad Powerhouse", "High Cheekbone"
         };
 
-        public static readonly string[] HairStyleNames =
+        public static readonly string[] EyeShapeNames =
         {
-            "Classic Fade", "Textured Crop", "Slicked Back", "Curly Top", "Braids & Locks",
-            "Buzz Cut", "Samurai Knot", "Mohawk Crest", "Curtain Part", "Afro Crown"
-        };
-
-        public static readonly string[] HairColorNames =
-        {
-            "Jet Black", "Espresso", "Chestnut", "Golden Blonde",
-            "Platinum Ice", "Crimson Dye", "Cyan Volt", "Copper Red"
+            "Determined Classic", "Fierce Predator", "Expressive Youth", "Almond Maestro", "Deep-Set Stoic", "Hooded Confident"
         };
 
         public static readonly string[] EyeColorNames =
         {
-            "Dark Brown", "Amber Hazel", "Emerald", "Ice Blue", "Slate"
+            "Dark Espresso", "Warm Hazel", "Golden Amber", "Emerald Green",
+            "Ice Blue", "Deep Sapphire", "Steel Grey", "Violet Storm"
+        };
+
+        public static readonly string[] EyeHexes =
+        {
+            "#2B1A12", "#7C5228", "#C88A2B", "#10B981",
+            "#38BDF8", "#2563EB", "#64748B", "#8B5CF6"
         };
 
         public static readonly string[] EyebrowNames =
         {
-            "Natural", "Razor Slit", "Bold Arch", "Focused Flat"
+            "Natural Athletic", "Razor Slit", "Fierce Arch", "Thick Powerhouse", "Sharp Flat", "Double Slit"
+        };
+
+        public static readonly string[] NoseStyleNames =
+        {
+            "Classic Straight", "Sharp Aquiline", "Broad Athletic", "Compact Refined", "Strong Sculpted"
+        };
+
+        public static readonly string[] MouthStyleNames =
+        {
+            "Focused Serious", "Confident Smirk", "Victory Grin", "Intense Grit", "Calm Stoic", "Cheeky Smile"
+        };
+
+        public static readonly string[] HairStyleNames =
+        {
+            "Classic Taper Fade", "Textured French Crop", "Slicked Back Undercut", "Curly Top Fade",
+            "Dreadlocks & Braids", "Sharp Buzz + Lineup", "Samurai Top Knot", "Mohawk Warrior",
+            "Wavy Curtain Flow", "Sculpted Afro Crown", "Street Burst Fade", "Geometric Cornrows",
+            "Modern Mullet Flow", "Long Flowing Mane", "Spiky Pompadour", "Clean Shaved Legend"
+        };
+
+        public static readonly string[] HairColorNames =
+        {
+            "Jet Black", "Espresso Brown", "Chestnut", "Ash Brown",
+            "Golden Blonde", "Platinum Ice", "Copper Red", "Silver Veteran",
+            "Gold Ombre Tips", "Frosted Platinum", "Crimson Volt", "Electric Cyan"
+        };
+
+        public static readonly string[] HairHexes =
+        {
+            "#181B24", "#332219", "#5C3A24", "#7C5B42",
+            "#DCAA4A", "#E6EDF5", "#B84A24", "#9BA4B4",
+            "#1A1D26", "#231C18", "#DC2626", "#06B6D4"
+        };
+
+        public static readonly string[] HairSwatchPreviewHexes =
+        {
+            "#181B24", "#332219", "#5C3A24", "#7C5B42",
+            "#DCAA4A", "#E6EDF5", "#B84A24", "#9BA4B4",
+            "#E8B94E", "#CBD5E1", "#DC2626", "#06B6D4"
         };
 
         public static readonly string[] FacialHairNames =
         {
-            "Clean Shaven", "Light Stubble", "Goatee", "Boxed Beard", "Full Beard", "Mustache"
+            "Clean Shaven", "Designer Stubble", "Sharp Goatee", "Sculpted Boxed",
+            "Full Captain Beard", "Chevron Mustache", "Chinstrap Razor", "Rugged Anchor"
+        };
+
+        public static readonly string[] FaceDetailNames =
+        {
+            "Clean Skin", "Cheek Battle Scar", "Brow & Bridge Scar", "Sun Freckles",
+            "Eye-Black Stripes", "Beauty Mark", "Nose Bridge Tape"
         };
 
         public static readonly string[] AccessoryNames =
         {
-            "None", "White Headband", "Club Headband", "Sport Goggles", "Diamond Studs", "Neck Tattoo"
+            "None", "White Headband", "Club Headband", "Carbon Face Mask",
+            "Sport Goggles", "Diamond Studs", "24K Gold Hoops", "Winged Neck Ink", "Tribal Collar Ink"
         };
 
-        private static readonly string[] SkinHexes =
+        public static readonly string[] KitPatternNames =
         {
-            "#F6DEC9", "#ECC3A1", "#DCA67E", "#C78B5E",
-            "#AD6F44", "#8C5431", "#673B21", "#452616"
+            "Modern Aero", "Classic Stripes", "Victory Sash", "Heritage Hoops", "Half & Half"
         };
 
-        private static readonly string[] HairHexes =
+        public static readonly string[] PresetNames =
         {
-            "#151821", "#2B1D16", "#5C3824", "#D8A648",
-            "#E2E8F0", "#DC2626", "#06B6D4", "#B45309"
+            "Garuda Star", "La Masia Kid", "Samba Flair", "EPL Tank", "Nordic Striker", "Club Legend"
         };
 
-        private static readonly string[] EyeHexes =
-        {
-            "#2A1B12", "#8B5A2B", "#10B981", "#38BDF8", "#64748B"
-        };
-
-        private static readonly Dictionary<string, Sprite> _cache = new Dictionary<string, Sprite>();
+        private const int PortraitSize = 512;
+        private static readonly Dictionary<string, Color32[]> _layerCache = new Dictionary<string, Color32[]>();
+        private static readonly Dictionary<string, Sprite> _spriteCache = new Dictionary<string, Sprite>();
         private static readonly List<string> _lruKeys = new List<string>();
-        public static int CachedPortraitCount => _cache.Count;
-        public static int EvictedPortraitCount { get; private set; }
 
-        public static void Randomize(CharacterAppearance app, System.Random rng = null)
+        public static int CachedPortraitCount => _spriteCache.Count;
+        public static int EvictedPortraitCount { get; private set; }
+        public static int LoadedLayerCount => _layerCache.Count;
+
+        public static void ApplyPreset(CharacterAppearance app, int presetIdx)
+        {
+            if (app == null) return;
+            app.isCustom = true;
+            switch (((presetIdx % PresetNames.Length) + PresetNames.Length) % PresetNames.Length)
+            {
+                case 0: // Garuda Star
+                    app.skinTone = 4; app.faceShape = 0; app.eyeShape = 0; app.eyeColor = 0;
+                    app.eyebrowStyle = 0; app.noseStyle = 0; app.mouthStyle = 0;
+                    app.hairStyle = 0; app.hairColor = 0; app.facialHair = 1;
+                    app.faceDetail = 0; app.accessory = 0; app.kitPattern = 0;
+                    break;
+                case 1: // La Masia Wonderkid
+                    app.skinTone = 3; app.faceShape = 3; app.eyeShape = 2; app.eyeColor = 0;
+                    app.eyebrowStyle = 1; app.noseStyle = 3; app.mouthStyle = 5;
+                    app.hairStyle = 3; app.hairColor = 0; app.facialHair = 0;
+                    app.faceDetail = 0; app.accessory = 2; app.kitPattern = 1;
+                    break;
+                case 2: // Samba Flair
+                    app.skinTone = 6; app.faceShape = 5; app.eyeShape = 3; app.eyeColor = 1;
+                    app.eyebrowStyle = 5; app.noseStyle = 2; app.mouthStyle = 2;
+                    app.hairStyle = 4; app.hairColor = 0; app.facialHair = 2;
+                    app.faceDetail = 0; app.accessory = 1; app.kitPattern = 2;
+                    break;
+                case 3: // Premier League Powerhouse
+                    app.skinTone = 8; app.faceShape = 1; app.eyeShape = 1; app.eyeColor = 0;
+                    app.eyebrowStyle = 2; app.noseStyle = 2; app.mouthStyle = 3;
+                    app.hairStyle = 11; app.hairColor = 0; app.facialHair = 3;
+                    app.faceDetail = 4; app.accessory = 0; app.kitPattern = 0;
+                    break;
+                case 4: // Nordic Striker
+                    app.skinTone = 0; app.faceShape = 1; app.eyeShape = 1; app.eyeColor = 4;
+                    app.eyebrowStyle = 4; app.noseStyle = 1; app.mouthStyle = 0;
+                    app.hairStyle = 13; app.hairColor = 4; app.facialHair = 0;
+                    app.faceDetail = 1; app.accessory = 1; app.kitPattern = 0;
+                    break;
+                default: // Club Legend Captain
+                    app.skinTone = 2; app.faceShape = 4; app.eyeShape = 4; app.eyeColor = 3;
+                    app.eyebrowStyle = 3; app.noseStyle = 4; app.mouthStyle = 1;
+                    app.hairStyle = 2; app.hairColor = 1; app.facialHair = 4;
+                    app.faceDetail = 2; app.accessory = 0; app.kitPattern = 1;
+                    break;
+            }
+        }
+
+        public static void Randomize(CharacterAppearance app, System.Random rng = null, bool unlockedFreeOnly = true)
         {
             if (app == null) return;
             rng = rng ?? new System.Random();
             app.isCustom = true;
             app.skinTone = rng.Next(SkinToneNames.Length);
             app.faceShape = rng.Next(FaceShapeNames.Length);
-            app.hairStyle = rng.Next(HairStyleNames.Length);
-            app.hairColor = rng.Next(HairColorNames.Length);
+            app.eyeShape = rng.Next(EyeShapeNames.Length);
             app.eyeColor = rng.Next(EyeColorNames.Length);
             app.eyebrowStyle = rng.Next(EyebrowNames.Length);
-            app.facialHair = rng.NextDouble() < 0.45 ? 0 : rng.Next(FacialHairNames.Length);
-            app.accessory = rng.NextDouble() < 0.55 ? 0 : rng.Next(AccessoryNames.Length);
+            app.noseStyle = rng.Next(NoseStyleNames.Length);
+            app.mouthStyle = rng.Next(MouthStyleNames.Length);
+            app.hairStyle = rng.Next(HairStyleNames.Length);
+            app.hairColor = rng.Next(unlockedFreeOnly ? 8 : HairColorNames.Length);
+            app.facialHair = rng.NextDouble() < 0.42 ? 0 : rng.Next(FacialHairNames.Length);
+            app.faceDetail = rng.NextDouble() < 0.60 ? 0 : rng.Next(FaceDetailNames.Length);
+            if (unlockedFreeOnly)
+            {
+                int[] freeAcc = { 0, 0, 0, 1, 2, 4 };
+                app.accessory = freeAcc[rng.Next(freeAcc.Length)];
+            }
+            else
+            {
+                app.accessory = rng.NextDouble() < 0.45 ? 0 : rng.Next(AccessoryNames.Length);
+            }
+            app.kitPattern = rng.Next(KitPatternNames.Length);
         }
 
         public static Sprite GetPortrait(CharacterAppearance app, ClubConfig club = null, string nationality = null, bool isManager = false)
         {
-            if (app == null) app = new CharacterAppearance();
-            string priHex = club != null && !string.IsNullOrEmpty(club.primaryColor) ? club.primaryColor : GetNationKitHex(nationality, true);
-            string secHex = club != null && !string.IsNullOrEmpty(club.secondaryColor) ? club.secondaryColor : GetNationKitHex(nationality, false);
+            return GetPortrait(app, club, nationality, isManager ? PortraitOutfitMode.ManagerSuit : PortraitOutfitMode.AutoClub, false, false);
+        }
 
-            string key = app.GetCacheKey(priHex, secHex, isManager);
-            if (_cache.TryGetValue(key, out Sprite cached) && cached != null)
+        public static Sprite GetPortrait(
+            CharacterAppearance app,
+            ClubConfig club,
+            string nationality,
+            PortraitOutfitMode outfitMode,
+            bool showCaptainArmband = false,
+            bool showAging = false)
+        {
+            if (app == null) app = new CharacterAppearance();
+
+            bool useNationColors = outfitMode == PortraitOutfitMode.NationalTeam || club == null;
+            string priHex = !useNationColors && !string.IsNullOrEmpty(club.primaryColor) ? club.primaryColor : GetNationKitHex(nationality, true);
+            string secHex = !useNationColors && !string.IsNullOrEmpty(club.secondaryColor) ? club.secondaryColor : GetNationKitHex(nationality, false);
+
+            bool effectiveCaptain = showCaptainArmband && (outfitMode == PortraitOutfitMode.AutoClub || outfitMode == PortraitOutfitMode.NationalTeam);
+            bool effectiveAging = showAging && app.enableAging;
+
+            string key = app.GetCacheKey(priHex, secHex, outfitMode, effectiveCaptain, effectiveAging);
+            if (_spriteCache.TryGetValue(key, out Sprite cached) && cached != null)
             {
                 _lruKeys.Remove(key);
                 _lruKeys.Add(key);
                 return cached;
             }
 
-            // Evict oldest 16 unused portraits (destroying GPU Texture2D + Sprite) so active on-screen portraits stay valid with zero VRAM leaks
-            if (_cache.Count >= 48)
+            if (_spriteCache.Count >= 36)
             {
-                int toEvict = Mathf.Min(16, _lruKeys.Count);
+                int toEvict = Mathf.Min(12, _lruKeys.Count);
                 for (int i = 0; i < toEvict; i++)
                 {
                     string oldKey = _lruKeys[0];
                     _lruKeys.RemoveAt(0);
-                    if (_cache.TryGetValue(oldKey, out Sprite oldSp))
+                    if (_spriteCache.TryGetValue(oldKey, out Sprite oldSp))
                     {
-                        _cache.Remove(oldKey);
+                        _spriteCache.Remove(oldKey);
                         DestroyRuntimeSprite(oldSp);
                         EvictedPortraitCount++;
                     }
                 }
             }
 
-            Sprite built = RenderPortraitSprite(app, UIStyle.Hex(priHex), UIStyle.Hex(secHex), isManager);
-            _cache[key] = built;
+            Sprite built = CompositeModularPortrait(app, UIStyle.Hex(priHex), UIStyle.Hex(secHex), outfitMode, effectiveCaptain, effectiveAging);
+            _spriteCache[key] = built;
             _lruKeys.Remove(key);
             _lruKeys.Add(key);
             return built;
+        }
+
+        public static int VerifyAllModularLayersExist()
+        {
+            int count = 0;
+            string[] singles = { "bg_club", "bg_intl", "bg_gala", "bg_manager", "outfit_tuxedo", "outfit_manager", "armband_captain", "aging_lines" };
+            for (int i = 0; i < singles.Length; i++) if (LoadLayerPixels(singles[i]) != null) count++;
+            for (int i = 0; i < 6; i++) if (LoadLayerPixels($"face_{i}") != null) count++;
+            for (int i = 0; i < 6; i++)
+            {
+                if (LoadLayerPixels($"eyes_base_{i}") != null) count++;
+                if (LoadLayerPixels($"eyes_iris_{i}") != null) count++;
+                if (LoadLayerPixels($"eyes_spec_{i}") != null) count++;
+                if (LoadLayerPixels($"brow_{i}") != null) count++;
+                if (LoadLayerPixels($"mouth_{i}") != null) count++;
+            }
+            for (int i = 0; i < 5; i++)
+            {
+                if (LoadLayerPixels($"nose_{i}") != null) count++;
+                if (LoadLayerPixels($"kit_{i}") != null) count++;
+            }
+            for (int i = 0; i < 16; i++)
+            {
+                if (LoadLayerPixels($"hair_b_{i}") != null) count++;
+                if (LoadLayerPixels($"hair_f_{i}") != null) count++;
+            }
+            for (int i = 0; i < 8; i++) if (LoadLayerPixels($"beard_{i}") != null) count++;
+            for (int i = 0; i < 7; i++) if (LoadLayerPixels($"detail_{i}") != null) count++;
+            for (int i = 0; i < 9; i++) if (LoadLayerPixels($"acc_{i}") != null) count++;
+            return count;
+        }
+
+        private static Color32[] LoadLayerPixels(string layerName)
+        {
+            if (_layerCache.TryGetValue(layerName, out Color32[] cached)) return cached;
+            Texture2D tex = Resources.Load<Texture2D>($"Avatar/{layerName}");
+            if (tex == null)
+            {
+                Sprite sp = Resources.Load<Sprite>($"Avatar/{layerName}");
+                if (sp != null) tex = sp.texture;
+            }
+            if (tex == null) return null;
+            if (tex.width != PortraitSize || tex.height != PortraitSize) return null;
+
+            Color32[] pixels;
+            try
+            {
+                pixels = tex.GetPixels32();
+            }
+            catch
+            {
+                return null;
+            }
+            _layerCache[layerName] = pixels;
+            return pixels;
+        }
+
+        private static Sprite CompositeModularPortrait(
+            CharacterAppearance app,
+            Color kitPrimary,
+            Color kitSecondary,
+            PortraitOutfitMode outfitMode,
+            bool showCaptainArmband,
+            bool showAging)
+        {
+            int total = PortraitSize * PortraitSize;
+            Color32[] dst = new Color32[total];
+
+            string bgKey = outfitMode == PortraitOutfitMode.GalaTuxedo ? "bg_gala"
+                         : (outfitMode == PortraitOutfitMode.ManagerSuit ? "bg_manager"
+                         : (outfitMode == PortraitOutfitMode.NationalTeam ? "bg_intl" : "bg_club"));
+
+            Color32[] bgPx = LoadLayerPixels(bgKey);
+            if (bgPx != null)
+            {
+                Array.Copy(bgPx, dst, total);
+                // Subtle dynamic kit-color atmospheric tint on club backdrop rim
+                if (outfitMode == PortraitOutfitMode.AutoClub)
+                {
+                    ApplySubtleBackdropTint(dst, kitPrimary, 0.14f);
+                }
+            }
+            else
+            {
+                Color32 fallbackBg = new Color32(10, 18, 32, 255);
+                for (int i = 0; i < total; i++) dst[i] = fallbackBg;
+            }
+
+            int skinIdx = Mathf.Clamp(app.skinTone, 0, SkinHexes.Length - 1);
+            int faceIdx = Mathf.Clamp(app.faceShape, 0, FaceShapeNames.Length - 1);
+            int eyeIdx = Mathf.Clamp(app.eyeShape, 0, EyeShapeNames.Length - 1);
+            int eyeColIdx = Mathf.Clamp(app.eyeColor, 0, EyeHexes.Length - 1);
+            int browIdx = Mathf.Clamp(app.eyebrowStyle, 0, EyebrowNames.Length - 1);
+            int noseIdx = Mathf.Clamp(app.noseStyle, 0, NoseStyleNames.Length - 1);
+            int mouthIdx = Mathf.Clamp(app.mouthStyle, 0, MouthStyleNames.Length - 1);
+            int hairIdx = Mathf.Clamp(app.hairStyle, 0, HairStyleNames.Length - 1);
+            int hairColIdx = Mathf.Clamp(app.hairColor, 0, HairHexes.Length - 1);
+            int beardIdx = Mathf.Clamp(app.facialHair, 0, FacialHairNames.Length - 1);
+            int detailIdx = Mathf.Clamp(app.faceDetail, 0, FaceDetailNames.Length - 1);
+            int accIdx = Mathf.Clamp(app.accessory, 0, AccessoryNames.Length - 1);
+            int kitIdx = Mathf.Clamp(app.kitPattern, 0, KitPatternNames.Length - 1);
+
+            Color skinCol = UIStyle.Hex(SkinHexes[skinIdx]);
+            Color hairCol = UIStyle.Hex(HairHexes[hairColIdx]);
+            Color eyeCol = UIStyle.Hex(EyeHexes[eyeColIdx]);
+
+            bool hasOmbre = hairColIdx == 8 || hairColIdx == 9;
+            Color ombreTip = hairColIdx == 8 ? UIStyle.Hex("#E8B94E") : UIStyle.Hex("#E6F0FA");
+
+            Color skinShadowTint = new Color(0.40f, 0.15f, 0.10f, 1f);
+            Color skinHighTint = new Color(1.00f, 0.94f, 0.88f, 1f);
+            Color hairShadowTint = new Color(0.05f, 0.05f, 0.08f, 1f);
+            Color hairHighTint = new Color(0.92f, 0.96f, 1.00f, 1f);
+            Color eyeShadowTint = new Color(0.04f, 0.05f, 0.07f, 1f);
+            Color eyeHighTint = Color.white;
+            Color goldAccent = new Color(0.97f, 0.80f, 0.29f, 1f);
+
+            // 1. Back Hair Layer
+            BlendRampLayer(dst, LoadLayerPixels($"hair_b_{hairIdx}"), hairCol, hairShadowTint, hairHighTint, hasOmbre, ombreTip);
+
+            // 2. Sculpted Face, Ears & Muscular Neck
+            BlendRampLayer(dst, LoadLayerPixels($"face_{faceIdx}"), skinCol, skinShadowTint, skinHighTint, false, Color.white);
+
+            // 3. Outfit Layer (Dynamic Club/National Kit, Gala Tuxedo, or Manager Suit!)
+            if (outfitMode == PortraitOutfitMode.GalaTuxedo)
+            {
+                BlendDirectLayer(dst, LoadLayerPixels("outfit_tuxedo"));
+            }
+            else if (outfitMode == PortraitOutfitMode.ManagerSuit)
+            {
+                BlendDirectLayer(dst, LoadLayerPixels("outfit_manager"));
+            }
+            else
+            {
+                BlendKitRgbLayer(dst, LoadLayerPixels($"kit_{kitIdx}"), kitPrimary, kitSecondary, goldAccent);
+                if (showCaptainArmband)
+                    BlendDirectLayer(dst, LoadLayerPixels("armband_captain"));
+            }
+
+            // 4. Face Details & Optional Veteran Aging Lines
+            if (detailIdx > 0) BlendDirectLayer(dst, LoadLayerPixels($"detail_{detailIdx}"));
+            if (showAging) BlendDirectLayer(dst, LoadLayerPixels("aging_lines"));
+
+            // 5. Neck Tattoos (rendered beneath beard/chin!)
+            if (accIdx == 7 || accIdx == 8)
+                BlendDirectLayer(dst, LoadLayerPixels($"acc_{accIdx}"));
+
+            // 6. Facial Hair / Beard
+            if (beardIdx > 0)
+                BlendRampLayer(dst, LoadLayerPixels($"beard_{beardIdx}"), hairCol, hairShadowTint, hairHighTint, false, Color.white);
+
+            // 7. Eyes (Sclera -> Tinted Iris -> Specular Catchlights & Lash Line)
+            BlendDirectLayer(dst, LoadLayerPixels($"eyes_base_{eyeIdx}"));
+            BlendRampLayer(dst, LoadLayerPixels($"eyes_iris_{eyeIdx}"), eyeCol, eyeShadowTint, eyeHighTint, false, Color.white);
+            BlendDirectLayer(dst, LoadLayerPixels($"eyes_spec_{eyeIdx}"));
+
+            // 8. Nose, Mouth & Eyebrows
+            BlendRampLayer(dst, LoadLayerPixels($"nose_{noseIdx}"), skinCol, skinShadowTint, skinHighTint, false, Color.white);
+            BlendDirectLayer(dst, LoadLayerPixels($"mouth_{mouthIdx}"));
+            BlendRampLayer(dst, LoadLayerPixels($"brow_{browIdx}"), hairCol, hairShadowTint, hairHighTint, false, Color.white);
+
+            // 9. Front Hair Silhouette
+            BlendRampLayer(dst, LoadLayerPixels($"hair_f_{hairIdx}"), hairCol, hairShadowTint, hairHighTint, hasOmbre, ombreTip);
+
+            // 10. Face Accessories (Headbands, Carbon Mask, Goggles, Studs)
+            if (accIdx == 1 || accIdx == 3 || accIdx == 4 || accIdx == 5 || accIdx == 6)
+            {
+                BlendDirectLayer(dst, LoadLayerPixels($"acc_{accIdx}"));
+            }
+            else if (accIdx == 2)
+            {
+                BlendKitRgbLayer(dst, LoadLayerPixels("acc_2"), kitPrimary, kitSecondary, goldAccent);
+            }
+
+            Texture2D outTex = new Texture2D(PortraitSize, PortraitSize, TextureFormat.RGBA32, false);
+            outTex.wrapMode = TextureWrapMode.Clamp;
+            outTex.filterMode = FilterMode.Bilinear;
+            outTex.SetPixels32(dst);
+            outTex.Apply(false, true); // makeNoLongerReadable=true saves 1MB CPU RAM per cached portrait!
+            return Sprite.Create(outTex, new Rect(0, 0, PortraitSize, PortraitSize), new Vector2(0.5f, 0.5f), 100f);
+        }
+
+        private static void ApplySubtleBackdropTint(Color32[] dst, Color tint, float strength)
+        {
+            float tr = tint.r * 255f;
+            float tg = tint.g * 255f;
+            float tb = tint.b * 255f;
+            float inv = 1f - strength;
+            for (int i = 0; i < dst.Length; i++)
+            {
+                Color32 c = dst[i];
+                // Only tint brighter glow pixels slightly so dark obsidian corners stay crisp
+                float lum = (c.r + c.g + c.b) / 765f;
+                float w = strength * Mathf.Clamp01(lum * 1.8f);
+                if (w > 0.005f)
+                {
+                    float iw = 1f - w;
+                    dst[i] = new Color32(
+                        (byte)Mathf.Clamp(c.r * iw + tr * w, 0, 255),
+                        (byte)Mathf.Clamp(c.g * iw + tg * w, 0, 255),
+                        (byte)Mathf.Clamp(c.b * iw + tb * w, 0, 255),
+                        255);
+                }
+            }
+        }
+
+        private static void BlendDirectLayer(Color32[] dst, Color32[] src)
+        {
+            if (src == null) return;
+            for (int i = 0; i < src.Length; i++)
+            {
+                byte a = src[i].a;
+                if (a == 0) continue;
+                if (a == 255)
+                {
+                    dst[i] = src[i];
+                }
+                else
+                {
+                    int ia = 255 - a;
+                    Color32 d = dst[i];
+                    Color32 s = src[i];
+                    dst[i] = new Color32(
+                        (byte)((s.r * a + d.r * ia) / 255),
+                        (byte)((s.g * a + d.g * ia) / 255),
+                        (byte)((s.b * a + d.b * ia) / 255),
+                        255);
+                }
+            }
+        }
+
+        private static void BlendRampLayer(
+            Color32[] dst,
+            Color32[] src,
+            Color baseCol,
+            Color shadowTint,
+            Color highTint,
+            bool hasOmbre,
+            Color ombreTip)
+        {
+            if (src == null) return;
+
+            float br = baseCol.r * 255f, bg = baseCol.g * 255f, bb = baseCol.b * 255f;
+            float sr = br * 0.54f + shadowTint.r * 255f * 0.46f;
+            float sg = bg * 0.54f + shadowTint.g * 255f * 0.46f;
+            float sb = bb * 0.54f + shadowTint.b * 255f * 0.46f;
+            float hr = br * 0.68f + highTint.r * 255f * 0.32f;
+            float hg = bg * 0.68f + highTint.g * 255f * 0.32f;
+            float hb = bb * 0.68f + highTint.b * 255f * 0.32f;
+
+            const float inkR = 20f, inkG = 15f, inkB = 24f;
+            float or_r = ombreTip.r * 255f, or_g = ombreTip.g * 255f, or_b = ombreTip.b * 255f;
+
+            for (int i = 0; i < src.Length; i++)
+            {
+                byte a = src[i].a;
+                if (a == 0) continue;
+
+                float lum = src[i].r * (1f / 255f);
+                float cbr = br, cbg = bg, cbb = bb;
+                float csr = sr, csg = sg, csb = sb;
+                float chr = hr, chg = hg, chb = hb;
+
+                if (hasOmbre)
+                {
+                    // Unity Texture2D y=0 is bottom, y=511 is top! Top 40% of canvas gets frosted/bleached tip gradient!
+                    int y = i / PortraitSize;
+                    float fromTop = 1f - (y * (1f / (PortraitSize - 1)));
+                    float tw = Mathf.Clamp01((0.40f - fromTop) * (1f / 0.22f));
+                    if (tw > 0.001f)
+                    {
+                        float itw = 1f - tw;
+                        cbr = br * itw + or_r * tw;
+                        cbg = bg * itw + or_g * tw;
+                        cbb = bb * itw + or_b * tw;
+                        chr = hr * itw + Mathf.Min(255f, or_r * 1.18f) * tw;
+                        chg = hg * itw + Mathf.Min(255f, or_g * 1.18f) * tw;
+                        chb = hb * itw + Mathf.Min(255f, or_b * 1.18f) * tw;
+                        float stw = tw * 0.6f;
+                        float istw = 1f - stw;
+                        csr = sr * istw + (or_r * 0.65f) * stw;
+                        csg = sg * istw + (or_g * 0.65f) * stw;
+                        csb = sb * istw + (or_b * 0.65f) * stw;
+                    }
+                }
+
+                float r, g, b;
+                if (lum < 0.18f)
+                {
+                    float t0 = (lum * (1f / 0.18f)) * 0.35f;
+                    float it0 = 1f - t0;
+                    r = inkR * it0 + csr * t0;
+                    g = inkG * it0 + csg * t0;
+                    b = inkB * it0 + csb * t0;
+                }
+                else if (lum < 0.62f)
+                {
+                    float t1 = (lum - 0.18f) * (1f / 0.44f);
+                    float it1 = 1f - t1;
+                    r = csr * it1 + cbr * t1;
+                    g = csg * it1 + cbg * t1;
+                    b = csb * it1 + cbb * t1;
+                }
+                else
+                {
+                    float t2 = (lum - 0.62f) * (1f / 0.38f);
+                    float it2 = 1f - t2;
+                    r = cbr * it2 + chr * t2;
+                    g = cbg * it2 + chg * t2;
+                    b = cbb * it2 + chb * t2;
+                }
+
+                if (a == 255)
+                {
+                    dst[i] = new Color32((byte)r, (byte)g, (byte)b, 255);
+                }
+                else
+                {
+                    float fa = a * (1f / 255f);
+                    float ifa = 1f - fa;
+                    Color32 d = dst[i];
+                    dst[i] = new Color32(
+                        (byte)(r * fa + d.r * ifa),
+                        (byte)(g * fa + d.g * ifa),
+                        (byte)(b * fa + d.b * ifa),
+                        255);
+                }
+            }
+        }
+
+        private static void BlendKitRgbLayer(Color32[] dst, Color32[] src, Color pri, Color sec, Color acc)
+        {
+            if (src == null) return;
+            float pr = pri.r, pg = pri.g, pb = pri.b;
+            float sr = sec.r, sg = sec.g, sb = sec.b;
+            float ar = acc.r, ag = acc.g, ab = acc.b;
+
+            for (int i = 0; i < src.Length; i++)
+            {
+                byte a = src[i].a;
+                if (a == 0) continue;
+
+                byte srB = src[i].r, sgB = src[i].g, sbB = src[i].b;
+                byte mx = srB > sgB ? (srB > sbB ? srB : sbB) : (sgB > sbB ? sgB : sbB);
+
+                float r, g, b;
+                if (mx < 42)
+                {
+                    r = 16f; g = 18f; b = 24f;
+                }
+                else
+                {
+                    r = srB * pr + sgB * sr + sbB * ar;
+                    g = srB * pg + sgB * sg + sbB * ag;
+                    b = srB * pb + sgB * sb + sbB * ab;
+                    if (r > 255f) r = 255f;
+                    if (g > 255f) g = 255f;
+                    if (b > 255f) b = 255f;
+                }
+
+                if (a == 255)
+                {
+                    dst[i] = new Color32((byte)r, (byte)g, (byte)b, 255);
+                }
+                else
+                {
+                    float fa = a * (1f / 255f);
+                    float ifa = 1f - fa;
+                    Color32 d = dst[i];
+                    dst[i] = new Color32(
+                        (byte)(r * fa + d.r * ifa),
+                        (byte)(g * fa + d.g * ifa),
+                        (byte)(b * fa + d.b * ifa),
+                        255);
+                }
+            }
         }
 
         private static void DestroyRuntimeSprite(Sprite sp)
@@ -141,13 +640,37 @@ namespace PitchLegend.UI
             }
         }
 
-        private static string GetNationKitHex(string nat, bool primary)
+        public static string GetNationKitHex(string nat, bool primary)
         {
             switch (nat)
             {
                 case "Indonesia": return primary ? "#CE1126" : "#FFFFFF";
+                case "Malaysia": return primary ? "#FACC15" : "#111827";
+                case "Thailand": return primary ? "#1D4ED8" : "#DC2626";
+                case "Vietnam": return primary ? "#DA251D" : "#FACC15";
+                case "Singapore": return primary ? "#EF4444" : "#FFFFFF";
+                case "Philippines": return primary ? "#2563EB" : "#FACC15";
+                case "Japan": return primary ? "#1D4ED8" : "#FFFFFF";
+                case "South Korea": return primary ? "#DC2626" : "#1E3A8A";
+                case "Saudi Arabia": return primary ? "#15803D" : "#FFFFFF";
+                case "Australia": return primary ? "#FACC15" : "#15803D";
+                case "Iran": return primary ? "#F8FAFC" : "#16A34A";
+                case "Qatar": return primary ? "#7F1D1D" : "#FFFFFF";
+                case "Iraq": return primary ? "#15803D" : "#FFFFFF";
+                case "Uzbekistan": return primary ? "#0284C7" : "#FFFFFF";
+                case "China": return primary ? "#DC2626" : "#FACC15";
+                case "India": return primary ? "#2563EB" : "#F97316";
                 case "Brazil": return primary ? "#FACC15" : "#15803D";
                 case "Argentina": return primary ? "#38BDF8" : "#FFFFFF";
+                case "Uruguay": return primary ? "#38BDF8" : "#111827";
+                case "Colombia": return primary ? "#FACC15" : "#1E3A8A";
+                case "Chile": return primary ? "#DC2626" : "#1D4ED8";
+                case "Ecuador": return primary ? "#FACC15" : "#1E40AF";
+                case "Peru": return primary ? "#F8FAFC" : "#DC2626";
+                case "Paraguay": return primary ? "#DC2626" : "#FFFFFF";
+                case "USA": return primary ? "#1E3A8A" : "#DC2626";
+                case "Mexico": return primary ? "#15803D" : "#DC2626";
+                case "Canada": return primary ? "#DC2626" : "#FFFFFF";
                 case "France": return primary ? "#1E3A8A" : "#EF4444";
                 case "England": return primary ? "#F8FAFC" : "#1E3A8A";
                 case "Spain": return primary ? "#DC2626" : "#FACC15";
@@ -155,393 +678,22 @@ namespace PitchLegend.UI
                 case "Italy": return primary ? "#2563EB" : "#FFFFFF";
                 case "Portugal": return primary ? "#B91C1C" : "#15803D";
                 case "Netherlands": return primary ? "#F97316" : "#111827";
-                case "Japan": return primary ? "#1D4ED8" : "#F8FAFC";
+                case "Belgium": return primary ? "#DC2626" : "#FACC15";
+                case "Croatia": return primary ? "#DC2626" : "#FFFFFF";
+                case "Norway": return primary ? "#DC2626" : "#1E3A8A";
+                case "Denmark": return primary ? "#DC2626" : "#FFFFFF";
+                case "Sweden": return primary ? "#FACC15" : "#1D4ED8";
+                case "Switzerland": return primary ? "#DC2626" : "#FFFFFF";
+                case "Poland": return primary ? "#F8FAFC" : "#DC2626";
+                case "Turkey": return primary ? "#DC2626" : "#FFFFFF";
+                case "Scotland": return primary ? "#1E3A8A" : "#FFFFFF";
+                case "Morocco": return primary ? "#B91C1C" : "#15803D";
+                case "Senegal": return primary ? "#15803D" : "#FACC15";
+                case "Nigeria": return primary ? "#15803D" : "#FFFFFF";
+                case "Egypt": return primary ? "#DC2626" : "#111827";
+                case "Ivory Coast": return primary ? "#F97316" : "#15803D";
                 default: return primary ? "#10B981" : "#F8FAFC";
             }
-        }
-
-        private static Sprite RenderPortraitSprite(CharacterAppearance app, Color kitPrimary, Color kitSecondary, bool isManager)
-        {
-            const int S = 192;
-            Texture2D tex = new Texture2D(S, S, TextureFormat.RGBA32, false);
-            tex.wrapMode = TextureWrapMode.Clamp;
-            tex.filterMode = FilterMode.Bilinear;
-
-            Color[] px = new Color[S * S];
-            Color bgTop = new Color(0.07f, 0.11f, 0.19f, 1f);
-            Color bgBot = new Color(0.03f, 0.05f, 0.09f, 1f);
-            Color glowCol = Color.Lerp(kitPrimary, UIStyle.AccentEmerald, 0.25f);
-
-            // 1. Studio Backdrop + Radial Kit Rim Glow
-            for (int y = 0; y < S; y++)
-            {
-                float ty = (float)y / (S - 1);
-                Color baseBg = Color.Lerp(bgBot, bgTop, ty);
-                for (int x = 0; x < S; x++)
-                {
-                    float d = Vector2.Distance(new Vector2(x, y), new Vector2(S * 0.5f, S * 0.58f)) / (S * 0.55f);
-                    float glow = Mathf.Clamp01(1f - d) * 0.34f;
-                    px[y * S + x] = Color.Lerp(baseBg, glowCol, glow);
-                }
-            }
-
-            Color skin = UIStyle.Hex(SkinHexes[Mathf.Clamp(app.skinTone, 0, SkinHexes.Length - 1)]);
-            Color skinShadow = Color.Lerp(skin, new Color(0.18f, 0.07f, 0.05f, 1f), 0.26f);
-            Color skinDeep = Color.Lerp(skin, new Color(0.12f, 0.04f, 0.03f, 1f), 0.42f);
-            Color skinHigh = Color.Lerp(skin, Color.white, 0.14f);
-
-            Color hair = UIStyle.Hex(HairHexes[Mathf.Clamp(app.hairColor, 0, HairHexes.Length - 1)]);
-            Color hairHigh = Color.Lerp(hair, Color.white, 0.20f);
-            Color hairDark = Color.Lerp(hair, Color.black, 0.35f);
-            Color iris = UIStyle.Hex(EyeHexes[Mathf.Clamp(app.eyeColor, 0, EyeHexes.Length - 1)]);
-
-            int hairStyle = Mathf.Clamp(app.hairStyle, 0, HairStyleNames.Length - 1);
-            int faceShape = Mathf.Clamp(app.faceShape, 0, 3);
-            int beardStyle = Mathf.Clamp(app.facialHair, 0, 5);
-            int acc = Mathf.Clamp(app.accessory, 0, 5);
-
-            // 2. Back Hair Layer (for Afro, Curtain, Braids, Topknot)
-            if (hairStyle == 9) FillEllipse(px, S, 96f, 126f, 52f, 48f, hairDark);
-            else if (hairStyle == 4)
-            {
-                for (int b = -3; b <= 3; b++)
-                    FillCapsule(px, S, 96f + b * 11f, 128f, 96f + b * 13f, 68f, 5.5f, b % 2 == 0 ? hair : hairDark);
-            }
-            else if (hairStyle == 6)
-            {
-                FillCircle(px, S, 96f, 168f, 15f, hairDark);
-                FillCircle(px, S, 96f, 169f, 12f, hair);
-            }
-
-            // 3. Shoulders & Kit Jersey (or Manager Suit)
-            for (int y = 0; y < 68; y++)
-            {
-                float ny = y / 68f;
-                float halfW = Mathf.Lerp(80f, 32f, ny * ny);
-                for (int x = 0; x < S; x++)
-                {
-                    float dx = Mathf.Abs(x - 96f);
-                    if (dx <= halfW + 1f)
-                    {
-                        float aa = Mathf.Clamp01(halfW + 1f - dx);
-                        Color c = isManager ? new Color(0.11f, 0.14f, 0.21f, 1f) : kitPrimary;
-                        // Subtle 3D torso cylindrical shading
-                        c = Color.Lerp(c, Color.black, Mathf.Clamp01((dx / Mathf.Max(1f, halfW)) * 0.35f));
-                        if (!isManager)
-                        {
-                            // Shoulder stripes & center V-collar
-                            if (y > 42 && dx > halfW - 11f) c = kitSecondary;
-                            if (Mathf.Abs(dx - 24f) < 3f && y < 44) c = Color.Lerp(c, kitSecondary, 0.45f);
-                        }
-                        else
-                        {
-                            // Crisp white dress shirt V + tie
-                            if (dx < 16f * (y / 68f + 0.15f))
-                                c = dx < 5f ? kitPrimary : new Color(0.94f, 0.96f, 0.99f, 1f);
-                        }
-                        BlendPixel(px, S, x, y, c, aa);
-                    }
-                }
-            }
-
-            // Jersey Collar Ring
-            FillEllipse(px, S, 96f, 62f, 27f, 11f, isManager ? new Color(0.92f, 0.95f, 0.98f, 1f) : kitSecondary);
-
-            // 4. Neck + Chin Cast Shadow (+ Optional Neck Tattoo)
-            FillCapsule(px, S, 96f, 82f, 96f, 58f, 19f, skinShadow);
-            if (acc == 5)
-            {
-                // Subtle geometric wing neck tattoo
-                FillCapsule(px, S, 84f, 66f, 92f, 62f, 2.8f, new Color(0.12f, 0.18f, 0.24f, 0.68f));
-                FillCapsule(px, S, 108f, 66f, 100f, 62f, 2.8f, new Color(0.12f, 0.18f, 0.24f, 0.68f));
-            }
-            FillEllipse(px, S, 96f, 75f, 20f, 9f, skinDeep);
-
-            // 5. Ears (+ Optional Diamond Studs)
-            FillEllipse(px, S, 55f, 110f, 7.5f, 12f, skinShadow);
-            FillEllipse(px, S, 137f, 110f, 7.5f, 12f, skinShadow);
-            if (acc == 4)
-            {
-                FillCircle(px, S, 54f, 101f, 3.2f, new Color(0.88f, 0.97f, 1f, 1f));
-                FillCircle(px, S, 138f, 101f, 3.2f, new Color(0.88f, 0.97f, 1f, 1f));
-            }
-
-            // 6. Sculpted Head & Jawline Silhouette
-            float jawWidth = faceShape == 1 ? 35f : (faceShape == 2 ? 27f : (faceShape == 3 ? 36f : 31f));
-            float cheekWidth = faceShape == 3 ? 41f : 39f;
-            for (int y = 72; y <= 156; y++)
-            {
-                float t = (y - 72f) / 84f; // 0 = chin, 1 = crown
-                float hw;
-                if (t < 0.32f)
-                {
-                    float jt = t / 0.32f;
-                    float curve = faceShape == 2 ? Mathf.Pow(jt, 0.68f) : Mathf.Sqrt(jt);
-                    hw = Mathf.Lerp(10f, jawWidth, curve);
-                }
-                else if (t < 0.72f)
-                {
-                    float ct = (t - 0.32f) / 0.40f;
-                    hw = Mathf.Lerp(jawWidth, cheekWidth, Mathf.Sin(ct * Mathf.PI * 0.5f));
-                }
-                else
-                {
-                    float ft = (t - 0.72f) / 0.28f;
-                    hw = cheekWidth * Mathf.Sqrt(Mathf.Max(0f, 1f - ft * ft * 0.92f));
-                }
-
-                for (int x = 50; x <= 142; x++)
-                {
-                    float dx = x - 96f;
-                    float adx = Mathf.Abs(dx);
-                    if (adx <= hw + 1f)
-                    {
-                        float aa = Mathf.Clamp01(hw + 1f - adx);
-                        // Soft studio lighting from top-left
-                        float light = Mathf.Clamp01(0.55f - (dx / 85f) * 0.25f + (t - 0.4f) * 0.35f);
-                        Color faceCol = light > 0.52f
-                            ? Color.Lerp(skin, skinHigh, (light - 0.52f) * 1.4f)
-                            : Color.Lerp(skinShadow, skin, light / 0.52f);
-                        if (adx > hw - 3.5f) faceCol = Color.Lerp(faceCol, skinShadow, 0.45f);
-                        BlendPixel(px, S, x, y, faceCol, aa);
-                    }
-                }
-            }
-
-            // 7. Facial Hair Layer
-            if (beardStyle > 0)
-            {
-                float bAlpha = beardStyle == 1 ? 0.28f : 0.88f;
-                if (beardStyle == 1 || beardStyle == 3 || beardStyle == 4)
-                {
-                    float beardTop = beardStyle == 4 ? 104f : 98f;
-                    float beardRadY = beardStyle == 4 ? 28f : 22f;
-                    FillLowerJawBeard(px, S, 96f, beardTop, jawWidth + (beardStyle == 4 ? 2.5f : 0f), beardRadY, hairDark, bAlpha);
-                    // Cut out clean mouth area inside beard
-                    FillEllipse(px, S, 96f, 89f, 13f, 6.5f, skin);
-                }
-                if (beardStyle == 2) // Goatee
-                {
-                    FillEllipse(px, S, 96f, 78f, 11f, 7f, hairDark, 0.86f);
-                    FillCapsule(px, S, 86f, 94f, 106f, 94f, 2.6f, hairDark, 0.85f);
-                }
-                if (beardStyle == 3 || beardStyle == 4 || beardStyle == 5) // Mustache
-                {
-                    FillCapsule(px, S, 85f, 94.5f, 96f, 96f, 3.0f, hairDark, 0.90f);
-                    FillCapsule(px, S, 96f, 96f, 107f, 94.5f, 3.0f, hairDark, 0.90f);
-                }
-            }
-
-            // 8. Mouth & Nose Shading
-            FillCapsule(px, S, 88f, 88f, 104f, 89f, 2.0f, skinDeep, 0.85f);
-            FillCapsule(px, S, 90f, 86.2f, 102f, 86.5f, 1.8f, Color.Lerp(skin, new Color(0.75f, 0.32f, 0.32f, 1f), 0.28f), 0.7f);
-            // Nose bridge & nostrils
-            FillCapsule(px, S, 96f, 114f, 95f, 100f, 2.4f, skinHigh, 0.55f);
-            FillEllipse(px, S, 96f, 99f, 6.2f, 3.5f, skinShadow, 0.65f);
-            FillCircle(px, S, 92.5f, 98f, 1.6f, skinDeep, 0.75f);
-            FillCircle(px, S, 99.5f, 98f, 1.6f, skinDeep, 0.75f);
-
-            // 9. Expressive Eyes + Catchlights + Eyebrows
-            DrawEye(px, S, 81f, 114f, iris);
-            DrawEye(px, S, 111f, 114f, iris);
-
-            int brow = Mathf.Clamp(app.eyebrowStyle, 0, 3);
-            float browThick = brow == 2 ? 3.2f : 2.4f;
-            float browTilt = brow == 2 ? 2.2f : (brow == 3 ? 0f : 1.2f);
-            FillCapsule(px, S, 72f, 122f - browTilt * 0.4f, 89f, 123f + browTilt, browThick, hairDark, 0.92f);
-            FillCapsule(px, S, 103f, 123f + browTilt, 120f, 122f - browTilt * 0.4f, browThick, hairDark, 0.92f);
-            if (brow == 1) // Cool razor slit on left eyebrow!
-            {
-                FillCapsule(px, S, 115f, 120f, 117f, 126f, 1.5f, skin);
-            }
-
-            // 10. Top / Front Hairstyles (0..9)
-            DrawFrontHair(px, S, hairStyle, hair, hairHigh, hairDark);
-
-            // 11. Headbands / Sport Goggles
-            if (acc == 1 || acc == 2)
-            {
-                Color bandCol = acc == 1 ? new Color(0.95f, 0.97f, 1f, 1f) : kitPrimary;
-                FillCapsule(px, S, 60f, 134f, 132f, 134f, 5.2f, bandCol, 0.98f);
-                FillCapsule(px, S, 62f, 134f, 130f, 134f, 1.4f, kitSecondary, 0.75f);
-            }
-            else if (acc == 3)
-            {
-                // Sleek Sport Goggles
-                Color lens = new Color(0.08f, 0.75f, 0.92f, 0.58f);
-                FillEllipse(px, S, 81f, 114f, 12f, 7.5f, lens, 0.65f);
-                FillEllipse(px, S, 111f, 114f, 12f, 7.5f, lens, 0.65f);
-                FillCapsule(px, S, 64f, 115f, 128f, 115f, 1.6f, new Color(0.9f, 0.95f, 1f, 0.9f));
-            }
-
-            tex.SetPixels(px);
-            tex.Apply();
-            return Sprite.Create(tex, new Rect(0, 0, S, S), new Vector2(0.5f, 0.5f), 100f);
-        }
-
-        private static void DrawEye(Color[] px, int S, float cx, float cy, Color iris)
-        {
-            FillEllipse(px, S, cx, cy, 7.5f, 4.4f, new Color(0.96f, 0.98f, 1f, 1f));
-            FillCircle(px, S, cx, cy, 3.8f, iris);
-            FillCircle(px, S, cx, cy, 1.9f, new Color(0.05f, 0.07f, 0.10f, 1f));
-            FillCircle(px, S, cx - 1.3f, cy + 1.3f, 1.1f, Color.white);
-            FillCapsule(px, S, cx - 7.5f, cy + 3.2f, cx + 7.5f, cy + 3.0f, 1.3f, new Color(0.08f, 0.06f, 0.07f, 0.85f));
-        }
-
-        private static void DrawFrontHair(Color[] px, int S, int style, Color hair, Color hairHigh, Color hairDark)
-        {
-            switch (style)
-            {
-                case 0: // Classic Taper Fade
-                    FillUpperCap(px, S, 96f, 134f, 39f, 24f, hair, hairHigh);
-                    FillCapsule(px, S, 64f, 140f, 126f, 143f, 7f, hair);
-                    break;
-                case 1: // Textured Crop
-                    FillUpperCap(px, S, 96f, 133f, 40f, 23f, hair, hairHigh);
-                    for (int i = -3; i <= 3; i++)
-                        FillCircle(px, S, 96f + i * 9f, 136f, 7.5f, i % 2 == 0 ? hair : hairDark);
-                    break;
-                case 2: // Slicked Back Undercut
-                    FillUpperCap(px, S, 96f, 138f, 38f, 24f, hairDark, hairHigh);
-                    FillCapsule(px, S, 70f, 146f, 122f, 148f, 8f, hairHigh, 0.45f);
-                    break;
-                case 3: // Curly Top
-                    for (int i = -3; i <= 3; i++)
-                    {
-                        FillCircle(px, S, 96f + i * 9.5f, 144f + (i % 2 == 0 ? 4f : 0f), 11.5f, i % 2 == 0 ? hair : hairDark);
-                        FillCircle(px, S, 96f + i * 8f, 154f, 10f, hairHigh, 0.35f);
-                    }
-                    break;
-                case 4: // Braids & Locks
-                    FillUpperCap(px, S, 96f, 138f, 41f, 24f, hairDark, hair);
-                    for (int i = -3; i <= 3; i++)
-                        FillCapsule(px, S, 96f + i * 9f, 154f, 96f + i * 10f, 134f, 4.2f, i % 2 == 0 ? hair : hairHigh);
-                    break;
-                case 5: // Buzz Cut
-                    FillUpperCap(px, S, 96f, 132f, 38.5f, 22f, hairDark, hair, 0.72f);
-                    break;
-                case 6: // Samurai Knot
-                    FillUpperCap(px, S, 96f, 136f, 39f, 22f, hair, hairHigh);
-                    break;
-                case 7: // Mohawk Crest
-                    FillUpperCap(px, S, 96f, 132f, 37f, 18f, hairDark, hair, 0.35f);
-                    FillEllipse(px, S, 96f, 152f, 14f, 22f, hair);
-                    FillEllipse(px, S, 96f, 156f, 9f, 16f, hairHigh, 0.55f);
-                    break;
-                case 8: // Wavy Curtain Part
-                    FillUpperCap(px, S, 96f, 138f, 42f, 25f, hair, hairHigh);
-                    FillCapsule(px, S, 94f, 150f, 62f, 126f, 9.5f, hair);
-                    FillCapsule(px, S, 98f, 150f, 130f, 126f, 9.5f, hairDark);
-                    break;
-                case 9: // Afro Crown
-                    FillEllipse(px, S, 96f, 148f, 48f, 30f, hair);
-                    FillEllipse(px, S, 90f, 154f, 30f, 16f, hairHigh, 0.28f);
-                    break;
-            }
-        }
-
-        private static void FillUpperCap(Color[] px, int S, float cx, float cy, float rx, float ry, Color baseCol, Color hiCol, float alpha = 1f)
-        {
-            int x0 = Mathf.Max(0, Mathf.FloorToInt(cx - rx - 2)), x1 = Mathf.Min(S - 1, Mathf.CeilToInt(cx + rx + 2));
-            int y0 = Mathf.Max(0, Mathf.FloorToInt(cy)), y1 = Mathf.Min(S - 1, Mathf.CeilToInt(cy + ry + 2));
-            for (int y = y0; y <= y1; y++)
-            {
-                for (int x = x0; x <= x1; x++)
-                {
-                    float nx = (x - cx) / rx;
-                    float ny = (y - cy) / ry;
-                    float d = Mathf.Sqrt(nx * nx + ny * ny);
-                    if (d <= 1.04f)
-                    {
-                        float aa = Mathf.Clamp01((1.04f - d) * 14f) * alpha;
-                        Color c = Color.Lerp(baseCol, hiCol, Mathf.Clamp01(ny * 0.55f - nx * 0.2f));
-                        BlendPixel(px, S, x, y, c, aa);
-                    }
-                }
-            }
-        }
-
-        private static void FillLowerJawBeard(Color[] px, int S, float cx, float topY, float rx, float ry, Color col, float alpha)
-        {
-            int x0 = Mathf.Max(0, Mathf.FloorToInt(cx - rx - 2)), x1 = Mathf.Min(S - 1, Mathf.CeilToInt(cx + rx + 2));
-            int y0 = Mathf.Max(0, Mathf.FloorToInt(topY - ry - 2)), y1 = Mathf.Min(S - 1, Mathf.CeilToInt(topY));
-            for (int y = y0; y <= y1; y++)
-            {
-                for (int x = x0; x <= x1; x++)
-                {
-                    float nx = (x - cx) / rx;
-                    float ny = (topY - y) / ry;
-                    float d = Mathf.Sqrt(nx * nx + ny * ny);
-                    if (d <= 1.02f)
-                    {
-                        float aa = Mathf.Clamp01((1.02f - d) * 12f) * alpha;
-                        BlendPixel(px, S, x, y, col, aa);
-                    }
-                }
-            }
-        }
-
-        private static void FillCircle(Color[] px, int S, float cx, float cy, float r, Color col, float alpha = 1f)
-        {
-            FillEllipse(px, S, cx, cy, r, r, col, alpha);
-        }
-
-        private static void FillEllipse(Color[] px, int S, float cx, float cy, float rx, float ry, Color col, float alpha = 1f)
-        {
-            int x0 = Mathf.Max(0, Mathf.FloorToInt(cx - rx - 2)), x1 = Mathf.Min(S - 1, Mathf.CeilToInt(cx + rx + 2));
-            int y0 = Mathf.Max(0, Mathf.FloorToInt(cy - ry - 2)), y1 = Mathf.Min(S - 1, Mathf.CeilToInt(cy + ry + 2));
-            for (int y = y0; y <= y1; y++)
-            {
-                for (int x = x0; x <= x1; x++)
-                {
-                    float nx = (x - cx) / Mathf.Max(0.5f, rx);
-                    float ny = (y - cy) / Mathf.Max(0.5f, ry);
-                    float d = Mathf.Sqrt(nx * nx + ny * ny);
-                    if (d <= 1.05f)
-                    {
-                        float aa = Mathf.Clamp01((1.05f - d) * Mathf.Min(rx, ry)) * alpha;
-                        BlendPixel(px, S, x, y, col, aa);
-                    }
-                }
-            }
-        }
-
-        private static void FillCapsule(Color[] px, int S, float ax, float ay, float bx, float by, float r, Color col, float alpha = 1f)
-        {
-            int x0 = Mathf.Max(0, Mathf.FloorToInt(Mathf.Min(ax, bx) - r - 2));
-            int x1 = Mathf.Min(S - 1, Mathf.CeilToInt(Mathf.Max(ax, bx) + r + 2));
-            int y0 = Mathf.Max(0, Mathf.FloorToInt(Mathf.Min(ay, by) - r - 2));
-            int y1 = Mathf.Min(S - 1, Mathf.CeilToInt(Mathf.Max(ay, by) + r + 2));
-            Vector2 a = new Vector2(ax, ay), b = new Vector2(bx, by);
-            Vector2 ab = b - a;
-            float abLenSq = Mathf.Max(0.0001f, Vector2.Dot(ab, ab));
-            for (int y = y0; y <= y1; y++)
-            {
-                for (int x = x0; x <= x1; x++)
-                {
-                    Vector2 p = new Vector2(x, y);
-                    float t = Mathf.Clamp01(Vector2.Dot(p - a, ab) / abLenSq);
-                    float d = Vector2.Distance(p, a + ab * t);
-                    if (d <= r + 0.8f)
-                    {
-                        float aa = Mathf.Clamp01(r + 0.8f - d) * alpha;
-                        BlendPixel(px, S, x, y, col, aa);
-                    }
-                }
-            }
-        }
-
-        private static void BlendPixel(Color[] px, int S, int x, int y, Color src, float alpha)
-        {
-            if (x < 0 || x >= S || y < 0 || y >= S || alpha <= 0.001f) return;
-            int idx = y * S + x;
-            float a = Mathf.Clamp01(alpha * src.a);
-            Color dst = px[idx];
-            px[idx] = new Color(
-                dst.r * (1f - a) + src.r * a,
-                dst.g * (1f - a) + src.g * a,
-                dst.b * (1f - a) + src.b * a,
-                1f);
         }
     }
 }

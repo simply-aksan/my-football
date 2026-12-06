@@ -29,7 +29,8 @@ namespace PitchLegend.UI
                 () => { _mod.salaryMultiplier = Mathf.Clamp(_mod.salaryMultiplier + 0.5f, 0.5f, 10f); ApplyAndSaveMod(); });
 
             UIStyle.CreateDivider(mc);
-            UIStyle.CreateEyebrow(mc, "GAMEPLAY MOD TOGGLES");
+            UIStyle.CreateEyebrow(mc, "AUDIO & GAMEPLAY MOD TOGGLES");
+            AddModToggle(mc, "UI & Stadium Sound Effects", !UISoundFX.Muted, () => { UISoundFX.Muted = !UISoundFX.Muted; RefreshCareerHub(); });
             AddModToggle(mc, "Unlimited Stamina (∞ HP)", _mod.unlimitedStamina, () => { _mod.unlimitedStamina = !_mod.unlimitedStamina; ApplyAndSaveMod(); });
             AddModToggle(mc, "No Injuries", _mod.noInjuries, () => { _mod.noInjuries = !_mod.noInjuries; ApplyAndSaveMod(); });
             AddModToggle(mc, "Always Starting XI", _mod.alwaysStarter, () => { _mod.alwaysStarter = !_mod.alwaysStarter; ApplyAndSaveMod(); });
@@ -55,6 +56,9 @@ namespace PitchLegend.UI
                 s.stats.physical.level = Mathf.Min(99, s.stats.physical.level + 3);
                 s.stats.defending.level = Mathf.Min(99, s.stats.defending.level + 3);
                 _engine.SyncUserInClubSquad();
+                _engine.RefreshPlayerMarketValue();
+                _engine.CheckNationalTeamCallUp();
+                _engine.EvaluateTargetClubProgress();
                 ConfigAndSaveService.SaveCareer(s); ShowToast("+3 all stats!"); RefreshCareerHub();
             }, 58f);
             UIStyle.CreateSecondaryButton("AddFans", sbRow2, "+10,000 Fans", () => { s.fans += 10000; _engine.RefreshSponsorOffers(); ConfigAndSaveService.SaveCareer(s); ShowToast("+10,000 Fans!"); RefreshCareerHub(); }, 58f);

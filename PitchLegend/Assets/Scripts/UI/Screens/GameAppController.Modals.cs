@@ -10,20 +10,19 @@ namespace PitchLegend.UI
     public partial class GameAppController : MonoBehaviour
     {
         // =====================================================================
-        // FC 26 / FC 27 GAME POPUPS & MODALS:
-        // - 28-Country Flag Grid Picker
-        // - Opening Scouting Showcase & Multi-League Club Offers
-        // - Dynamic Illustrated Story Event Popups (Money/Fame/Skill/Trust)
-        // - FC 27 TransferRoom Live Negotiation
-        // - FC 26 Social Media Comments Thread
-        // - Mid-Career Character Appearance Studio
+        // v6.0 MODALS & INTERACTIVE CEREMONIES:
+        // - 48-Nation Flag & Confederation Grid Picker
+        // - Post-Trial Opening Club & Academy Loan Offers Modal
+        // - Interactive 3-Tab World Gala (Ballon d'Or Top-10 Meritocracy, Golden Shoe, FIFPRO World XI)
+        // - 11-League Dream Target Club Picker (202 Real Clubs)
+        // - Live TransferRoom Counter-Negotiation & Story Cutscene Popups
         // =====================================================================
 
         private void ShowNationalityPickerModal(Action<int> onPickedIndex)
         {
             List<string> nats = _world.nationalities;
-            RectTransform scrollContent = OpenScrollableModalCard("SELECT COUNTRY / NATIONAL TEAM (28 NATIONS)");
-            UIStyle.CreateText("Sub", scrollContent, "Your chosen country determines your World Cup National Team & regional scouting links:", 16, UIStyle.TextSecondary, TextAnchor.MiddleCenter);
+            RectTransform scrollContent = OpenScrollableModalCard($"SELECT COUNTRY / NATIONAL TEAM ({nats.Count} NATIONS)");
+            UIStyle.CreateText("Sub", scrollContent, "Your chosen country determines your FIFA World Cup, EURO / Asian Cup / Copa America / AFCON / Piala AFF National Team & early scouting paths:", 15, UIStyle.TextSecondary, TextAnchor.MiddleCenter);
 
             for (int r = 0; r < nats.Count; r += 2)
             {
@@ -32,6 +31,7 @@ namespace PitchLegend.UI
                 {
                     int idx = r + c;
                     string nat = nats[idx];
+                    NationConfig nc = _world.GetNation(nat);
                     bool selected = idx == _draftNatIndex;
 
                     Image btnBg = UIStyle.CreatePanel($"NP_{nat}", row, selected ? UIStyle.SurfaceElevated : UIStyle.SurfaceCard, true);
@@ -39,8 +39,8 @@ namespace PitchLegend.UI
                     if (sp != null) { btnBg.sprite = sp; btnBg.type = Image.Type.Sliced; btnBg.color = Color.white; }
 
                     LayoutElement le = btnBg.gameObject.AddComponent<LayoutElement>();
-                    le.minHeight = 68f;
-                    le.preferredHeight = 68f;
+                    le.minHeight = 70f;
+                    le.preferredHeight = 70f;
                     le.flexibleWidth = 1f;
 
                     Button b = btnBg.gameObject.AddComponent<Button>();
@@ -49,16 +49,20 @@ namespace PitchLegend.UI
                     b.onClick.AddListener(() => onPickedIndex?.Invoke(idx));
 
                     HorizontalLayoutGroup hlg = btnBg.gameObject.AddComponent<HorizontalLayoutGroup>();
-                    hlg.padding = new RectOffset(14, 14, 10, 10);
-                    hlg.spacing = 12f;
+                    hlg.padding = new RectOffset(12, 12, 8, 8);
+                    hlg.spacing = 10f;
                     hlg.childAlignment = TextAnchor.MiddleCenter;
                     hlg.childControlWidth = true;
                     hlg.childControlHeight = true;
                     hlg.childForceExpandWidth = false;
 
-                    UIStyle.CreateFlagIcon("Flg", btnBg.transform, nat, 52f, 35f);
-                    Text t = UIStyle.CreateText("Nm", btnBg.transform, nat, 19, selected ? UIStyle.AccentCyanFocus : UIStyle.TextPrimary, TextAnchor.MiddleLeft, FontStyle.Bold);
-                    t.gameObject.AddComponent<LayoutElement>().flexibleWidth = 1f;
+                    UIStyle.CreateFlagIcon("Flg", btnBg.transform, nat, 48f, 32f);
+                    RectTransform col = UIStyle.CreateRect("Col", btnBg.transform);
+                    col.gameObject.AddComponent<LayoutElement>().flexibleWidth = 1f;
+                    VerticalLayoutGroup cv = col.gameObject.AddComponent<VerticalLayoutGroup>();
+                    cv.spacing = 1f;
+                    UIStyle.CreateText("Nm", col, nat, 17, selected ? UIStyle.AccentCyanFocus : UIStyle.TextPrimary, TextAnchor.MiddleLeft, FontStyle.Bold);
+                    UIStyle.CreateText("Cf", col, $"{nc.confederation} • OVR {nc.rating}", 12, UIStyle.TextMuted, TextAnchor.MiddleLeft, FontStyle.Bold, useMono: true);
                 }
             }
 
@@ -75,16 +79,19 @@ namespace PitchLegend.UI
             RectTransform scrollContent = OpenScrollableModalCard("SCOUTING SHOWCASE  •  CHOOSE STARTING CLUB");
 
             Transform banner = UIStyle.CreateIllustratedCard("TrialBanner", scrollContent, "evt_scouting_trial", out _, pad: 18, spacing: 8f, scrimAlpha: 0.65f);
-            RectTransform bRow = UIStyle.CreateHorizontalRow("BRow", banner, 14f, false);
-            Sprite myPort = UIStyle.ResolvePlayerPortrait(s, null);
+            RectTransform bRow = UIStyle.CreateHorizontalRow("BRow", banner, 12f, false);
+            Sprite myPort = UIStyle.ResolvePlayerPortrait(s, null, forcedOutfit: PortraitOutfitMode.NationalTeam);
             UIStyle.CreateSpriteThumbnail("Av", bRow, myPort, 84f, UIStyle.AccentGold);
+            UIStyle.CreateArtThumbnail("ScoutAv", bRow, "npc_chief_scout", 84f, UIStyle.AccentCyanFocus);
             RectTransform bCol = UIStyle.CreateRect("BCol", bRow);
             bCol.gameObject.AddComponent<LayoutElement>().flexibleWidth = 1f;
             VerticalLayoutGroup bv = bCol.gameObject.AddComponent<VerticalLayoutGroup>();
             bv.spacing = 4f;
-            UIStyle.CreateEyebrow(bCol, $"OVR {s.GetOverall()} {s.position}  •  AGE {s.age}  •  {ConfigAndSaveService.GetOriginStoryTitle(s.originStory).ToUpperInvariant()}", UIStyle.AccentGold);
-            UIStyle.CreateText("BT", bCol, $"{s.playerName}'s Contract Offers", 23, UIStyle.TextPrimary, TextAnchor.MiddleLeft, FontStyle.Bold);
-            UIStyle.CreateText("BD", bCol, "Scouts from Asia & Europe watched your trial! Start as an immediate Starter or test yourself at a European giant:", 15, UIStyle.TextSecondary);
+
+            string trialBadge = s.trialCompleted ? $"TRIAL {s.trialRating:0.0} RTG ({s.trialGoals}G {s.trialAssists}A)  •  " : "";
+            UIStyle.CreateEyebrow(bCol, $"{trialBadge}OVR {s.GetOverall()} {s.position}  •  AGE {s.age}", UIStyle.AccentGold);
+            UIStyle.CreateText("BT", bCol, $"{s.playerName}'s Realistic Opening Contracts", 22, UIStyle.TextPrimary, TextAnchor.MiddleLeft, FontStyle.Bold);
+            UIStyle.CreateText("BD", bCol, "Zero unrealistic instant Tier-S shortcuts — earn your rise from Liga 2 / Liga 1 / Championship / Challengers, or sign an Academy + 1-Season Loan Deal!", 14, UIStyle.TextSecondary);
 
             for (int i = 0; i < s.openingOffers.Count; i++)
             {
@@ -92,7 +99,7 @@ namespace PitchLegend.UI
                 string offerId = off.offerId;
                 ClubConfig club = _world.GetClub(off.clubId);
 
-                UIStyle.CreateCard($"OpenOff_{i}", scrollContent, out _, 18, 8f, i == 0 ? (Color?)null : null, elevated: true);
+                UIStyle.CreateRarityCard($"OpenOff_{i}", scrollContent, off.isAcademyLoanOffer ? UIStyle.AccentGold : UIStyle.AccentCyanFocus, out _, 18, 8f, isGoldPrestige: off.isAcademyLoanOffer);
                 Transform oc = scrollContent.Find($"OpenOff_{i}");
 
                 RectTransform top = UIStyle.CreateHorizontalRow("Top", oc, 14f, false);
@@ -103,22 +110,28 @@ namespace PitchLegend.UI
                 VerticalLayoutGroup cv = col.gameObject.AddComponent<VerticalLayoutGroup>();
                 cv.spacing = 3f;
 
-                Color tierCol = off.divisionTier == 1 ? UIStyle.AccentGold : (off.divisionTier == 2 ? UIStyle.AccentCyanFocus : UIStyle.AccentEmerald);
+                Color tierCol = off.isAcademyLoanOffer ? UIStyle.AccentGold : UIStyle.AccentCyanFocus;
                 UIStyle.CreateEyebrow(col, $"{off.leagueName.ToUpperInvariant()}  •  TEAM OVR {off.clubRating}  •  FAC LV.{off.facilities}/5", tierCol);
-                UIStyle.CreateText("CN", col, off.clubName, 23, UIStyle.TextPrimary, TextAnchor.MiddleLeft, FontStyle.Bold);
-                UIStyle.CreateText("Terms", col, $"Role: {off.promisedRole.ToString().ToUpperInvariant()}   •   Wage: ${off.weeklySalary:N0}/wk   •   Sign Bonus: +${off.signingBonus:N0}", 16, UIStyle.AccentGold, useMono: true);
+                UIStyle.CreateText("CN", col, off.clubName, 21, UIStyle.TextPrimary, TextAnchor.MiddleLeft, FontStyle.Bold);
+                UIStyle.CreateText("Terms", col, $"Role: {off.promisedRole.ToString().ToUpperInvariant()}   •   Wage: ${off.weeklySalary:N0}/wk   •   Bonus: +${off.signingBonus:N0}", 15, UIStyle.AccentGold, useMono: true);
 
                 UIStyle.CreateText("Pitch", oc, $"{off.pitchSummary}\nPosition Rival ({s.position}) OVR: {off.rivalOverall}", 15, UIStyle.TextSecondary);
 
-                UIStyle.CreatePrimaryButton($"Sign_{i}", oc, $"SIGN WITH {club?.shortName ?? off.clubName}  (+${off.signingBonus:N0})", () =>
+                string btnLbl = off.isAcademyLoanOffer
+                    ? $"SIGN {off.parentClubName} ACADEMY + LOAN (+${off.signingBonus:N0})"
+                    : $"SIGN WITH {club?.shortName ?? off.clubName}  (+${off.signingBonus:N0})";
+
+                UIStyle.CreatePrimaryButton($"Sign_{i}", oc, btnLbl, () =>
                 {
+                    UISoundFX.PlayCoin();
                     string msg = _engine.AcceptOpeningClubOffer(offerId);
                     _leagueFilterTier = _engine.GetUserDivisionTier();
+                    SyncSelectedLeagueToUserClub();
                     ConfigAndSaveService.SaveCareer(_engine.Save);
                     CloseModal();
                     ShowToast(msg, 3.2f);
                     RefreshCareerHub(animateTabFade: true);
-                }, 62f, iconKey: "ball");
+                }, 68f, iconKey: "ball", addSheen: i == 0 || off.isAcademyLoanOffer);
             }
         }
 
@@ -130,29 +143,34 @@ namespace PitchLegend.UI
 
             RectTransform scrollContent = OpenScrollableModalCard($"UNEXPECTED CAREER EVENT  •  {ev.categoryTag}");
 
-            // Context Trigger Pill (shows how Money + Fame + Skill shaped this event!)
             if (!string.IsNullOrEmpty(ev.triggerContext))
             {
                 UIStyle.CreatePillBadge("CtxBadge", scrollContent, ev.triggerContext, new Color(0.06f, 0.22f, 0.26f, 0.92f), UIStyle.AccentCyanFocus, 13, 0f, 32f, useMono: true);
             }
 
-            // Dramatic 16:9 Cutscene Artwork
             Transform artBanner = UIStyle.CreateIllustratedCard("StoryArt", scrollContent, string.IsNullOrEmpty(ev.artKey) ? "evt_press_conference" : ev.artKey, out _, pad: 20, spacing: 10f, scrimAlpha: 0.45f);
             artBanner.gameObject.AddComponent<LayoutElement>().minHeight = 230f;
 
-            RectTransform heroOverlay = UIStyle.CreateHorizontalRow("HRow", artBanner, 14f, false);
-            Sprite pSp = UIStyle.ResolvePlayerPortrait(s, _engine.GetUserClub());
-            UIStyle.CreateSpriteThumbnail("Me", heroOverlay, pSp, 80f, UIStyle.AccentGold);
-            if (!string.IsNullOrEmpty(ev.targetClubId))
+            RectTransform heroOverlay = UIStyle.CreateHorizontalRow("HRow", artBanner, 12f, false);
+            PortraitOutfitMode evOutfit = ev.id == "pop_nt_boss"
+                ? PortraitOutfitMode.NationalTeam
+                : (ev.id == "pop_vip_gala" ? PortraitOutfitMode.GalaTuxedo : PortraitOutfitMode.AutoClub);
+            Sprite pSp = UIStyle.ResolvePlayerPortrait(s, _engine.GetUserClub(), forcedOutfit: evOutfit);
+            UIStyle.CreateSpriteThumbnail("Me", heroOverlay, pSp, 92f, UIStyle.AccentGold);
+            if (!string.IsNullOrEmpty(ev.npcPortraitKey))
+            {
+                UIStyle.CreateArtThumbnail("Npc", heroOverlay, ev.npcPortraitKey, 92f, UIStyle.AccentCyanFocus);
+            }
+            else if (!string.IsNullOrEmpty(ev.targetClubId))
             {
                 ClubConfig tClub = _world.GetClub(ev.targetClubId);
-                if (tClub != null) UIStyle.CreateClubCrest("TCr", heroOverlay, tClub, 72f, s.GetClubTier(ev.targetClubId));
+                if (tClub != null) UIStyle.CreateClubCrest("TCr", heroOverlay, tClub, 76f, s.GetClubTier(ev.targetClubId));
             }
             RectTransform tCol = UIStyle.CreateRect("TCol", heroOverlay);
             tCol.gameObject.AddComponent<LayoutElement>().flexibleWidth = 1f;
             VerticalLayoutGroup tv = tCol.gameObject.AddComponent<VerticalLayoutGroup>();
             tv.spacing = 4f;
-            UIStyle.CreateText("Headline", tCol, ev.headline, 25, UIStyle.TextPrimary, TextAnchor.MiddleLeft, FontStyle.Bold, dropShadow: true);
+            UIStyle.CreateText("Headline", tCol, ev.headline, 24, UIStyle.TextPrimary, TextAnchor.MiddleLeft, FontStyle.Bold, dropShadow: true);
 
             UIStyle.CreateCard("NarrativeBox", scrollContent, out _, 18, 8f);
             Transform nb = scrollContent.Find("NarrativeBox");
@@ -186,6 +204,7 @@ namespace PitchLegend.UI
                 ShowToast(res, 2.8f);
                 return;
             }
+            UISoundFX.PlayConfirm();
             ConfigAndSaveService.SaveCareer(_engine.Save);
             CloseModal();
             ShowToast(res, 3.2f);
@@ -248,7 +267,7 @@ namespace PitchLegend.UI
             col.gameObject.AddComponent<LayoutElement>().flexibleWidth = 1f;
             VerticalLayoutGroup cv = col.gameObject.AddComponent<VerticalLayoutGroup>();
             cv.spacing = 4f;
-            UIStyle.CreateEyebrow(col, $"ON CALL WITH {offer.clubName.ToUpperInvariant()}  •  ENHANCED BY TRANSFERROOM", UIStyle.AccentCyanFocus);
+            UIStyle.CreateEyebrow(col, $"TRANSFER FEE AGREED: ${FormatCompactNumber(offer.transferFee)}  •  {offer.leagueName}", UIStyle.AccentCyanFocus);
             UIStyle.CreateText("OfferClub", col, $"{offer.clubName}  (OVR {offer.clubRating})", 24, UIStyle.TextPrimary, TextAnchor.MiddleLeft, FontStyle.Bold);
             UIStyle.CreateText("BaseTerms", col, $"Tabled Wage: ${offer.weeklySalary:N0}/wk  •  Bonus: ${offer.goalBonus:N0}  •  Role: {offer.promisedRole}", 16, UIStyle.AccentGold, useMono: true);
 
@@ -259,6 +278,7 @@ namespace PitchLegend.UI
             {
                 string msg = _engine.AcceptTransferOffer(offer.id);
                 _leagueFilterTier = _engine.GetUserDivisionTier();
+                SyncSelectedLeagueToUserClub();
                 ConfigAndSaveService.SaveCareer(_engine.Save);
                 CloseModal();
                 ShowToast(msg, 3.0f);
@@ -283,6 +303,7 @@ namespace PitchLegend.UI
         {
             string res = _engine.NegotiateTransferRoomOffer(offerId, style);
             _leagueFilterTier = _engine.GetUserDivisionTier();
+            SyncSelectedLeagueToUserClub();
             ConfigAndSaveService.SaveCareer(_engine.Save);
             CloseModal();
             ShowToast(res, 3.2f);
@@ -307,7 +328,7 @@ namespace PitchLegend.UI
             string[] replies =
             {
                 $"Generational aura! {pName} moves different when the lights are brightest. #{cShort}",
-                $"Look at the numbers and Dynamic OVR progression — European giants are definitely watching closely.",
+                $"Look at the season output and League Coefficient impact — Ballon d'Or voters have to pay attention.",
                 $"Give {pName} a lifetime contract right now before Fabrizio drops a Here We Go!!",
                 $"Mentality monster. Keep stacking training drills and trophies!"
             };
@@ -340,33 +361,80 @@ namespace PitchLegend.UI
                 _editAppScrollPos = 1f;
             }
 
-            RectTransform sc = OpenScrollableModalCard("LOCKER ROOM  •  CUSTOMIZE PRO APPEARANCE");
+            RectTransform sc = OpenScrollableModalCard("VIP BARBER & PRO STYLE STUDIO");
             ClubConfig club = _engine.GetUserClub();
 
             RectTransform prevRow = UIStyle.CreateHorizontalRow("PrevRow", sc, 16f, false);
-            Sprite sp = CharacterPortraitRenderer.GetPortrait(s.appearance, club, s.nationality, s.manager.isActive);
-            UIStyle.CreateSpriteThumbnail("BigPrev", prevRow, sp, 160f, UIStyle.AccentCyanFocus);
+            bool effCapt = _studioCaptainPreview || _engine.IsPlayerCaptainForOutfit(_studioOutfitPreview);
+            bool effAge = _studioAgingPreview || (s.age >= 32 && s.appearance.enableAging);
+            Sprite sp = CharacterPortraitRenderer.GetPortrait(s.appearance, club, s.nationality, _studioOutfitPreview, effCapt, effAge);
+            UIStyle.CreateSpriteThumbnail("BigPrev", prevRow, sp, 198f, UIStyle.AccentCyanFocus);
 
             RectTransform pCol = UIStyle.CreateRect("PCol", prevRow);
             pCol.gameObject.AddComponent<LayoutElement>().flexibleWidth = 1f;
             VerticalLayoutGroup pv = pCol.gameObject.AddComponent<VerticalLayoutGroup>();
-            pv.spacing = 8f;
-            UIStyle.CreateText("Nm", pCol, s.playerName, 24, UIStyle.TextPrimary, TextAnchor.MiddleLeft, FontStyle.Bold);
-            UIStyle.CreateText("Sub", pCol, "Update your hairstyle, beard, goggles, headband, or hair dye anytime:", 16, UIStyle.TextSecondary);
-            UIStyle.CreateSecondaryButton("Rnd", pCol, "Randomize Style", () =>
+            pv.spacing = 6f;
+            RectTransform hdrBadge = UIStyle.CreateHorizontalRow("BStudRow", pCol, 10f, false);
+            UIStyle.CreateArtThumbnail("BarIc", hdrBadge, "icon_barber_studio", 46f, UIStyle.AccentGold);
+            Text nmTxt = UIStyle.CreateText("Nm", hdrBadge, s.playerName.ToUpperInvariant(), 22, UIStyle.TextPrimary, TextAnchor.MiddleLeft, FontStyle.Bold);
+            nmTxt.gameObject.AddComponent<LayoutElement>().flexibleWidth = 1f;
+            UIStyle.CreateText("Sub", pCol, $"Cash: ${s.money:N0}  •  Fame: {FormatCompactNumber(s.fans)} Fans\nBasic styles are FREE anytime. Signature dyes, carbon mask & tattoos unlock via Cash or Fame!", 14, UIStyle.TextSecondary);
+            UIStyle.CreateSecondaryButton("Rnd", pCol, "Randomize Unlocked Look", () =>
             {
-                CharacterPortraitRenderer.Randomize(s.appearance);
+                CharacterPortraitRenderer.Randomize(s.appearance, unlockedFreeOnly: true);
                 ShowEditAppearanceModalInternal(preserveScroll: true);
-            }, 48f);
+            }, 44f);
 
-            BuildCharacterCustomizerControls(sc, s.appearance, () => ShowEditAppearanceModalInternal(preserveScroll: true));
+            BuildStudioOutfitPreviewBar(sc, () => ShowEditAppearanceModalInternal(preserveScroll: true));
+            BuildCharacterCustomizerControls(sc, s.appearance, () => ShowEditAppearanceModalInternal(preserveScroll: true), isInCareerBarber: true);
+
+            // VIP Barber Vault Unlock Section
+            List<BarberStyleItem> vipCatalog = _engine.GetBarberUnlockCatalog();
+            int lockedRemaining = 0;
+            for (int i = 0; i < vipCatalog.Count; i++)
+                if (!_engine.IsBarberStyleUnlocked(vipCatalog[i].category, vipCatalog[i].optionIndex)) lockedRemaining++;
+
+            if (lockedRemaining > 0)
+            {
+                UIStyle.CreateDivider(sc, 6f);
+                UIStyle.CreateEyebrow(sc, $"VIP BARBER & INK VAULT ({lockedRemaining} SIGNATURE ITEMS LOCKED)", UIStyle.AccentGold);
+                for (int i = 0; i < vipCatalog.Count; i++)
+                {
+                    BarberStyleItem item = vipCatalog[i];
+                    if (_engine.IsBarberStyleUnlocked(item.category, item.optionIndex)) continue;
+                    string sId = item.styleId;
+                    int price = _mod.freeShopItems ? 0 : item.cost;
+                    RectTransform vRow = UIStyle.CreateHorizontalRow($"Vip_{sId}", sc, 10f, false);
+                    RectTransform vc = UIStyle.CreateRect("VC", vRow);
+                    vc.gameObject.AddComponent<LayoutElement>().flexibleWidth = 1f;
+                    VerticalLayoutGroup vlv = vc.gameObject.AddComponent<VerticalLayoutGroup>();
+                    vlv.spacing = 2f;
+                    UIStyle.CreateText("VN", vc, $"★ {item.displayName}", 17, UIStyle.AccentGold, TextAnchor.MiddleLeft, FontStyle.Bold);
+                    UIStyle.CreateText("VD", vc, $"{item.description} (Free at {FormatCompactNumber(item.freeAtFans)} Fans)", 13, UIStyle.TextSecondary);
+
+                    Button uBtn = s.money >= price
+                        ? UIStyle.CreatePrestigeButton("Unlock", vRow, price == 0 ? "FREE" : $"${FormatCompactNumber(price)}", () =>
+                        {
+                            UISoundFX.PlayCoin();
+                            string msg = _engine.UnlockBarberStyle(sId);
+                            if (item.category == "HAIR_COLOR") s.appearance.hairColor = item.optionIndex;
+                            else if (item.category == "ACCESSORY") s.appearance.accessory = item.optionIndex;
+                            ConfigAndSaveService.SaveCareer(s);
+                            ShowToast(msg, 2.8f);
+                            ShowEditAppearanceModalInternal(preserveScroll: true);
+                        }, 50f)
+                        : UIStyle.CreateSecondaryButton("NoCash", vRow, $"${FormatCompactNumber(price)}", () => ShowToast($"Need ${price:N0} or {item.freeAtFans:N0} Fans!"), 50f);
+                    uBtn.GetComponent<LayoutElement>().minWidth = 136f;
+                    uBtn.GetComponent<LayoutElement>().preferredWidth = 136f;
+                }
+            }
 
             UIStyle.CreatePrimaryButton("SaveLook", sc, "SAVE APPEARANCE", () =>
             {
                 ConfigAndSaveService.SaveCareer(s);
                 CloseModal();
                 RefreshCareerHub();
-                ShowToast("Appearance updated!");
+                ShowToast("Pro look updated!");
             }, 66f);
 
             ScrollRect curSr = _modalLayer != null ? _modalLayer.GetComponentInChildren<ScrollRect>() : null;
@@ -383,25 +451,34 @@ namespace PitchLegend.UI
             if (s == null) return;
             RectTransform card = OpenScrollableModalCard(s.manager.isActive ? "MANAGER PROFILE" : "PLAYER PROFILE");
 
+            PortraitOutfitMode profOutfit = s.manager.isActive ? PortraitOutfitMode.ManagerSuit : (s.worldCup != null && s.worldCup.active ? PortraitOutfitMode.NationalTeam : PortraitOutfitMode.AutoClub);
             PlayerCardWidget.Build(card, s.playerName, s.nationality, s.position,
                 s.manager.isActive ? s.GetClubRating(s.manager.clubId) : s.GetOverall(),
-                s.stats, _engine.GetUserClub(), _engine.GetUserDivisionTier(), s.manager.isActive, height: 340f, avatarArtKey: s.GetAvatarArtKey(), customAppearance: s.appearance);
+                s.stats, _engine.GetUserClub(), _engine.GetUserDivisionTier(), s.manager.isActive, height: 344f, avatarArtKey: s.GetAvatarArtKey(),
+                customAppearance: s.appearance, forcedOutfit: profOutfit,
+                showCaptainArmband: _engine.IsPlayerCaptainForOutfit(profOutfit),
+                showAging: s.age >= 32 && s.appearance != null && s.appearance.enableAging);
 
             RadarChartGraphic.BuildWidget(card, s.stats, height: 225f);
 
-            UIStyle.CreateText("OwnInfo", card, $"Career: {s.careerAppearances} Apps • {s.careerGoals}G • {s.careerAssists}A • {s.awards.Count} Honors • Agent Tier {s.agentTier}", 17, UIStyle.TextSecondary, TextAnchor.MiddleCenter, useMono: true);
-            UIStyle.CreateSecondaryButton("EditAppBtn", card, "Customize Character Look", ShowEditAppearanceModal, 56f);
+            UIStyle.CreateText("OwnInfo", card,
+                $"Value: ${FormatCompactNumber(s.marketValue)}  •  Career: {s.careerAppearances} Apps • {s.careerGoals}G • {s.careerAssists}A • {s.awards.Count} Honors\n" +
+                $"National Team ({s.nationality}): {s.international.caps} Senior Caps ({s.international.goals}G) • {s.international.youthCaps} U-23 Caps",
+                16, UIStyle.TextSecondary, TextAnchor.MiddleCenter, useMono: true);
+            UIStyle.CreatePrestigeButton("EditAppBtn", card, "OPEN VIP BARBER & STYLE STUDIO", ShowEditAppearanceModal, 60f);
             UIStyle.CreatePrimaryButton("CloseProf", card, "Close", CloseModal, 60f);
         }
 
         private void ShowPostMatchModal(MatchOutcome o)
         {
             if (o == null) return;
-            RectTransform card = OpenScrollableModalCard(o.isWorldCupMatch ? "WORLD CUP FULL TIME" : "FULL TIME REPORT");
-            Transform hero = UIStyle.CreateIllustratedCard("FTBanner", card, "bg_matchday_tunnel", out _, pad: 22, spacing: 10f, scrimAlpha: 0.72f);
+            string hdrTitle = o.isScoutingTrialMatch ? "GLOBAL SCOUTING TRIAL COMPLETE"
+                : (o.isWorldCupMatch || o.isInternationalMatch ? "INTERNATIONAL FULL TIME" : "FULL TIME REPORT");
+            RectTransform card = OpenScrollableModalCard(hdrTitle);
+            Transform hero = UIStyle.CreateIllustratedCard("FTBanner", card, o.isScoutingTrialMatch ? "evt_scouting_trial" : "bg_matchday_tunnel", out _, pad: 22, spacing: 10f, scrimAlpha: 0.72f);
 
-            string hName = !string.IsNullOrEmpty(o.fixture.homeDisplayName) ? o.fixture.homeDisplayName : _world.GetClub(o.fixture.homeClubId)?.name;
-            string aName = !string.IsNullOrEmpty(o.fixture.awayDisplayName) ? o.fixture.awayDisplayName : _world.GetClub(o.fixture.awayClubId)?.name;
+            string hName = o.fixture != null && !string.IsNullOrEmpty(o.fixture.homeDisplayName) ? o.fixture.homeDisplayName : _world.GetClub(o.fixture?.homeClubId)?.name;
+            string aName = o.fixture != null && !string.IsNullOrEmpty(o.fixture.awayDisplayName) ? o.fixture.awayDisplayName : _world.GetClub(o.fixture?.awayClubId)?.name;
 
             UIStyle.CreateText("Score", hero, $"{o.homeGoals}  —  {o.awayGoals}", 56, UIStyle.TextPrimary, TextAnchor.MiddleCenter, FontStyle.Bold, useMono: true, dropShadow: true);
             UIStyle.CreateText("Teams", hero, $"{hName}  vs  {aName}", 20, UIStyle.TextSecondary, TextAnchor.MiddleCenter, FontStyle.Bold);
@@ -422,17 +499,16 @@ namespace PitchLegend.UI
                     UIStyle.CreateEyebrow(card, $"MATCH OBJECTIVES ({o.objectivesCompletedCount}/3)", o.objectivesCompletedCount == 3 ? UIStyle.AccentEmerald : UIStyle.AccentGold, TextAnchor.MiddleCenter);
                     UIStyle.CreateText("ObjSum", card, o.objectivesSummary, 16, UIStyle.TextPrimary, TextAnchor.MiddleLeft);
                 }
-                if (o.maverickEarned > 0 || o.virtuosoEarned > 0 || o.heartbeatEarned > 0)
-                {
-                    UIStyle.CreateText("PersEarn", card, $"Personality: +{o.maverickEarned} Maverick  •  +{o.virtuosoEarned} Virtuoso  •  +{o.heartbeatEarned} Heartbeat", 15, UIStyle.AccentSky, TextAnchor.MiddleCenter, useMono: true);
-                }
             }
             else UIStyle.CreateText("NoPlay", card, "You did not feature in this fixture.", 19, UIStyle.TextSecondary, TextAnchor.MiddleCenter);
 
-            UIStyle.CreatePrimaryButton("OkBtn", card, "CONTINUE", () =>
+            string contLbl = (_engine.Save != null && _engine.Save.awaitingOpeningClubChoice) ? "VIEW SCOUTING CONTRACT OFFERS" : "CONTINUE";
+            UIStyle.CreatePrimaryButton("OkBtn", card, contLbl, () =>
             {
                 CloseModal();
-                if (_engine.Save != null && _engine.Save.pendingPopupEvent != null && _engine.Save.pendingPopupEvent.active)
+                if (_engine.Save != null && _engine.Save.awaitingOpeningClubChoice)
+                    ShowOpeningClubOffersModal();
+                else if (_engine.Save != null && _engine.Save.pendingPopupEvent != null && _engine.Save.pendingPopupEvent.active)
                     ShowStoryEventPopupModal();
             }, 72f);
         }
@@ -443,7 +519,7 @@ namespace PitchLegend.UI
             if (s == null || s.manager.isActive) return;
             RectTransform sc = OpenScrollableModalCard("CONFIRM RETIREMENT");
             UIStyle.CreateText("Warn", sc,
-                $"Are you sure you want to retire {s.playerName} (Age {s.age}, OVR {s.GetOverall()}) from playing?\n\nYou will immediately receive Head Coach job offers to continue your legacy in Manager Mode.",
+                $"Are you sure you want to retire {s.playerName} (Age {s.age}, OVR {s.GetOverall()}) from playing?\n\nYou will immediately receive Head Coach job offers across global leagues to continue your legacy in Manager Mode.",
                 19, UIStyle.TextPrimary, TextAnchor.MiddleCenter);
             UIStyle.CreateDangerButton("ConfirmRetire", sc, "YES, RETIRE & BECOME MANAGER", () =>
             {
@@ -464,7 +540,8 @@ namespace PitchLegend.UI
             int tier = s.GetClubTier(clubId);
             int rating = s.GetClubRating(clubId);
             int fac = s.GetClubFacilities(clubId, club.facilities);
-            DivisionConfig div = _world.GetDivision(tier);
+            string lgId = s.GetClubLeagueId(clubId, club.leagueId);
+            LeagueConfig lg = _world.GetLeague(lgId);
             List<SquadMember> squad = _engine.GetClubSquad(clubId);
 
             RectTransform scrollContent = OpenScrollableModalCard("CLUB & TACTICAL SQUAD INSPECTOR");
@@ -474,10 +551,10 @@ namespace PitchLegend.UI
             col.gameObject.AddComponent<LayoutElement>().flexibleWidth = 1f;
             VerticalLayoutGroup cv = col.gameObject.AddComponent<VerticalLayoutGroup>();
             cv.spacing = 4f;
-            UIStyle.CreateEyebrow(col, $"{(div != null ? div.name.ToUpperInvariant() : "LEAGUE")}  •  OVR {rating}  •  FAC LV.{fac}/5", UIStyle.AccentCyanFocus);
+            UIStyle.CreateEyebrow(col, $"{(lg != null ? lg.name.ToUpperInvariant() : "LEAGUE")}  •  OVR {rating}  •  FAC LV.{fac}/5", UIStyle.AccentCyanFocus);
             UIStyle.CreateText("CN", col, club.name, 26, UIStyle.TextPrimary, TextAnchor.MiddleLeft, FontStyle.Bold);
 
-            List<ClubStanding> standings = _engine.GetSortedStandings(tier);
+            List<ClubStanding> standings = _engine.GetSortedStandingsByLeague(lgId);
             for (int i = 0; i < standings.Count; i++)
             {
                 if (standings[i].clubId == clubId)
@@ -502,9 +579,7 @@ namespace PitchLegend.UI
                     }, 58f);
             }
 
-            // Visual 4-3-3 Squad Formation Pitch right inside ANY inspected club!
             SquadFormationPitchWidget.Build(scrollContent, squad, s, club, "", null);
-
             UIStyle.CreateDivider(scrollContent);
             RenderSquadRosterInto(scrollContent, squad, "");
             UIStyle.CreateSecondaryButton("CloseSq", scrollContent, "Close", CloseModal, 60f);
@@ -514,37 +589,209 @@ namespace PitchLegend.UI
         {
             CareerSaveData s = _engine.Save;
             if (s == null) return;
-            RectTransform scrollContent = OpenScrollableModalCard("CHOOSE DREAM TARGET CLUB");
-            UIStyle.CreateText("Info", scrollContent, "Select your dream destination across any division. Your Agent will assign 3 concrete milestones to unlock a guaranteed bid!", 17, UIStyle.TextSecondary);
+            if (string.IsNullOrEmpty(_targetPickerLeagueId)) _targetPickerLeagueId = "lg_epl";
 
-            for (int tier = 1; tier <= 3; tier++)
+            RectTransform scrollContent = OpenScrollableModalCard("CHOOSE DREAM TARGET CLUB (11 LEAGUES)");
+            UIStyle.CreateText("Info", scrollContent, "Filter by league below and select your dream club. Your Agent will build 3 concrete milestones to force an official contract bid!", 15, UIStyle.TextSecondary);
+
+            // League selector chips (rows of 4)
+            for (int rs = 0; rs < _world.leagues.Count; rs += 4)
             {
-                DivisionConfig div = _world.GetDivision(tier);
-                UIStyle.CreateDivider(scrollContent, 4f);
-                UIStyle.CreateEyebrow(scrollContent, div != null ? div.name.ToUpperInvariant() : $"DIVISION {tier}", tier == 1 ? UIStyle.AccentGold : UIStyle.AccentEmerald);
-
-                for (int i = 0; i < _world.clubs.Count; i++)
+                RectTransform lRow = UIStyle.CreateHorizontalRow($"TPLg_{rs}", scrollContent, 6f);
+                int end = Mathf.Min(rs + 4, _world.leagues.Count);
+                for (int i = rs; i < end; i++)
                 {
-                    ClubConfig c = _world.clubs[i];
-                    if (s.GetClubTier(c.id) != tier || c.id == s.contract.clubId) continue;
-                    string cid = c.id;
-                    int rtg = s.GetClubRating(cid);
-                    RectTransform r = UIStyle.CreateHorizontalRow($"TP_{cid}", scrollContent, 10f, false);
-                    UIStyle.CreateClubCrest("Cr", r, c, 44f, tier);
-                    Text nm = UIStyle.CreateText("N", r, $"{c.name}  (OVR {rtg})", 19, UIStyle.TextPrimary, TextAnchor.MiddleLeft, FontStyle.Bold);
-                    nm.gameObject.AddComponent<LayoutElement>().flexibleWidth = 1f;
-                    Button pick = UIStyle.CreateSecondaryButton("Pick", r, "TARGET", () =>
-                    {
-                        ShowToast(_engine.SetTargetClub(cid));
-                        ConfigAndSaveService.SaveCareer(s);
-                        CloseModal();
-                        RefreshCareerHub();
-                    }, 48f);
-                    pick.GetComponent<LayoutElement>().minWidth = 128f;
-                    pick.GetComponent<LayoutElement>().preferredWidth = 128f;
+                    LeagueConfig lc = _world.leagues[i];
+                    string lid = lc.id;
+                    bool sel = lid == _targetPickerLeagueId;
+                    if (sel) UIStyle.CreatePrimaryButton($"TPL_{lid}", lRow, lc.shortName, () => { _targetPickerLeagueId = lid; ShowTargetClubPickerModal(); }, 46f);
+                    else UIStyle.CreateSecondaryButton($"TPL_{lid}", lRow, lc.shortName, () => { _targetPickerLeagueId = lid; ShowTargetClubPickerModal(); }, 46f);
                 }
             }
+
+            LeagueConfig activeLg = _world.GetLeague(_targetPickerLeagueId);
+            UIStyle.CreateDivider(scrollContent, 3f);
+            UIStyle.CreateEyebrow(scrollContent, $"{activeLg?.name.ToUpperInvariant()}  •  COEFF x{(activeLg != null ? activeLg.leagueCoefficient : 1f):0.0}", UIStyle.AccentGold);
+
+            for (int i = 0; i < _world.clubs.Count; i++)
+            {
+                ClubConfig c = _world.clubs[i];
+                if (s.GetClubLeagueId(c.id, c.leagueId) != _targetPickerLeagueId || c.id == s.contract.clubId) continue;
+                string cid = c.id;
+                int rtg = s.GetClubRating(cid);
+                bool unlocked = _engine.IsClubUnlockedBySteppingStoneGate(c);
+                RectTransform r = UIStyle.CreateHorizontalRow($"TP_{cid}", scrollContent, 10f, false);
+                UIStyle.CreateClubCrest("Cr", r, c, 44f, c.divisionTier);
+                string gateTag = unlocked ? "" : (rtg >= 85 ? "  [GATE 78+]" : "  [GATE 71+]");
+                Text nm = UIStyle.CreateText("N", r, $"{c.name}  (OVR {rtg}){gateTag}", 17, unlocked ? UIStyle.TextPrimary : UIStyle.TextSecondary, TextAnchor.MiddleLeft, FontStyle.Bold);
+                nm.gameObject.AddComponent<LayoutElement>().flexibleWidth = 1f;
+                Button pick = UIStyle.CreateSecondaryButton("Pick", r, unlocked ? "TARGET" : "PLAN", () =>
+                {
+                    ShowToast(_engine.SetTargetClub(cid));
+                    ConfigAndSaveService.SaveCareer(s);
+                    CloseModal();
+                    RefreshCareerHub();
+                }, 48f);
+                pick.GetComponent<LayoutElement>().minWidth = 128f;
+                pick.GetComponent<LayoutElement>().preferredWidth = 128f;
+            }
+
             UIStyle.CreateGhostButton("CancelPick", scrollContent, "Cancel", UIStyle.TextSecondary, CloseModal, 56f);
+        }
+
+        // =====================================================================
+        // INTERACTIVE 3-TAB WORLD GALA & SEASON CEREMONY
+        // =====================================================================
+        private void ShowWorldGalaLeaderboardModal()
+        {
+            BuildGalaModalContents(isSeasonEndGate: false);
+        }
+
+        private void ShowSeasonSummaryModal()
+        {
+            BuildGalaModalContents(isSeasonEndGate: true);
+        }
+
+        private void BuildGalaModalContents(bool isSeasonEndGate)
+        {
+            CareerSaveData s = _engine.Save;
+            if (s == null) return;
+
+            RectTransform card = OpenScrollableModalCard($"SEASON {s.seasonNumber} WORLD FOOTBALL AWARDS GALA");
+            Transform banner = UIStyle.CreateIllustratedCard("GalaArt", card, "bg_awards_gala", out _, pad: 18, spacing: 10f, scrimAlpha: 0.56f);
+            RectTransform icRow = UIStyle.CreateHorizontalRow("CerIcons", banner, 10f, false);
+            Sprite galaMe = UIStyle.ResolvePlayerPortrait(s, _engine.GetUserClub(), forcedOutfit: PortraitOutfitMode.GalaTuxedo);
+            UIStyle.CreateSpriteThumbnail("GalaMe", icRow, galaMe, 86f, UIStyle.AccentGold);
+            UIStyle.CreateArtThumbnail("T1", icRow, "trophy_ballondor", 70f, UIStyle.AccentGold);
+            UIStyle.CreateArtThumbnail("T2", icRow, "trophy_playmaker", 70f, UIStyle.AccentCyanFocus);
+            UIStyle.CreateArtThumbnail("T3", icRow, "trophy_kopa", 70f, UIStyle.AccentCyanFocus);
+            UIStyle.CreateArtThumbnail("T4", icRow, "trophy_yashin", 70f, UIStyle.AccentGold);
+            UIStyle.CreateArtThumbnail("T5", icRow, "trophy_club_worldcup", 70f, UIStyle.AccentGold);
+
+            if (!s.manager.isActive && s.lastBallonDorRanking != null && s.lastBallonDorRanking.Count > 0)
+            {
+                RectTransform gTabs = UIStyle.CreateHorizontalRow("GalaTabs", card, 8f);
+                string[] tabNames = { "BALLON D'OR TOP 10", "HONORS & SHOE", "FIFPRO WORLD XI" };
+                for (int i = 0; i < tabNames.Length; i++)
+                {
+                    int tIdx = i;
+                    bool act = _galaModalTab == tIdx;
+                    if (act) UIStyle.CreatePrestigeButton($"GT_{tIdx}", gTabs, tabNames[i], () => { _galaModalTab = tIdx; BuildGalaModalContents(isSeasonEndGate); }, 52f);
+                    else UIStyle.CreateSecondaryButton($"GT_{tIdx}", gTabs, tabNames[i], () => { _galaModalTab = tIdx; BuildGalaModalContents(isSeasonEndGate); }, 52f);
+                }
+
+                if (_galaModalTab == 0)
+                {
+                    UIStyle.CreateCard("BDTable", card, out _, 16, 6f);
+                    Transform bt = card.Find("BDTable");
+                    UIStyle.CreateEyebrow(bt, "BALLON D'OR VOTING  •  0% RAW OVR (40% STATS x COEFF + 40% TROPHIES + 20% CLUTCH)", UIStyle.AccentGold);
+                    for (int i = 0; i < s.lastBallonDorRanking.Count; i++)
+                    {
+                        BallonDorNominee n = s.lastBallonDorRanking[i];
+                        Color rowCol = n.isUser ? new Color(0.063f, 0.725f, 0.506f, 0.18f) : (i == 0 ? new Color(0.96f, 0.62f, 0.04f, 0.12f) : Color.clear);
+                        Image rBg = UIStyle.CreatePanel($"BDR_{i}", bt, rowCol, n.isUser || i == 0);
+                        VerticalLayoutGroup rv = rBg.gameObject.AddComponent<VerticalLayoutGroup>();
+                        rv.padding = new RectOffset(10, 10, 8, 8);
+                        rv.spacing = 2f;
+
+                        RectTransform top = UIStyle.CreateHorizontalRow("T", rBg.transform, 8f, false);
+                        UIStyle.CreateFlagIcon("Fl", top, n.nationality, 34f, 22f);
+                        Text nm = UIStyle.CreateText("Nm", top, $"#{i + 1}  {n.playerName} ({n.position}, {n.clubName})", 17, n.isUser || i == 0 ? UIStyle.AccentGold : UIStyle.TextPrimary, TextAnchor.MiddleLeft, FontStyle.Bold);
+                        nm.gameObject.AddComponent<LayoutElement>().flexibleWidth = 1f;
+                        UIStyle.CreateText("Pts", top, $"{n.votePoints} PTS", 18, UIStyle.AccentEmerald, TextAnchor.MiddleRight, FontStyle.Bold, useMono: true);
+
+                        UIStyle.CreateText("Sub", rBg.transform,
+                            $"{n.leagueShort} (x{n.leagueCoefficient:0.0}) • {n.goals}G {n.assists}A {n.cleanSheets}CS • Avg {n.avgRating:0.00} • [{n.trophiesSummary}] • St:{n.statsScore} Tr:{n.trophyScore} Cl:{n.clutchScore}",
+                            13, UIStyle.TextSecondary, useMono: true);
+                    }
+                }
+                else if (_galaModalTab == 1)
+                {
+                    GalaAwardsDigest dg = s.lastGalaDigest ?? new GalaAwardsDigest();
+                    UIStyle.CreateCard("MajWinners", card, out _, 18, 8f);
+                    Transform mw = card.Find("MajWinners");
+                    UIStyle.CreateEyebrow(mw, "WORLD & CONTINENTAL INDIVIDUAL WINNERS", UIStyle.AccentGold);
+                    UIStyle.CreateText("W1", mw, $"Ballon d'Or:            {dg.ballonDorWinner}", 16, UIStyle.AccentGold, useMono: true);
+                    UIStyle.CreateText("W2", mw, $"World Playmaker:        {dg.worldPlaymakerWinner}", 16, UIStyle.AccentCyanFocus, useMono: true);
+                    UIStyle.CreateText("W3", mw, $"Kopa Trophy (U-21):     {dg.kopaWinner}", 16, UIStyle.TextPrimary, useMono: true);
+                    UIStyle.CreateText("W4", mw, $"Yashin Trophy (GK):     {dg.yashinWinner}", 16, UIStyle.TextPrimary, useMono: true);
+                    UIStyle.CreateText("W5", mw, $"Gerd Muller Trophy:     {dg.gerdMullerWinner}", 16, UIStyle.AccentEmerald, useMono: true);
+                    UIStyle.CreateText("W6", mw, $"UEFA Player of Year:    {dg.uefaPotyWinner}", 16, UIStyle.TextSecondary, useMono: true);
+                    UIStyle.CreateText("W7", mw, $"AFC Asian POTY:         {dg.afcPotyWinner}", 16, UIStyle.TextSecondary, useMono: true);
+                    UIStyle.CreateText("W8", mw, $"Americas POTY:          {dg.americasPotyWinner}", 16, UIStyle.TextSecondary, useMono: true);
+
+                    if (dg.goldenShoeTable != null && dg.goldenShoeTable.Count > 0)
+                    {
+                        UIStyle.CreateCard("ShoeCard", card, out _, 16, 6f);
+                        Transform sh = card.Find("ShoeCard");
+                        UIStyle.CreateEyebrow(sh, "WORLD GOLDEN SHOE LEADERBOARD (LEAGUE GOALS x COEFFICIENT)", UIStyle.AccentGold);
+                        for (int i = 0; i < dg.goldenShoeTable.Count; i++)
+                        {
+                            GoldenShoeEntry gs = dg.goldenShoeTable[i];
+                            UIStyle.CreateText($"GS_{i}", sh,
+                                $"#{gs.rank}  {gs.playerName} ({gs.clubName}, {gs.leagueShort}) — {gs.goals}G x {gs.coefficient:0.0} = {gs.points:0.0} pts",
+                                15, gs.isUser ? UIStyle.AccentGold : UIStyle.TextPrimary, TextAnchor.MiddleLeft, gs.isUser ? FontStyle.Bold : FontStyle.Normal, useMono: true);
+                        }
+                    }
+                }
+                else
+                {
+                    GalaAwardsDigest dg = s.lastGalaDigest ?? new GalaAwardsDigest();
+                    UIStyle.CreateCard("XICard", card, out _, 18, 8f);
+                    Transform xc = card.Find("XICard");
+                    UIStyle.CreateEyebrow(xc, "FIFPRO MEN'S WORLD XI (4-3-3 MERITOCRACY)", UIStyle.AccentGold);
+                    if (dg.fifproWorldXi != null)
+                    {
+                        for (int i = 0; i < dg.fifproWorldXi.Count; i++)
+                        {
+                            WorldXiEntry wx = dg.fifproWorldXi[i];
+                            RectTransform wr = UIStyle.CreateHorizontalRow($"WX_{i}", xc, 8f, false);
+                            AddCell(wr, wx.slot.ToString(), 52f, UIStyle.AccentCyanFocus, TextAnchor.MiddleCenter, FontStyle.Bold, useMono: true);
+                            UIStyle.CreateFlagIcon("WF", wr, wx.nationality, 34f, 22f);
+                            Text wn = UIStyle.CreateText("WN", wr, $"{wx.playerName}  ({wx.clubName})", 17, wx.isUser ? UIStyle.AccentGold : UIStyle.TextPrimary, TextAnchor.MiddleLeft, wx.isUser ? FontStyle.Bold : FontStyle.Normal);
+                            wn.gameObject.AddComponent<LayoutElement>().flexibleWidth = 1f;
+                            UIStyle.CreateText("WS", wr, $"{Mathf.RoundToInt(wx.score)} pts", 15, UIStyle.AccentEmerald, TextAnchor.MiddleRight, FontStyle.Bold, useMono: true);
+                        }
+                    }
+                }
+            }
+
+            if (isSeasonEndGate)
+            {
+                UIStyle.CreateCard("SumTextCard", card, out _, 18, 8f);
+                Transform stc = card.Find("SumTextCard");
+                UIStyle.CreateText("Body", stc, s.pendingSeasonSummaryText, 16, UIStyle.TextPrimary, TextAnchor.MiddleLeft);
+
+                if (!s.manager.isActive && s.loan != null && s.loan.isOnLoan && s.loan.loanToBuyOffered)
+                {
+                    UIStyle.CreatePrestigeButton("GalaLoanBuy", card,
+                        $"TRIGGER LOAN-TO-BUY AT {s.loan.loanClubName.ToUpperInvariant()} (${s.loan.loanToBuySalary:N0}/WK)", () =>
+                        {
+                            string lMsg = _engine.AcceptLoanToBuyPermanent();
+                            _engine.StartNextSeason();
+                            _leagueFilterTier = _engine.GetUserDivisionTier();
+                            SyncSelectedLeagueToUserClub();
+                            ConfigAndSaveService.SaveCareer(_engine.Save);
+                            CloseModal();
+                            ShowToast(lMsg, 3.5f);
+                            RefreshCareerHub();
+                        }, 70f);
+                }
+
+                UIStyle.CreatePrimaryButton("NextSeasonBtn", card, "BEGIN NEXT SEASON", () =>
+                {
+                    _engine.StartNextSeason();
+                    _leagueFilterTier = _engine.GetUserDivisionTier();
+                    SyncSelectedLeagueToUserClub();
+                    ConfigAndSaveService.SaveCareer(_engine.Save);
+                    CloseModal();
+                    RefreshCareerHub();
+                }, 74f);
+            }
+            else
+            {
+                UIStyle.CreatePrimaryButton("CloseGala", card, "CLOSE WORLD GALA", CloseModal, 64f);
+            }
         }
 
         private RectTransform OpenScrollableModalCard(string title)
@@ -552,44 +799,24 @@ namespace PitchLegend.UI
             ClearContainer(_modalLayer);
             _modalLayer.gameObject.SetActive(true);
 
-            Image dim = UIStyle.CreatePanel("Dim", _modalLayer, new Color(0f, 0f, 0f, 0.86f), false);
+            Image dim = UIStyle.CreatePanel("Dim", _modalLayer, new Color(0.01f, 0.02f, 0.05f, 0.88f), false);
             UIStyle.StretchFill(dim.rectTransform);
 
             Image shell = UIStyle.CreatePanel("ModalShell", _modalLayer, UIStyle.SurfaceElevated, true);
-            Sprite sp = UIStyle.LoadUISprite("card_elevated");
+            Sprite sp = UIStyle.LoadUISprite("game_panel_elevated") ?? UIStyle.LoadUISprite("card_elevated");
             if (sp != null) { shell.sprite = sp; shell.type = Image.Type.Sliced; shell.color = Color.white; }
 
             RectTransform rt = shell.rectTransform;
-            rt.anchorMin = new Vector2(0.04f, 0.05f);
-            rt.anchorMax = new Vector2(0.96f, 0.95f);
+            rt.anchorMin = new Vector2(0.035f, 0.045f);
+            rt.anchorMax = new Vector2(0.965f, 0.955f);
             rt.offsetMin = Vector2.zero;
             rt.offsetMax = Vector2.zero;
             shell.gameObject.AddComponent<PanelFadeIn>();
 
-            ScrollRect sr = UIStyle.CreateVerticalScrollView("ModalScroll", shell.transform, out RectTransform content, 12f, 20);
+            ScrollRect sr = UIStyle.CreateVerticalScrollView("ModalScroll", shell.transform, out RectTransform content, 14f, 22);
             UIStyle.StretchFill(sr.GetComponent<RectTransform>());
-            UIStyle.CreateEyebrow(content, title, UIStyle.AccentGold, TextAnchor.MiddleCenter);
+            UIStyle.CreateRibbonHeader(content, title, UIStyle.AccentGold);
             return content;
-        }
-
-        private void ShowSeasonSummaryModal()
-        {
-            RectTransform card = OpenScrollableModalCard($"SEASON {_engine.Save.seasonNumber} AWARDS CEREMONY");
-            Transform banner = UIStyle.CreateIllustratedCard("GalaArt", card, "bg_awards_gala", out _, pad: 18, spacing: 10f, scrimAlpha: 0.58f);
-            RectTransform icRow = UIStyle.CreateHorizontalRow("CerIcons", banner, 14f, false);
-            UIStyle.CreateArtThumbnail("T1", icRow, "trophy_ballondor", 76f, UIStyle.AccentGold);
-            UIStyle.CreateArtThumbnail("T2", icRow, "trophy_continental", 76f, UIStyle.BorderHairline);
-            UIStyle.CreateArtThumbnail("T3", icRow, "trophy_goldenboot", 76f, UIStyle.AccentGold);
-
-            UIStyle.CreateText("Body", card, _engine.Save.pendingSeasonSummaryText, 18, UIStyle.TextPrimary, TextAnchor.MiddleLeft);
-            UIStyle.CreatePrimaryButton("NextSeasonBtn", card, "BEGIN NEXT SEASON", () =>
-            {
-                _engine.StartNextSeason();
-                _leagueFilterTier = _engine.GetUserDivisionTier();
-                ConfigAndSaveService.SaveCareer(_engine.Save);
-                CloseModal();
-                RefreshCareerHub();
-            }, 72f);
         }
 
         private void ShowRetiredModal()
@@ -605,7 +832,7 @@ namespace PitchLegend.UI
                 $"{s.playerName} ({s.position})  •  {s.nationality}\n" +
                 $"Retired Age {s.age} ({s.seasonNumber} Seasons)  •  Final OVR {s.GetOverall()}\n" +
                 $"{s.careerAppearances} Apps  •  {s.careerGoals} Goals  •  {s.careerAssists} Assists\n" +
-                $"{s.international.caps} Int'l Caps  •  {s.international.worldCupTitles} World Cups\n" +
+                $"{s.international.caps} Int'l Caps  •  {s.international.worldCupTitles} World Cups  •  {s.international.continentalTitles} Continental Cups\n" +
                 $"{s.awards.Count} Honors  •  Net Worth ${s.money:N0}",
                 20, UIStyle.TextPrimary, TextAnchor.MiddleCenter);
 
@@ -624,10 +851,12 @@ namespace PitchLegend.UI
             {
                 ManagerJobOffer job = offers[i];
                 string cid = job.clubId;
-                UIStyle.CreateSecondaryButton($"Job_{cid}", card, $"{job.clubName}  (Div {job.divisionTier} • OVR {job.clubRating})\nTransfer Budget: ${job.transferBudget:N0}", () =>
+                string lgLabel = !string.IsNullOrEmpty(job.leagueName) ? job.leagueName : $"Div {job.divisionTier}";
+                UIStyle.CreateSecondaryButton($"Job_{cid}", card, $"{job.clubName}  ({lgLabel} • OVR {job.clubRating})\nTransfer Budget: ${job.transferBudget:N0}", () =>
                 {
                     string res = _engine.StartManagerCareer(cid);
                     _leagueFilterTier = _engine.GetUserDivisionTier();
+                    SyncSelectedLeagueToUserClub();
                     _activeTab = CareerTab.Home;
                     ConfigAndSaveService.SaveCareer(_engine.Save);
                     CloseModal();
@@ -664,7 +893,7 @@ namespace PitchLegend.UI
             rt.offsetMax = Vector2.zero;
             card.gameObject.AddComponent<PanelFadeIn>();
 
-            UIStyle.CreateEyebrow(card, title, UIStyle.AccentGold, TextAnchor.MiddleCenter);
+            UIStyle.CreateRibbonHeader(card, title, UIStyle.AccentGold);
             return card;
         }
 

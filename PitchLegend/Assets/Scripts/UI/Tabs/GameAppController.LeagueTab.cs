@@ -1,33 +1,84 @@
 using System;
 using System.Collections.Generic;
 using UnityEngine;
-using UnityEngine.EventSystems;
 using UnityEngine.UI;
 using PitchLegend.Data;
 using PitchLegend.Simulation;
-using PitchLegend.UI.Views;
 
 namespace PitchLegend.UI
 {
     public partial class GameAppController : MonoBehaviour
-    {        // =====================================================================
-        // LEAGUE & CUPS TAB — BROWSE ALL LEAGUES, DEEP STATS & TAP CLUB TO INSPECT SQUAD
+    {
         // =====================================================================
+        // v6.0 WORLD LEAGUES, 3 CHAMPIONS CUPS, CLUB WORLD CUP & INTERNATIONAL HUB
+        // =====================================================================
+        private static int GetRegionIndexForLeague(string leagueId)
+        {
+            if (leagueId == "lg_liga1" || leagueId == "lg_liga2" || leagueId == "lg_asia_elite") return 1;
+            if (leagueId == "lg_americas") return 2;
+            return 0;
+        }
+
         private void BuildLeagueTab(Transform content, CareerSaveData s)
         {
-            RectTransform filterRow = UIStyle.CreateHorizontalRow("DivFilters", content, 8f);
-            string[] names = { "ELITE", "EURO 2", "LIGA 1", "CUPS" };
-            int[] values = { 1, 2, 3, 0 };
-            for (int i = 0; i < names.Length; i++)
+            if (string.IsNullOrEmpty(_selectedLeagueId) || _world.TryGetLeague(_selectedLeagueId) == null)
+                _selectedLeagueId = _engine.GetUserLeagueId();
+
+            UIStyle.CreateRibbonHeader(content, "11 REAL LEAGUES, CONTINENTAL CUPS & FIFA HUB", UIStyle.AccentGold);
+
+            // Top Confederation / Cups Switcher
+            RectTransform regRow = UIStyle.CreateHorizontalRow("RegionTabs", content, 8f);
+            string[] regNames = { "UEFA (7)", "AFC & INDO (3)", "AMERICAS", "CUPS & INT'L" };
+            for (int i = 0; i < regNames.Length; i++)
             {
-                int val = values[i];
-                bool active = _leagueFilterTier == val;
-                UIStyle.CreateButton($"F_{val}", filterRow, names[i], active ? UIStyle.SurfaceElevated : UIStyle.SurfaceCard, active ? UIStyle.AccentEmerald : UIStyle.TextMuted, 17, () => { _leagueFilterTier = val; RefreshCareerHub(); }, 54f);
+                int rIdx = i;
+                bool active = _leagueRegionTab == rIdx;
+                Action onPick = () =>
+                {
+                    _leagueRegionTab = rIdx;
+                    if (rIdx == 0 && GetRegionIndexForLeague(_selectedLeagueId) != 0) _selectedLeagueId = "lg_epl";
+                    else if (rIdx == 1 && GetRegionIndexForLeague(_selectedLeagueId) != 1) _selectedLeagueId = "lg_liga1";
+                    else if (rIdx == 2) _selectedLeagueId = "lg_americas";
+                    RefreshCareerHub();
+                };
+                if (active) UIStyle.CreatePrimaryButton($"Reg_{rIdx}", regRow, regNames[i], () => onPick(), 54f);
+                else UIStyle.CreateSecondaryButton($"Reg_{rIdx}", regRow, regNames[i], () => onPick(), 54f);
             }
 
-            if (_leagueFilterTier == 0) { BuildCupBracketSection(content, s); return; }
+            if (_leagueRegionTab == 3)
+            {
+                BuildCupBracketSection(content, s);
+                return;
+            }
 
-            // Deep League Statistics Sub-View Switcher
+            // League Chip Selector for Chosen Region
+            List<LeagueConfig> regionLeagues = new List<LeagueConfig>();
+            for (int i = 0; i < _world.leagues.Count; i++)
+            {
+                LeagueConfig lg = _world.leagues[i];
+                if (GetRegionIndexForLeague(lg.id) == _leagueRegionTab) regionLeagues.Add(lg);
+            }
+
+            if (regionLeagues.Count > 1)
+            {
+                int perRow = 4;
+                for (int r = 0; r < regionLeagues.Count; r += perRow)
+                {
+                    RectTransform lgRow = UIStyle.CreateHorizontalRow($"LgRow_{r}", content, 6f);
+                    for (int k = r; k < Mathf.Min(r + perRow, regionLeagues.Count); k++)
+                    {
+                        LeagueConfig lg = regionLeagues[k];
+                        string lid = lg.id;
+                        bool sel = _selectedLeagueId == lid;
+                        UIStyle.CreateButton($"LgBtn_{lid}", lgRow, lg.shortName,
+                            sel ? UIStyle.AccentCyanFocus : UIStyle.SurfaceElevated,
+                            sel ? UIStyle.BgCanvas : UIStyle.TextPrimary, 15,
+                            () => { _selectedLeagueId = lid; RefreshCareerHub(); }, 46f);
+                    }
+                }
+            }
+
+            // Sub-view switcher: TABLE | GOALS | PLAYMAKER | GLOVES | MVP | STATS
             RectTransform statTabs = UIStyle.CreateHorizontalRow("LeagueSubTabs", content, 6f);
             LeagueSubTab[] lSubs = { LeagueSubTab.Table, LeagueSubTab.Scorers, LeagueSubTab.Assists, LeagueSubTab.Gloves, LeagueSubTab.Ratings, LeagueSubTab.TeamStats };
             string[] lNames = { "TABLE", "GOALS", "ASSISTS", "GLOVES", "MVP", "STATS" };
@@ -35,26 +86,42 @@ namespace PitchLegend.UI
             {
                 LeagueSubTab lt = lSubs[i];
                 bool active = lt == _leagueSubTab;
-                UIStyle.CreateButton($"LS_{lt}", statTabs, lNames[i],
-                    active ? UIStyle.SurfaceElevated : UIStyle.SurfaceCard,
-                    active ? UIStyle.AccentGold : UIStyle.TextMuted, 14,
-                    () => { _leagueSubTab = lt; RefreshCareerHub(); }, 48f);
+                if (active) UIStyle.CreatePrestigeButton($"LS_{lt}", statTabs, lNames[i], () => { _leagueSubTab = lt; RefreshCareerHub(); }, 48f);
+                else UIStyle.CreateSecondaryButton($"LS_{lt}", statTabs, lNames[i], () => { _leagueSubTab = lt; RefreshCareerHub(); }, 48f);
             }
 
-            DivisionConfig div = _world.GetDivision(_leagueFilterTier);
-            string divName = div != null ? div.name : $"Division {_leagueFilterTier}";
+            LeagueConfig activeLg = _world.GetLeague(_selectedLeagueId);
+            string lgName = activeLg != null ? activeLg.name : "League";
+            float coeff = activeLg != null ? activeLg.leagueCoefficient : 1.0f;
 
             if (_leagueSubTab == LeagueSubTab.Table)
             {
                 UIStyle.CreateCard("TableCard", content, out _, 18, 6f);
                 Transform tCard = content.Find("TableCard");
-                UIStyle.CreateEyebrow(tCard, $"SEASON {s.seasonNumber} STANDINGS  •  TAP ANY CLUB FOR SQUAD");
-                UIStyle.CreateSectionTitle(tCard, divName);
-                UIStyle.CreateDivider(tCard, 2f);
 
+                RectTransform metaHdr = UIStyle.CreateHorizontalRow("MetaHdr", tCard, 8f, false);
+                Text eb = UIStyle.CreateEyebrow(metaHdr, $"S{s.seasonNumber} STANDINGS  •  TAP CLUB FOR 18-MAN SQUAD");
+                eb.gameObject.AddComponent<LayoutElement>().flexibleWidth = 1f;
+                UIStyle.CreatePillBadge("CoeffPill", metaHdr, $"COEFF x{coeff:0.0}", UIStyle.PrestigeSurface, UIStyle.AccentGold, 13, 0f, 28f, useMono: true);
+
+                UIStyle.CreateSectionTitle(tCard, lgName);
+
+                string zoneLegend = "";
+                if (activeLg != null)
+                {
+                    List<string> z = new List<string>();
+                    if (activeLg.continentalSpots > 0) z.Add($"Top {activeLg.continentalSpots}: Continental Cup");
+                    if (activeLg.promoteCount > 0) z.Add($"Top {activeLg.promoteCount}: Promoted to {_world.TryGetLeague(activeLg.promoteToLeagueId)?.shortName}");
+                    if (activeLg.relegateCount > 0) z.Add($"Bottom {activeLg.relegateCount}: Relegated to {_world.TryGetLeague(activeLg.relegateToLeagueId)?.shortName}");
+                    zoneLegend = string.Join("  •  ", z);
+                }
+                if (!string.IsNullOrEmpty(zoneLegend))
+                    UIStyle.CreateText("ZLeg", tCard, zoneLegend, 14, UIStyle.TextMuted, TextAnchor.MiddleLeft, FontStyle.Bold, useMono: true);
+
+                UIStyle.CreateDivider(tCard, 2f);
                 AddStandingRow(tCard, null, 0, "#", "CLUB", "P", "GD", "FORM", "PTS", Color.clear, UIStyle.TextMuted, true, null);
 
-                List<ClubStanding> table = _engine.GetSortedStandings(_leagueFilterTier);
+                List<ClubStanding> table = _engine.GetSortedStandingsByLeague(_selectedLeagueId);
                 for (int i = 0; i < table.Count; i++)
                 {
                     ClubStanding row = table[i];
@@ -63,20 +130,23 @@ namespace PitchLegend.UI
                     bool isUserClub = cid == s.ActiveClubId;
                     Color bg = isUserClub ? new Color(0.063f, 0.725f, 0.506f, 0.14f) : (i % 2 == 0 ? Color.clear : new Color(1f, 1f, 1f, 0.025f));
                     Color rankCol = UIStyle.TextSecondary;
-                    if (_leagueFilterTier == 1 && i < 4) rankCol = UIStyle.AccentEmerald;
-                    else if (_leagueFilterTier > 1 && i < 2) rankCol = UIStyle.AccentEmerald;
-                    else if (_leagueFilterTier < 3 && i >= table.Count - 2) rankCol = UIStyle.AccentDanger;
+                    if (activeLg != null)
+                    {
+                        if (activeLg.continentalSpots > 0 && i < activeLg.continentalSpots) rankCol = UIStyle.AccentEmerald;
+                        else if (activeLg.promoteCount > 0 && i < activeLg.promoteCount) rankCol = UIStyle.AccentCyanFocus;
+                        else if (activeLg.relegateCount > 0 && i >= table.Count - activeLg.relegateCount) rankCol = UIStyle.AccentDanger;
+                    }
                     if (isUserClub) rankCol = UIStyle.AccentGold;
                     string gd = row.GoalDifference >= 0 ? $"+{row.GoalDifference}" : row.GoalDifference.ToString();
                     string formStr = (row.recentForm != null && row.recentForm.Count > 0) ? string.Join("", row.recentForm) : "—";
-                    AddStandingRow(tCard, cfg, _leagueFilterTier, (i + 1).ToString(), row.clubName, row.played.ToString(), gd, formStr, row.points.ToString(), bg, rankCol, isUserClub, () => ShowClubSquadModal(cid));
+                    AddStandingRow(tCard, cfg, s.GetClubTier(cid), (i + 1).ToString(), row.clubName, row.played.ToString(), gd, formStr, row.points.ToString(), bg, rankCol, isUserClub, () => ShowClubSquadModal(cid));
                 }
 
-                // Quick Top 5 Scorers preview underneath table
+                // Quick Top 5 Scorers & Playmakers preview underneath table
                 UIStyle.CreateCard("ScorersPreview", content, out _, 18, 8f);
                 Transform sCard = content.Find("ScorersPreview");
-                UIStyle.CreateEyebrow(sCard, $"{divName.ToUpperInvariant()}  •  GOLDEN BOOT LEADERS");
-                List<LeaguePlayerStatRow> top5 = _engine.GetLeagueTopScorers(_leagueFilterTier, 5);
+                UIStyle.CreateEyebrow(sCard, $"{lgName.ToUpperInvariant()}  •  GOLDEN BOOT & PLAYMAKER LEADERS");
+                List<LeaguePlayerStatRow> top5 = _engine.GetLeagueTopScorers(_selectedLeagueId, 5);
                 for (int i = 0; i < top5.Count; i++)
                 {
                     LeaguePlayerStatRow sc = top5[i];
@@ -89,15 +159,15 @@ namespace PitchLegend.UI
             }
             else if (_leagueSubTab == LeagueSubTab.TeamStats)
             {
-                BuildLeagueTeamStatsView(content, divName, _leagueFilterTier, s);
+                BuildLeagueTeamStatsView(content, lgName, _selectedLeagueId, s);
             }
             else
             {
-                BuildLeaguePlayerStatsView(content, divName, _leagueFilterTier, _leagueSubTab);
+                BuildLeaguePlayerStatsView(content, lgName, _selectedLeagueId, _leagueSubTab);
             }
         }
 
-        private void BuildLeaguePlayerStatsView(Transform content, string divName, int tier, LeagueSubTab subTab)
+        private void BuildLeaguePlayerStatsView(Transform content, string lgName, string leagueId, LeagueSubTab subTab)
         {
             string title;
             string colHeader;
@@ -105,34 +175,33 @@ namespace PitchLegend.UI
             switch (subTab)
             {
                 case LeagueSubTab.Assists:
-                    title = "PLAYMAKER RACE (TOP ASSISTS)";
+                    title = "PLAYMAKER OF THE SEASON RACE (TOP ASSISTS)";
                     colHeader = "AST";
-                    rows = _engine.GetLeagueTopAssists(tier, 15);
+                    rows = _engine.GetLeagueTopAssists(leagueId, 15);
                     break;
                 case LeagueSubTab.Gloves:
-                    title = "GOLDEN GLOVE (GOALKEEPER CLEAN SHEETS)";
+                    title = "GOLDEN GLOVE RACE (GOALKEEPER CLEAN SHEETS)";
                     colHeader = "CS";
-                    rows = _engine.GetLeagueCleanSheets(tier, 15);
+                    rows = _engine.GetLeagueCleanSheets(leagueId, 15);
                     break;
                 case LeagueSubTab.Ratings:
-                    title = "MVP FORM LEADERS (AVG MATCH RATING)";
+                    title = "LEAGUE MVP FORM LEADERS (AVG RATING)";
                     colHeader = "RTG";
-                    rows = _engine.GetLeagueTopRatings(tier, 15);
+                    rows = _engine.GetLeagueTopRatings(leagueId, 15);
                     break;
                 default:
-                    title = "GOLDEN BOOT (TOP GOALSCORERS)";
+                    title = "GOLDEN BOOT RACE (TOP GOALSCORERS)";
                     colHeader = "GLS";
-                    rows = _engine.GetLeagueTopScorers(tier, 15);
+                    rows = _engine.GetLeagueTopScorers(leagueId, 15);
                     break;
             }
 
             UIStyle.CreateCard("LStatCard", content, out _, 18, 6f);
             Transform card = content.Find("LStatCard");
             UIStyle.CreateEyebrow(card, title, UIStyle.AccentGold);
-            UIStyle.CreateSectionTitle(card, divName);
+            UIStyle.CreateSectionTitle(card, lgName);
             UIStyle.CreateDivider(card, 2f);
 
-            // Header Row
             RectTransform hdr = UIStyle.CreateHorizontalRow("LHdr", card, 6f, false);
             AddCell(hdr, "#", 32f, UIStyle.TextMuted, TextAnchor.MiddleCenter, FontStyle.Bold, useMono: true);
             AddCell(hdr, "POS", 48f, UIStyle.TextMuted, TextAnchor.MiddleCenter, FontStyle.Bold, useMono: true);
@@ -179,12 +248,12 @@ namespace PitchLegend.UI
             }
         }
 
-        private void BuildLeagueTeamStatsView(Transform content, string divName, int tier, CareerSaveData s)
+        private void BuildLeagueTeamStatsView(Transform content, string lgName, string leagueId, CareerSaveData s)
         {
-            LeagueTeamAnalytics an = _engine.GetLeagueTeamAnalytics(tier);
+            LeagueTeamAnalytics an = _engine.GetLeagueTeamAnalytics(leagueId);
             UIStyle.CreateCard("AnHero", content, out _, 20, 10f, elevated: true);
             Transform ah = content.Find("AnHero");
-            UIStyle.CreateEyebrow(ah, $"{divName.ToUpperInvariant()}  •  LEAGUE ANALYTICS", UIStyle.AccentGold);
+            UIStyle.CreateEyebrow(ah, $"{lgName.ToUpperInvariant()}  •  LEAGUE ANALYTICS", UIStyle.AccentGold);
             RectTransform kpiRow = UIStyle.CreateHorizontalRow("Kpi", ah, 8f);
             AddCleanStatColumn(kpiRow, "TOTAL GOALS", an.totalGoals.ToString(), UIStyle.AccentEmerald);
             AddCleanStatColumn(kpiRow, "GOALS / MATCH", an.avgGoalsPerMatch.ToString("0.00"), UIStyle.AccentGold);
@@ -195,13 +264,12 @@ namespace PitchLegend.UI
             UIStyle.CreateText("BD", ah, $"Best Defense:  {an.bestDefenseClub}  ({an.bestDefenseConceded} GA)", 18, UIStyle.TextPrimary, TextAnchor.MiddleLeft, FontStyle.Bold);
             UIStyle.CreateText("BF", ah, $"Hottest Form:  {an.topFormClub}  [{an.topFormString}]", 18, UIStyle.AccentEmerald, TextAnchor.MiddleLeft, FontStyle.Bold, useMono: true);
 
-            // Attack vs Defense Table of all 10 Clubs (tappable to inspect squad!)
             UIStyle.CreateCard("TeamBreakdown", content, out _, 18, 6f);
             Transform tb = content.Find("TeamBreakdown");
             UIStyle.CreateEyebrow(tb, "CLUB ATTACK, DEFENSE & CLEAN SHEETS (TAP CLUB FOR SQUAD)");
             UIStyle.CreateDivider(tb, 2f);
 
-            List<ClubStanding> tbl = _engine.GetSortedStandings(tier);
+            List<ClubStanding> tbl = _engine.GetSortedStandingsByLeague(leagueId);
             for (int i = 0; i < tbl.Count; i++)
             {
                 ClubStanding row = tbl[i];
@@ -223,7 +291,7 @@ namespace PitchLegend.UI
                 hlg.childControlHeight = true;
                 hlg.childForceExpandWidth = false;
 
-                UIStyle.CreateClubCrest("Cr", rowImg.transform, cfg, 34f, tier);
+                UIStyle.CreateClubCrest("Cr", rowImg.transform, cfg, 34f, s.GetClubTier(cid));
                 Text cn = AddCell(rowImg.transform, row.clubName, 190f, isUser ? UIStyle.AccentGold : UIStyle.TextPrimary, TextAnchor.MiddleLeft, isUser ? FontStyle.Bold : FontStyle.Normal);
                 cn.GetComponent<LayoutElement>().flexibleWidth = 1f;
                 AddCell(rowImg.transform, $"OVR {s.GetClubRating(cid)}", 76f, UIStyle.TextMuted, TextAnchor.MiddleCenter, FontStyle.Bold, useMono: true);
@@ -275,64 +343,138 @@ namespace PitchLegend.UI
 
         private void BuildCupBracketSection(Transform content, CareerSaveData s)
         {
-            // National FA Cup Card with trophy_facup
+            // 1. Country Domestic Cup
             UIStyle.CreateCard("FACard", content, out _, 20, 10f);
             Transform fa = content.Find("FACard");
             RectTransform fh = UIStyle.CreateHorizontalRow("FH", fa, 14f, false);
-            UIStyle.CreateArtThumbnail("FIc", fh, "trophy_facup", 82f, UIStyle.BorderHairline);
+            UIStyle.CreateArtThumbnail("FIc", fh, "trophy_facup", 76f, UIStyle.BorderHairline);
             RectTransform fCol = UIStyle.CreateRect("FCol", fh);
             fCol.gameObject.AddComponent<LayoutElement>().flexibleWidth = 1f;
             VerticalLayoutGroup fv = fCol.gameObject.AddComponent<VerticalLayoutGroup>();
             fv.spacing = 4f;
-            UIStyle.CreateEyebrow(fCol, "DOMESTIC KNOCKOUT");
-            UIStyle.CreateText("FAT", fCol, _world.nationalCupName, 23, UIStyle.TextPrimary, TextAnchor.MiddleLeft, FontStyle.Bold);
-            string faRound;
-            if (s.nationalCup.userRoundReached == 4) faRound = "CHAMPIONS!";
-            else if (s.nationalCup.userEliminated)
-                faRound = s.nationalCup.userRoundReached == 3 ? "Runners-Up (Eliminated in Final)" : (s.nationalCup.userRoundReached == 2 ? "Eliminated in Semi-Final" : "Eliminated in Quarter-Final");
-            else
-                faRound = s.nationalCup.userRoundReached == 3 ? "Final (Week 17)" : (s.nationalCup.userRoundReached == 2 ? "Semi-Final (Week 12)" : "Quarter-Final (Week 6)");
-            UIStyle.CreateText("FAD", fCol, $"Status: {faRound}", 18, s.nationalCup.userEliminated ? UIStyle.DangerText : UIStyle.AccentEmerald);
+            UIStyle.CreateEyebrow(fCol, "DOMESTIC KNOCKOUT CUP");
+            UIStyle.CreateText("FAT", fCol, _engine.GetDomesticCupName(), 22, UIStyle.TextPrimary, TextAnchor.MiddleLeft, FontStyle.Bold);
+            string faRound = s.nationalCup.userRoundReached == 4 ? "CHAMPIONS!"
+                : (s.nationalCup.userEliminated
+                    ? $"Eliminated (Champion: {_world.TryGetClub(s.nationalCup.championClubId)?.name ?? "TBD"})"
+                    : (s.nationalCup.userRoundReached == 3 ? "Final (Week 33)" : (s.nationalCup.userRoundReached == 2 ? "Semi-Final (Week 24)" : "Quarter-Final (Week 12)")));
+            UIStyle.CreateText("FAD", fCol, $"Status: {faRound}", 17, s.nationalCup.userEliminated ? UIStyle.DangerText : UIStyle.AccentEmerald);
 
-            // Continental Champions Cup
-            UIStyle.CreateCard("CupCard", content, out _, 20, 10f);
-            Transform card = content.Find("CupCard");
-            RectTransform ch = UIStyle.CreateHorizontalRow("CH", card, 14f, false);
-            UIStyle.CreateArtThumbnail("CIc", ch, "trophy_continental", 82f, UIStyle.AccentGold);
-            RectTransform cCol = UIStyle.CreateRect("CCol", ch);
-            cCol.gameObject.AddComponent<LayoutElement>().flexibleWidth = 1f;
-            VerticalLayoutGroup cv = cCol.gameObject.AddComponent<VerticalLayoutGroup>();
-            cv.spacing = 4f;
-            UIStyle.CreateEyebrow(cCol, "TOP 4 OF DIVISION 1", UIStyle.AccentGold);
-            UIStyle.CreateText("Title", cCol, _world.continentalCupName, 23, UIStyle.TextPrimary, TextAnchor.MiddleLeft, FontStyle.Bold);
-
-            CupBracketState cup = s.continentalCup;
-            if (cup == null || !cup.active) UIStyle.CreateText("Wait", cCol, "Bracket seeds after Matchday 18.", 17, UIStyle.TextSecondary);
-            else
+            // 2. All 3 Continental Champions Cups (UCL, AFC Elite, Copa Americas)
+            Confederation[] confs = { Confederation.UEFA, Confederation.AFC, Confederation.Americas };
+            for (int c = 0; c < confs.Length; c++)
             {
-                UIStyle.CreateDivider(card);
-                UIStyle.CreateText("S1", card, $"SF 1: {_world.GetClub(cup.semi1HomeId)?.name} {(cup.semi1Played ? $"{cup.semi1HomeGoals}-{cup.semi1AwayGoals}" : "vs")} {_world.GetClub(cup.semi1AwayId)?.name}", 19, UIStyle.TextPrimary);
-                UIStyle.CreateText("S2", card, $"SF 2: {_world.GetClub(cup.semi2HomeId)?.name} {(cup.semi2Played ? $"{cup.semi2HomeGoals}-{cup.semi2AwayGoals}" : "vs")} {_world.GetClub(cup.semi2AwayId)?.name}", 19, UIStyle.TextPrimary);
-                if (!string.IsNullOrEmpty(cup.finalHomeId) && !string.IsNullOrEmpty(cup.finalAwayId))
-                    UIStyle.CreateText("Fin", card, $"FINAL: {_world.GetClub(cup.finalHomeId)?.name} {(cup.finalPlayed ? $"{cup.finalHomeGoals}-{cup.finalAwayGoals}" : "vs")} {_world.GetClub(cup.finalAwayId)?.name}", 19, UIStyle.AccentCyanFocus, TextAnchor.MiddleLeft, FontStyle.Bold);
-                if (!string.IsNullOrEmpty(cup.championClubId))
-                    UIStyle.CreateText("Ch", card, $"Champion: {_world.GetClub(cup.championClubId)?.name}", 21, UIStyle.AccentGold, TextAnchor.MiddleLeft, FontStyle.Bold);
+                Confederation conf = confs[c];
+                CupBracketState cup = _engine.GetContinentalBracket(conf);
+                string cTitle = WorldConfig.GetContinentalCupTitle(conf);
+
+                UIStyle.CreateCard($"Cont_{conf}", content, out _, 18, 8f);
+                Transform card = content.Find($"Cont_{conf}");
+                RectTransform ch = UIStyle.CreateHorizontalRow("CH", card, 14f, false);
+                UIStyle.CreateArtThumbnail("CIc", ch, "trophy_continental", 72f, UIStyle.AccentGold);
+                RectTransform cCol = UIStyle.CreateRect("CCol", ch);
+                cCol.gameObject.AddComponent<LayoutElement>().flexibleWidth = 1f;
+                VerticalLayoutGroup cv = cCol.gameObject.AddComponent<VerticalLayoutGroup>();
+                cv.spacing = 3f;
+                UIStyle.CreateEyebrow(cCol, $"{conf} CONTINENTAL CHAMPIONSHIP", UIStyle.AccentGold);
+                UIStyle.CreateText("Title", cCol, cTitle, 22, UIStyle.TextPrimary, TextAnchor.MiddleLeft, FontStyle.Bold);
+
+                if (cup == null || !cup.active || string.IsNullOrEmpty(cup.competitionId))
+                {
+                    UIStyle.CreateText("Wait", cCol, "8-Club Quarter-Final bracket seeds after League Week 38.", 16, UIStyle.TextSecondary);
+                }
+                else
+                {
+                    RenderBracketLines(card, cup);
+                }
             }
 
-            // World Cup Card
+            // 3. FIFA Club World Cup
+            UIStyle.CreateCard("CWCCard", content, out _, 18, 8f, UIStyle.PrestigeSurface);
+            Transform cwc = content.Find("CWCCard");
+            RectTransform cwch = UIStyle.CreateHorizontalRow("CWCH", cwc, 14f, false);
+            UIStyle.CreateArtThumbnail("CWCIc", cwch, "trophy_club_worldcup", 76f, UIStyle.AccentGold);
+            RectTransform cwcCol = UIStyle.CreateRect("CWCCol", cwch);
+            cwcCol.gameObject.AddComponent<LayoutElement>().flexibleWidth = 1f;
+            VerticalLayoutGroup cwcv = cwcCol.gameObject.AddComponent<VerticalLayoutGroup>();
+            cwcv.spacing = 3f;
+            UIStyle.CreateEyebrow(cwcCol, "INTERCONTINENTAL WORLD CROWN (WEEKS 42–43)", UIStyle.AccentGold);
+            UIStyle.CreateText("CWCT", cwcCol, "FIFA Club World Cup", 22, UIStyle.TextPrimary, TextAnchor.MiddleLeft, FontStyle.Bold);
+            if (s.clubWorldCup == null || !s.clubWorldCup.active)
+                UIStyle.CreateText("CWCWait", cwcCol, "Champions of UEFA, AFC Elite & Copa Americas clash in Weeks 42–43!", 16, UIStyle.TextSecondary);
+            else
+                RenderBracketLines(cwc, s.clubWorldCup);
+
+            // 4. FIFA International Ecosystem + Live 4-Team Group Table!
             UIStyle.CreateCard("WCCard", content, out _, 20, 10f);
             Transform wc = content.Find("WCCard");
             RectTransform wh = UIStyle.CreateHorizontalRow("WH", wc, 14f, false);
-            UIStyle.CreateArtThumbnail("WIc", wh, "trophy_worldcup", 82f, UIStyle.AccentGold);
+            UIStyle.CreateArtThumbnail("WIc", wh, s.seasonNumber % 4 == 0 ? "trophy_worldcup" : "trophy_euro_intl", 78f, UIStyle.AccentGold);
             RectTransform wCol = UIStyle.CreateRect("WCol", wh);
             wCol.gameObject.AddComponent<LayoutElement>().flexibleWidth = 1f;
             VerticalLayoutGroup wv = wCol.gameObject.AddComponent<VerticalLayoutGroup>();
             wv.spacing = 4f;
-            UIStyle.CreateEyebrow(wCol, $"INTERNATIONAL  •  {s.nationality.ToUpperInvariant()}", UIStyle.AccentGold);
-            UIStyle.CreateText("WT", wCol, "FIFA-Style World Cup", 23, UIStyle.TextPrimary, TextAnchor.MiddleLeft, FontStyle.Bold);
-            int nextWc = ((s.seasonNumber + 3) / 4) * 4;
-            UIStyle.CreateText("WInfo", wCol, $"{(s.international.calledUp ? "Senior Squad" : "Reach OVR 68")} • {s.international.caps} Caps • {s.international.goals}G • Next: S{nextWc}", 17, UIStyle.TextSecondary);
+            NationConfig myNat = _world.GetNation(s.nationality);
+            UIStyle.CreateEyebrow(wCol, $"FIFA INTERNATIONAL  •  {s.nationality.ToUpperInvariant()} ({myNat.confederation} OVR {myNat.rating})", UIStyle.AccentGold);
+            UIStyle.CreateText("WT", wCol, "National Team & 4-Year FIFA Cycle", 22, UIStyle.TextPrimary, TextAnchor.MiddleLeft, FontStyle.Bold);
+
+            string statusTxt = s.international.calledUp
+                ? (s.international.isWonderkidSeniorFastTrack ? "GENERATIONAL WONDERKID SENIOR CALL-UP!" : "Senior National Team Active")
+                : (s.international.calledUpYouth ? "U-20 / U-23 Youth Squad Active" : $"Uncalled (Senior Req ~OVR {Mathf.Max(60, myNat.rating - 6)})");
+            UIStyle.CreateText("WInfo", wCol,
+                $"{statusTxt}{(s.international.isCaptain ? " • CAPTAIN (C)" : "")}\n" +
+                $"Senior: {s.international.caps} Caps, {s.international.goals}G, {s.international.assists}A  •  U-23: {s.international.youthCaps} Caps  •  Titles: {s.international.worldCupTitles} WC / {s.international.continentalTitles} Cont / {s.international.aseanTitles} AFF",
+                16, UIStyle.TextSecondary);
+
+            if (s.worldCup != null && s.worldCup.userGroupTable != null && s.worldCup.userGroupTable.Count > 0)
+            {
+                UIStyle.CreateDivider(wc);
+                UIStyle.CreateEyebrow(wc, $"{s.worldCup.tournamentName.ToUpperInvariant()}  •  GROUP A STANDINGS", UIStyle.AccentCyanFocus);
+                List<InternationalGroupRow> grp = _engine.GetSortedInternationalGroup();
+                for (int i = 0; i < grp.Count; i++)
+                {
+                    InternationalGroupRow gr = grp[i];
+                    RectTransform grRow = UIStyle.CreateHorizontalRow($"GR_{i}", wc, 8f, false);
+                    Color rCol = i < 2 ? UIStyle.AccentEmerald : UIStyle.DangerText;
+                    AddCell(grRow, $"{i + 1}.", 28f, rCol, TextAnchor.MiddleLeft, FontStyle.Bold, useMono: true);
+                    UIStyle.CreateFlagIcon("Flg", grRow, gr.nation, 36f, 24f);
+                    Text gn = UIStyle.CreateText("N", grRow, gr.nation, 18, gr.nation == s.nationality ? UIStyle.AccentGold : UIStyle.TextPrimary, TextAnchor.MiddleLeft, gr.nation == s.nationality ? FontStyle.Bold : FontStyle.Normal);
+                    gn.gameObject.AddComponent<LayoutElement>().flexibleWidth = 1f;
+                    AddCell(grRow, $"{gr.played}P", 40f, UIStyle.TextSecondary, TextAnchor.MiddleCenter, FontStyle.Normal, useMono: true);
+                    string gd = gr.GoalDifference >= 0 ? $"+{gr.GoalDifference}" : gr.GoalDifference.ToString();
+                    AddCell(grRow, gd, 46f, UIStyle.TextSecondary, TextAnchor.MiddleCenter, FontStyle.Normal, useMono: true);
+                    AddCell(grRow, $"{gr.points} PTS", 74f, UIStyle.AccentGold, TextAnchor.MiddleRight, FontStyle.Bold, useMono: true);
+                }
+
+                if (s.worldCup.knockoutBracketLines != null && s.worldCup.knockoutBracketLines.Count > 0)
+                {
+                    UIStyle.CreateDivider(wc);
+                    UIStyle.CreateEyebrow(wc, "KNOCKOUT STAGE RESULTS", UIStyle.AccentGold);
+                    for (int i = 0; i < s.worldCup.knockoutBracketLines.Count; i++)
+                        UIStyle.CreateText($"KO_{i}", wc, s.worldCup.knockoutBracketLines[i], 16, UIStyle.TextPrimary, useMono: true);
+                }
+            }
         }
 
+        private void RenderBracketLines(Transform card, CupBracketState cup)
+        {
+            UIStyle.CreateDivider(card);
+            if (cup.qfHomeIds != null && cup.qfHomeIds.Count == 4)
+            {
+                for (int q = 0; q < 4; q++)
+                {
+                    string sc = cup.qfPlayed ? $"{cup.qfHomeGoals[q]}-{cup.qfAwayGoals[q]}" : "vs";
+                    UIStyle.CreateText($"QF_{q}", card, $"QF {q + 1}: {_world.TryGetClub(cup.qfHomeIds[q])?.shortName} {sc} {_world.TryGetClub(cup.qfAwayIds[q])?.shortName}", 16, UIStyle.TextSecondary, useMono: true);
+                }
+            }
+            if (!string.IsNullOrEmpty(cup.semi1HomeId))
+                UIStyle.CreateText("S1", card, $"SF 1: {_world.TryGetClub(cup.semi1HomeId)?.name} {(cup.semi1Played ? $"{cup.semi1HomeGoals}-{cup.semi1AwayGoals}" : "vs")} {_world.TryGetClub(cup.semi1AwayId)?.name}", 18, UIStyle.TextPrimary);
+            if (!string.IsNullOrEmpty(cup.semi2HomeId))
+                UIStyle.CreateText("S2", card, $"SF 2: {_world.TryGetClub(cup.semi2HomeId)?.name} {(cup.semi2Played ? $"{cup.semi2HomeGoals}-{cup.semi2AwayGoals}" : "vs")} {_world.TryGetClub(cup.semi2AwayId)?.name}", 18, UIStyle.TextPrimary);
+            if (!string.IsNullOrEmpty(cup.finalHomeId))
+                UIStyle.CreateText("Fin", card, $"FINAL: {_world.TryGetClub(cup.finalHomeId)?.name} {(cup.finalPlayed ? $"{cup.finalHomeGoals}-{cup.finalAwayGoals}" : "vs")} {_world.TryGetClub(cup.finalAwayId)?.name}", 18, UIStyle.AccentCyanFocus, TextAnchor.MiddleLeft, FontStyle.Bold);
+            if (!string.IsNullOrEmpty(cup.championClubId))
+                UIStyle.CreateText("Ch", card, $"CHAMPION: {_world.TryGetClub(cup.championClubId)?.name}", 20, UIStyle.AccentGold, TextAnchor.MiddleLeft, FontStyle.Bold);
+        }
     }
 }

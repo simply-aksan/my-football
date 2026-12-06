@@ -6,13 +6,14 @@ using PitchLegend.Simulation;
 
 namespace PitchLegend.UI.Views
 {
-    // Ultra-Clean Slim Editorial Broadcast Header (~144px height)
+    // Floating Stadium Broadcast Glass Top HUD (v6.0 Multi-League & Loan Ready)
     public class TopHudView : MonoBehaviour
     {
+        private Image _clubEnergyStrip;
         private Image _avatarFrame;
         private Image _avatarArt;
-        private Text _ovrText;
-        private Image _ovrPill;
+        private Text _ovrNumText;
+        private Text _ovrSubText;
 
         private Image _clubCrestImg;
         private Text _clubNameText;
@@ -25,12 +26,21 @@ namespace PitchLegend.UI.Views
 
         public static TopHudView Build(Transform parent, Action onAvatarClick, Action onSettingsClick)
         {
-            Image hudBg = UIStyle.CreatePanel("TopStatus", parent, UIStyle.SurfaceBar, false);
+            Image hudBg = UIStyle.CreatePanel("TopStatus", parent, Color.white, true);
+            Sprite plate = UIStyle.LoadUISprite("game_hud_bar");
+            if (plate != null)
+            {
+                hudBg.sprite = plate;
+                hudBg.type = Image.Type.Sliced;
+                hudBg.color = Color.white;
+            }
+            else hudBg.color = UIStyle.SurfaceBar;
+
             hudBg.rectTransform.anchorMin = new Vector2(0f, 1f);
             hudBg.rectTransform.anchorMax = new Vector2(1f, 1f);
             hudBg.rectTransform.pivot = new Vector2(0.5f, 1f);
-            hudBg.rectTransform.anchoredPosition = Vector2.zero;
-            hudBg.rectTransform.sizeDelta = new Vector2(0f, 144f);
+            hudBg.rectTransform.anchoredPosition = new Vector2(0f, -6f);
+            hudBg.rectTransform.sizeDelta = new Vector2(-18f, 146f);
 
             TopHudView view = hudBg.gameObject.AddComponent<TopHudView>();
             view.Construct(hudBg.transform, onAvatarClick, onSettingsClick);
@@ -39,55 +49,57 @@ namespace PitchLegend.UI.Views
 
         private void Construct(Transform root, Action onAvatarClick, Action onSettingsClick)
         {
-            // Crisp 1px bottom hairline
-            Image line = UIStyle.CreatePanel("HudLine", root, UIStyle.BorderSubtle, false);
-            line.rectTransform.anchorMin = new Vector2(0f, 0f);
-            line.rectTransform.anchorMax = new Vector2(1f, 0f);
-            line.rectTransform.pivot = new Vector2(0.5f, 0f);
-            line.rectTransform.sizeDelta = new Vector2(0f, 2f);
-            line.gameObject.AddComponent<LayoutElement>().ignoreLayout = true;
+            _clubEnergyStrip = UIStyle.CreatePanel("ClubRim", root, UIStyle.AccentCyanFocus, true);
+            Sprite rb = UIStyle.LoadUISprite("game_rarity_bar");
+            if (rb != null) { _clubEnergyStrip.sprite = rb; _clubEnergyStrip.type = Image.Type.Sliced; }
+            _clubEnergyStrip.raycastTarget = false;
+            _clubEnergyStrip.gameObject.AddComponent<LayoutElement>().ignoreLayout = true;
+            _clubEnergyStrip.rectTransform.anchorMin = new Vector2(0.05f, 1f);
+            _clubEnergyStrip.rectTransform.anchorMax = new Vector2(0.95f, 1f);
+            _clubEnergyStrip.rectTransform.pivot = new Vector2(0.5f, 1f);
+            _clubEnergyStrip.rectTransform.anchoredPosition = new Vector2(0f, -5f);
+            _clubEnergyStrip.rectTransform.sizeDelta = new Vector2(0f, 4f);
 
             HorizontalLayoutGroup hlg = root.gameObject.AddComponent<HorizontalLayoutGroup>();
-            hlg.padding = new RectOffset(20, 18, 16, 16);
-            hlg.spacing = 14f;
+            hlg.padding = new RectOffset(20, 20, 16, 18);
+            hlg.spacing = 12f;
             hlg.childAlignment = TextAnchor.MiddleCenter;
             hlg.childControlWidth = true;
             hlg.childControlHeight = true;
             hlg.childForceExpandWidth = false;
             hlg.childForceExpandHeight = false;
 
-            // 1. LEFT: Tappable Avatar + Compact Gold OVR Pill
             RectTransform avWrap = UIStyle.CreateRect("AvatarWrap", root);
             LayoutElement avLe = avWrap.gameObject.AddComponent<LayoutElement>();
-            avLe.minWidth = 96f;
-            avLe.preferredWidth = 96f;
+            avLe.minWidth = 104f;
+            avLe.preferredWidth = 104f;
             avLe.minHeight = 104f;
             avLe.preferredHeight = 104f;
 
-            _avatarFrame = UIStyle.CreateArtThumbnail("AvatarBtn", avWrap, "avatar_player", 86f, UIStyle.BorderHairline);
-            _avatarFrame.rectTransform.anchorMin = new Vector2(0.5f, 1f);
-            _avatarFrame.rectTransform.anchorMax = new Vector2(0.5f, 1f);
-            _avatarFrame.rectTransform.pivot = new Vector2(0.5f, 1f);
+            _avatarFrame = UIStyle.CreateArtThumbnail("AvatarBtn", avWrap, "avatar_player", 86f, UIStyle.AccentCyanFocus);
+            _avatarFrame.rectTransform.anchorMin = new Vector2(0f, 0.5f);
+            _avatarFrame.rectTransform.anchorMax = new Vector2(0f, 0.5f);
+            _avatarFrame.rectTransform.pivot = new Vector2(0f, 0.5f);
             _avatarFrame.rectTransform.anchoredPosition = Vector2.zero;
             _avatarArt = _avatarFrame.transform.Find("Mask/Art").GetComponent<Image>();
+
+            Image ovrSh = UIStyle.CreateOvrShield("HudOvrShield", avWrap, 64, "OVR", 54f, 62f);
+            ovrSh.rectTransform.anchorMin = new Vector2(1f, 0f);
+            ovrSh.rectTransform.anchorMax = new Vector2(1f, 0f);
+            ovrSh.rectTransform.pivot = new Vector2(1f, 0f);
+            ovrSh.rectTransform.anchoredPosition = new Vector2(4f, -4f);
+            _ovrNumText = ovrSh.transform.Find("OvrNum").GetComponent<Text>();
+            _ovrSubText = ovrSh.transform.Find("OvrSub").GetComponent<Text>();
 
             Button avBtn = avWrap.gameObject.AddComponent<Button>();
             avBtn.targetGraphic = _avatarFrame;
             avWrap.gameObject.AddComponent<ButtonPunch>();
             avBtn.onClick.AddListener(() => onAvatarClick?.Invoke());
 
-            _ovrPill = UIStyle.CreatePillBadge("OvrTag", avWrap, "64", UIStyle.PrestigeSurface, UIStyle.AccentGold, 16, 72f, 28f, useMono: true);
-            _ovrPill.rectTransform.anchorMin = new Vector2(0.5f, 0f);
-            _ovrPill.rectTransform.anchorMax = new Vector2(0.5f, 0f);
-            _ovrPill.rectTransform.pivot = new Vector2(0.5f, 0f);
-            _ovrPill.rectTransform.anchoredPosition = new Vector2(0f, 0f);
-            _ovrText = _ovrPill.transform.Find("Txt").GetComponent<Text>();
-
-            // 2. CENTER: Club Crest + Identity & Season/Week Meta
-            RectTransform centerRow = UIStyle.CreateHorizontalRow("CenterInfo", root, 12f, false);
+            RectTransform centerRow = UIStyle.CreateHorizontalRow("CenterInfo", root, 10f, false);
             centerRow.gameObject.AddComponent<LayoutElement>().flexibleWidth = 1f;
 
-            _clubCrestImg = UIStyle.CreateClubCrest("ClubCrest", centerRow, null, 50f);
+            _clubCrestImg = UIStyle.CreateClubCrest("ClubCrest", centerRow, null, 56f);
 
             RectTransform txtCol = UIStyle.CreateRect("TxtCol", centerRow);
             txtCol.gameObject.AddComponent<LayoutElement>().flexibleWidth = 1f;
@@ -96,36 +108,38 @@ namespace PitchLegend.UI.Views
             tv.childControlWidth = true;
             tv.childControlHeight = true;
 
-            _clubNameText = UIStyle.CreateText("ClubName", txtCol, "Club Name", 22, UIStyle.TextPrimary, TextAnchor.MiddleLeft, FontStyle.Bold);
-            _metaLineText = UIStyle.CreateText("MetaLine", txtCol, "S1 • WK 1/18 • DIV 3 #1", 15, UIStyle.TextSecondary, TextAnchor.MiddleLeft, FontStyle.Normal, useMono: true);
-            _trustBar = UIStyle.CreateSmoothProgressBar("TrustBar", txtCol, 0.5f, UIStyle.AccentEmerald, 6f);
+            _clubNameText = UIStyle.CreateText("ClubName", txtCol, "CLUB NAME", 21, UIStyle.TextPrimary, TextAnchor.MiddleLeft, FontStyle.Bold, dropShadow: true, outline: true);
+            _metaLineText = UIStyle.CreateText("MetaLine", txtCol, "S1 • WK 1/38 • LIGA 1 #1", 15, UIStyle.AccentCyanFocus, TextAnchor.MiddleLeft, FontStyle.Bold, useMono: true, dropShadow: true);
+            _trustBar = UIStyle.CreateSmoothProgressBar("TrustBar", txtCol, 0.5f, UIStyle.AccentEmerald, 10f);
             _trustBarFill = _trustBar.transform.Find("Fill").GetComponent<Image>();
 
-            // 3. RIGHT: Gold Cash Pill + Minimal Settings/Mods Icon Button
-            Image cashPill = UIStyle.CreatePillBadge("CashPill", root, "$5K", UIStyle.SurfaceInset, UIStyle.AccentGold, 19, 170f, 52f, iconKey: "coin", useMono: true);
+            Image cashPill = UIStyle.CreatePillBadge("CashPill", root, "$5K", UIStyle.SurfaceInset, UIStyle.AccentGold, 20, 166f, 54f, iconKey: "coin", useMono: true);
             _cashText = cashPill.transform.Find("Txt").GetComponent<Text>();
+            Outline cashOl = _cashText.gameObject.AddComponent<Outline>();
+            cashOl.effectColor = new Color(0.04f, 0.02f, 0f, 0.85f);
+            cashOl.effectDistance = new Vector2(1.2f, -1.2f);
 
-            RectTransform setBtnRt = UIStyle.CreateRect("SettingsBtn", root);
-            LayoutElement sLe = setBtnRt.gameObject.AddComponent<LayoutElement>();
-            sLe.minWidth = 64f;
-            sLe.preferredWidth = 64f;
-            sLe.minHeight = 64f;
-            sLe.preferredHeight = 64f;
+            Image setBg = UIStyle.CreatePanel("SettingsBtn", root, Color.white, true);
+            Sprite steelSp = UIStyle.LoadUISprite("game_btn_steel");
+            if (steelSp != null) { setBg.sprite = steelSp; setBg.type = Image.Type.Sliced; }
+            else setBg.color = UIStyle.SurfaceElevated;
 
-            Image setBg = setBtnRt.gameObject.AddComponent<Image>();
-            setBg.color = new Color(1f, 1f, 1f, 0.03f);
-            setBg.sprite = UIStyle.FlatRoundedSprite;
-            setBg.type = Image.Type.Sliced;
+            LayoutElement sLe = setBg.gameObject.AddComponent<LayoutElement>();
+            sLe.minWidth = 62f;
+            sLe.preferredWidth = 62f;
+            sLe.minHeight = 62f;
+            sLe.preferredHeight = 62f;
 
-            Button setBtn = setBtnRt.gameObject.AddComponent<Button>();
+            Button setBtn = setBg.gameObject.AddComponent<Button>();
             setBtn.targetGraphic = setBg;
-            setBtnRt.gameObject.AddComponent<ButtonPunch>();
+            setBg.gameObject.AddComponent<ButtonPunch>();
             setBtn.onClick.AddListener(() => onSettingsClick?.Invoke());
 
-            _settingsIcon = UIStyle.CreateIcon("Ic", setBtnRt, "settings", UIStyle.TextSecondary, 34f);
+            _settingsIcon = UIStyle.CreateIcon("Ic", setBg.transform, "settings", UIStyle.TextPrimary, 32f);
             _settingsIcon.rectTransform.anchorMin = new Vector2(0.5f, 0.5f);
             _settingsIcon.rectTransform.anchorMax = new Vector2(0.5f, 0.5f);
-            _settingsIcon.rectTransform.sizeDelta = new Vector2(34f, 34f);
+            _settingsIcon.rectTransform.anchoredPosition = new Vector2(0f, 2f);
+            _settingsIcon.rectTransform.sizeDelta = new Vector2(32f, 32f);
         }
 
         public void Refresh(CareerEngine engine, ModConfig mod, bool isModScreenOpen)
@@ -136,6 +150,14 @@ namespace PitchLegend.UI.Views
             ClubConfig club = engine.GetUserClub();
             int tier = engine.GetUserDivisionTier();
             int rank = engine.GetUserClubStandingRank();
+            LeagueConfig uLg = engine.GetUserLeague();
+            string lgTag = uLg != null ? uLg.shortName : $"D{tier}";
+
+            if (_clubEnergyStrip != null)
+            {
+                Color cCol = isMgr ? UIStyle.AccentPurple : (club != null ? UIStyle.Hex(club.primaryColor) : UIStyle.AccentCyanFocus);
+                _clubEnergyStrip.color = Color.Lerp(cCol, Color.white, 0.18f);
+            }
 
             Sprite avSp = UIStyle.ResolvePlayerPortrait(s, club);
             if (avSp != null) _avatarArt.sprite = avSp;
@@ -149,21 +171,27 @@ namespace PitchLegend.UI.Views
             }
 
             int ovrVal = isMgr ? s.GetClubRating(s.manager.clubId) : s.GetOverall();
-            _ovrText.text = isMgr ? $"T{ovrVal}" : $"OVR {ovrVal}";
-            _ovrText.color = isMgr ? UIStyle.TextPrimary : UIStyle.AccentGold;
-            _ovrPill.color = isMgr ? UIStyle.AccentPurple : UIStyle.PrestigeSurface;
+            if (_ovrNumText != null) _ovrNumText.text = ovrVal.ToString();
+            if (_ovrSubText != null) _ovrSubText.text = isMgr ? "MGR" : s.position.ToString();
 
-            _clubCrestImg.sprite = ProceduralVectorAssets.GetClubCrest(club, tier);
-            _clubNameText.text = club?.name ?? "Club";
+            _clubCrestImg.sprite = s.awaitingTrialMatch ? UIStyle.ResolveIconSprite("ball") : ProceduralVectorAssets.GetClubCrest(club, tier);
+            string loanSuffix = (!isMgr && s.loan != null && s.loan.isOnLoan) ? " [LOAN]" : "";
+            _clubNameText.text = s.awaitingTrialMatch ? "SCOUTING TRIAL XI" : ((club?.name ?? "Club").ToUpperInvariant() + loanSuffix);
 
-            string wkStr = s.currentWeek <= 18 ? $"S{s.seasonNumber} • WK {s.currentWeek}/18 • D{tier} #{rank}"
-                : (s.currentWeek <= 20 ? $"S{s.seasonNumber} • CONTINENTAL CUP" : $"S{s.seasonNumber} • WORLD CUP");
+            int maxWk = Mathf.Max(18, s.maxLeagueWeeks);
+            string wkStr;
+            if (s.awaitingTrialMatch) wkStr = $"S{s.seasonNumber} • GLOBAL SCOUTING TRIAL";
+            else if (s.currentWeek <= maxWk) wkStr = $"S{s.seasonNumber} • WK {s.currentWeek}/{maxWk} • {lgTag} #{rank}";
+            else if (s.currentWeek <= 41) wkStr = $"S{s.seasonNumber} • CONTINENTAL KNOCKOUTS";
+            else if (s.currentWeek <= 43) wkStr = $"S{s.seasonNumber} • FIFA CLUB WORLD CUP";
+            else wkStr = $"S{s.seasonNumber} • {(s.worldCup != null && !string.IsNullOrEmpty(s.worldCup.tournamentName) ? s.worldCup.tournamentName.ToUpperInvariant() : "INTERNATIONAL CUP")}";
+
             _metaLineText.text = wkStr;
-            _metaLineText.color = s.currentWeek >= 21 ? UIStyle.AccentGold : UIStyle.TextSecondary;
+            _metaLineText.color = s.currentWeek > maxWk ? UIStyle.AccentGold : UIStyle.AccentCyanFocus;
 
             long moneyShown = isMgr ? s.manager.clubBudget : s.money;
             _cashText.text = $"${FormatCompact(moneyShown)}";
-            _settingsIcon.color = isModScreenOpen ? UIStyle.AccentEmerald : UIStyle.TextSecondary;
+            _settingsIcon.color = isModScreenOpen ? UIStyle.AccentEmerald : UIStyle.TextPrimary;
         }
 
         private static string FormatCompact(long n)

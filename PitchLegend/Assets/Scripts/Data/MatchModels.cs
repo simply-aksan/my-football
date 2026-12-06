@@ -24,7 +24,9 @@ namespace PitchLegend.Data
         public int userOverall;
         public string competitionTitle;
 
+        public bool isScoutingTrialMatch;
         public bool isWorldCupMatch;
+        public bool isInternationalMatch;
         public bool isManagerMatch;
         public bool isRivalryMatch;
         public string rivalryLabel;
@@ -79,7 +81,9 @@ namespace PitchLegend.Data
         public float xpEarned;
         public bool userInjuredInMatch;
         public int injuryWeeks;
+        public bool isScoutingTrialMatch;
         public bool isWorldCupMatch;
+        public bool isInternationalMatch;
         public bool isManagerMatch;
         public bool isRivalryMatch;
         public int maverickEarned;

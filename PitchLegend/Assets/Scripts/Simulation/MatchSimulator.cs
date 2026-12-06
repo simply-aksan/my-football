@@ -73,7 +73,7 @@ namespace PitchLegend.Simulation
             else if (context.userIsStarter)
             {
                 UserOnPitch = true;
-                ScheduleMoments(new[] { 14, 35, 58, 79 });
+                ScheduleMoments(context.isScoutingTrialMatch ? new[] { 14, 35, 58, 79 } : new[] { 18, 49, 77 });
                 AddCommentary($"1' - KICKOFF! {save.playerName} starts for {(context.userIsHome ? context.HomeName : context.AwayName)}!");
             }
             else
@@ -593,14 +593,27 @@ namespace PitchLegend.Simulation
             {
                 if (success)
                 {
-                    UserAssists++;
-                    IncrementUserTeamScore();
-                    UserRating = Mathf.Clamp(UserRating + 0.85f, 5.0f, 10.0f);
-                    BallPosition = Context.userIsHome ? new Vector2(0.95f, 0.5f) : new Vector2(0.05f, 0.5f);
-                    _ballTarget = BallPosition;
-                    GoalFlashTimer = 0.9f;
-                    msg = $"{min}' - ASSIST!!{psCallout} {Save.playerName}'s {opt.label} creates a clinical GOAL! ({HomeGoals}-{AwayGoals})";
-                    TriggerBanner("ASSIST!!");
+                    int myTeamRtg = Context.userIsHome ? Context.homeRating : Context.awayRating;
+                    float finishProb = Mathf.Clamp(0.38f + (myTeamRtg - 65) * 0.0065f, 0.32f, 0.56f);
+                    if (_rng.NextDouble() < finishProb)
+                    {
+                        UserAssists++;
+                        IncrementUserTeamScore();
+                        UserRating = Mathf.Clamp(UserRating + 0.85f, 5.0f, 10.0f);
+                        BallPosition = Context.userIsHome ? new Vector2(0.95f, 0.5f) : new Vector2(0.05f, 0.5f);
+                        _ballTarget = BallPosition;
+                        GoalFlashTimer = 0.9f;
+                        msg = $"{min}' - ASSIST!!{psCallout} {Save.playerName}'s {opt.label} creates a clinical GOAL! ({HomeGoals}-{AwayGoals})";
+                        TriggerBanner("ASSIST!!");
+                    }
+                    else
+                    {
+                        UserRating = Mathf.Clamp(UserRating + 0.42f, 5.0f, 10.0f);
+                        BallPosition = Context.userIsHome ? new Vector2(0.91f, 0.46f) : new Vector2(0.09f, 0.54f);
+                        _ballTarget = BallPosition;
+                        msg = $"{min}' - KEY PASS!{psCallout} {Save.playerName}'s {opt.label} carves open the defense, but the striker's shot is parried!";
+                        TriggerBanner("KEY PASS!");
+                    }
                 }
                 else
                 {
@@ -623,12 +636,18 @@ namespace PitchLegend.Simulation
                 if (ActiveKeyMoment != null)
                 {
                     int bestIdx = 0;
-                    float bestOdds = -1f;
+                    float bestScore = -1f;
+                    bool isFwd = Save != null && (Save.position == PlayerPosition.ST || Save.position == PlayerPosition.LW || Save.position == PlayerPosition.RW);
+                    bool isMid = Save != null && (Save.position == PlayerPosition.CAM || Save.position == PlayerPosition.CM);
                     for (int i = 0; i < ActiveKeyMoment.options.Count; i++)
                     {
-                        if (ActiveKeyMoment.options[i].successChance > bestOdds)
+                        MatchChoiceOption opt = ActiveKeyMoment.options[i];
+                        float roleBias = (isFwd && opt.isShot) ? 0.24f : ((isMid && opt.isAssistPlay) ? 0.06f : 0f);
+                        float jitter = (float)(_rng.NextDouble() * 0.14);
+                        float score = opt.successChance + roleBias + jitter;
+                        if (score > bestScore)
                         {
-                            bestOdds = ActiveKeyMoment.options[i].successChance;
+                            bestScore = score;
                             bestIdx = i;
                         }
                     }
@@ -698,7 +717,9 @@ namespace PitchLegend.Simulation
                 xpEarned = userPlayed ? Mathf.Max(15f, xp) : 0f,
                 userInjuredInMatch = injuredInMatch,
                 injuryWeeks = injWeeks,
+                isScoutingTrialMatch = Context.isScoutingTrialMatch,
                 isWorldCupMatch = Context.isWorldCupMatch,
+                isInternationalMatch = Context.isInternationalMatch,
                 isManagerMatch = Context.isManagerMatch,
                 isRivalryMatch = Context.isRivalryMatch,
                 maverickEarned = MaverickEarned,

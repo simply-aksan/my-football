@@ -6,7 +6,8 @@ using PitchLegend.Data;
 namespace PitchLegend.Simulation
 {
     public partial class CareerEngine
-    {        // --- 30-CLUB 18-PLAYER SQUAD ROSTERS & LIVE STAT ENGINE ---
+    {
+        // --- 202-CLUB 18-PLAYER SQUAD ROSTERS & FAST O(1) STAT ENGINE ---
         private static readonly PlayerPosition[] StarterTemplate =
         {
             PlayerPosition.GK, PlayerPosition.LB, PlayerPosition.CB, PlayerPosition.CB, PlayerPosition.RB,
@@ -23,41 +24,93 @@ namespace PitchLegend.Simulation
         private static readonly int[] StarterNumbers = { 1, 3, 4, 5, 2, 6, 8, 10, 11, 9, 7 };
         private static readonly int[] SubNumbers = { 13, 15, 19, 14, 21, 17, 20 };
 
+        private Dictionary<string, ClubSquadData> _squadMap;
+        private string _syncedUserClubIdCache;
+
+        private void RebuildSquadLookup()
+        {
+            _squadMap = new Dictionary<string, ClubSquadData>(Save != null && Save.clubSquads != null ? Save.clubSquads.Count : 32);
+            if (Save != null && Save.clubSquads != null)
+            {
+                for (int i = 0; i < Save.clubSquads.Count; i++)
+                {
+                    ClubSquadData sq = Save.clubSquads[i];
+                    if (sq != null && !string.IsNullOrEmpty(sq.clubId))
+                        _squadMap[sq.clubId] = sq;
+                }
+            }
+        }
+
         public void EnsureClubSquadsPopulated(bool forceReset)
         {
             if (Save == null) return;
             if (Save.clubSquads == null) Save.clubSquads = new List<ClubSquadData>();
-            if (!forceReset && Save.clubSquads.Count >= World.clubs.Count) return;
 
-            Save.clubSquads.Clear();
+            if (!forceReset && Save.clubSquads.Count >= World.clubs.Count)
+            {
+                if (_squadMap == null || _squadMap.Count != Save.clubSquads.Count)
+                    RebuildSquadLookup();
+                return;
+            }
+
+            if (forceReset)
+            {
+                Save.clubSquads.Clear();
+                _squadMap = new Dictionary<string, ClubSquadData>(World.clubs.Count);
+            }
+            else
+            {
+                RebuildSquadLookup();
+            }
+
             for (int c = 0; c < World.clubs.Count; c++)
             {
                 ClubConfig club = World.clubs[c];
+                if (!forceReset && _squadMap.ContainsKey(club.id)) continue;
+
                 int clubRating = Save.GetClubRating(club.id);
-                bool isIndoClub = club.divisionTier == 3;
+                string lgId = Save.GetClubLeagueId(club.id, club.leagueId);
+                bool isIndoClub = lgId == "lg_liga1" || lgId == "lg_liga2" || club.divisionTier == 3;
                 ClubSquadData sq = new ClubSquadData { clubId = club.id };
 
                 for (int i = 0; i < StarterTemplate.Length; i++)
                 {
-                    sq.players.Add(GenerateNpcSquadMember(club.id, i, StarterTemplate[i], clubRating, true, isIndoClub, StarterNumbers[i]));
+                    sq.players.Add(GenerateNpcSquadMember(club.id, lgId, i, StarterTemplate[i], clubRating, true, isIndoClub, StarterNumbers[i]));
                 }
                 for (int i = 0; i < SubTemplate.Length; i++)
                 {
-                    sq.players.Add(GenerateNpcSquadMember(club.id, 11 + i, SubTemplate[i], clubRating - 4, false, isIndoClub, SubNumbers[i]));
+                    sq.players.Add(GenerateNpcSquadMember(club.id, lgId, 11 + i, SubTemplate[i], clubRating - 4, false, isIndoClub, SubNumbers[i]));
                 }
                 Save.clubSquads.Add(sq);
+                _squadMap[club.id] = sq;
             }
         }
 
-        private SquadMember GenerateNpcSquadMember(string clubId, int idx, PlayerPosition pos, int baseClubRating, bool starter, bool isIndoClub, int shirt)
+        private SquadMember GenerateNpcSquadMember(string clubId, string leagueId, int idx, PlayerPosition pos, int baseClubRating, bool starter, bool isIndoClub, int shirt)
         {
-            bool useIndoName = isIndoClub && (idx % 5 != 0); // Liga 1 clubs have ~14 local + 4 foreign marquee stars!
+            bool useIndoName = isIndoClub && (idx % 5 != 0);
             string first = useIndoName ? IndoFirstNames[_rng.Next(IndoFirstNames.Length)] : NpcFirstNames[_rng.Next(NpcFirstNames.Length)];
             string last = useIndoName ? IndoLastNames[_rng.Next(IndoLastNames.Length)] : NpcLastNames[_rng.Next(NpcLastNames.Length)];
-            string nat = useIndoName ? "Indonesia" : (World.nationalities.Count > 0 ? World.nationalities[_rng.Next(World.nationalities.Count)] : "Spain");
+
+            string nat;
+            if (useIndoName) nat = "Indonesia";
+            else if (!string.IsNullOrEmpty(leagueId) && _rng.NextDouble() < 0.48)
+            {
+                LeagueConfig lg = World.TryGetLeague(leagueId);
+                if (lg != null && World.GetNation(lg.country).name == lg.country && lg.country != "Europe" && lg.country != "Asia" && lg.country != "Americas")
+                    nat = lg.country;
+                else
+                    nat = World.nationalities.Count > 0 ? World.nationalities[_rng.Next(World.nationalities.Count)] : "Spain";
+            }
+            else
+            {
+                nat = World.nationalities.Count > 0 ? World.nationalities[_rng.Next(World.nationalities.Count)] : "Spain";
+            }
 
             int ovrJitter = starter ? _rng.Next(-2, 4) : _rng.Next(-5, 1);
-            int age = starter ? _rng.Next(20, 32) : _rng.Next(18, 33);
+            int age = starter
+                ? (idx == 8 || idx == 10 ? _rng.Next(17, 29) : _rng.Next(20, 32))
+                : _rng.Next(17, 32);
 
             return new SquadMember
             {
@@ -66,7 +119,7 @@ namespace PitchLegend.Simulation
                 nationality = nat,
                 age = age,
                 position = pos,
-                baseOverall = Mathf.Clamp(baseClubRating + ovrJitter, 54, 94),
+                baseOverall = Mathf.Clamp(baseClubRating + ovrJitter, 50, 94),
                 formDelta = 0,
                 isStarter = starter,
                 isUser = false,
@@ -79,25 +132,31 @@ namespace PitchLegend.Simulation
             if (Save == null) return;
             EnsureClubSquadsPopulated(false);
 
-            // Remove user from any other club first and restore that club's 11-starter balance
-            for (int c = 0; c < Save.clubSquads.Count; c++)
+            string targetClubId = Save.manager.isActive ? null : Save.contract.clubId;
+
+            // Fast cleanup: if _syncedUserClubIdCache differs or manager mode activated, scan and clean
+            if (_syncedUserClubIdCache != targetClubId || Save.manager.isActive)
             {
-                List<SquadMember> pl = Save.clubSquads[c].players;
-                bool removedFromHere = false;
-                for (int i = pl.Count - 1; i >= 0; i--)
+                for (int c = 0; c < Save.clubSquads.Count; c++)
                 {
-                    if (pl[i].isUser && (Save.manager.isActive || Save.clubSquads[c].clubId != Save.contract.clubId))
+                    List<SquadMember> pl = Save.clubSquads[c].players;
+                    bool removedFromHere = false;
+                    for (int i = pl.Count - 1; i >= 0; i--)
                     {
-                        pl.RemoveAt(i);
-                        removedFromHere = true;
+                        if (pl[i].isUser && (Save.manager.isActive || Save.clubSquads[c].clubId != targetClubId))
+                        {
+                            pl.RemoveAt(i);
+                            removedFromHere = true;
+                        }
                     }
+                    if (removedFromHere) EnsureExactElevenStarters(Save.clubSquads[c], preferKeepUser: false);
                 }
-                if (removedFromHere) EnsureExactElevenStarters(Save.clubSquads[c], preferKeepUser: false);
+                _syncedUserClubIdCache = targetClubId;
             }
 
-            if (Save.manager.isActive) return;
+            if (Save.manager.isActive || string.IsNullOrEmpty(targetClubId)) return;
 
-            ClubSquadData mySquad = FindClubSquadData(Save.contract.clubId);
+            ClubSquadData mySquad = FindClubSquadData(targetClubId);
             if (mySquad == null) return;
 
             SquadMember userMember = null;
@@ -130,19 +189,14 @@ namespace PitchLegend.Simulation
             userMember.seasonCleanSheets = Save.currentSeasonStats.cleanSheets;
             userMember.ratingSum = Save.currentSeasonStats.ratingSum;
 
-            // Only update formDelta on actual match completion (preserve incremental match form on leaderboard reads!)
             if (lastMatchRating > 0f)
             {
                 if (lastMatchRating >= 8.0f) userMember.formDelta = Mathf.Clamp(userMember.formDelta + 1, -2, 4);
                 else if (lastMatchRating < 6.4f) userMember.formDelta = Mathf.Clamp(userMember.formDelta - 1, -2, 4);
             }
 
-            // Ensure Starting XI stays cleanly balanced: swap direct position rival to bench when user starts!
             SquadMember rival = GetUserPositionRival();
-            if (rival != null)
-            {
-                rival.isStarter = !starter;
-            }
+            if (rival != null) rival.isStarter = !starter;
             EnsureExactElevenStarters(mySquad, preferKeepUser: starter);
         }
 
@@ -155,7 +209,6 @@ namespace PitchLegend.Simulation
             for (int i = 0; i < sq.players.Count; i++)
                 if (sq.players[i].isStarter) currentStarters++;
 
-            // Promote highest-OVR bench players (preferring missing GK or same-position depth) until exact 11 starters
             while (currentStarters < targetStarters)
             {
                 bool hasGkStarter = false;
@@ -182,7 +235,6 @@ namespace PitchLegend.Simulation
                 currentStarters++;
             }
 
-            // Demote lowest-OVR surplus starters (preferring same-position duplicates) until exact 11 starters
             while (currentStarters > targetStarters)
             {
                 SquadMember worst = null;
@@ -221,10 +273,10 @@ namespace PitchLegend.Simulation
 
         private ClubSquadData FindClubSquadData(string clubId)
         {
-            if (Save == null || Save.clubSquads == null) return null;
-            for (int i = 0; i < Save.clubSquads.Count; i++)
-                if (Save.clubSquads[i].clubId == clubId) return Save.clubSquads[i];
-            return null;
+            if (Save == null || Save.clubSquads == null || string.IsNullOrEmpty(clubId)) return null;
+            if (_squadMap == null || _squadMap.Count != Save.clubSquads.Count)
+                RebuildSquadLookup();
+            return _squadMap != null && _squadMap.TryGetValue(clubId, out ClubSquadData sq) ? sq : null;
         }
 
         public List<SquadMember> GetClubSquad(string clubId)
@@ -269,7 +321,6 @@ namespace PitchLegend.Simulation
             ClubSquadData sq = FindClubSquadData(clubId);
             if (sq == null || target == null) return;
 
-            // Replace lowest-rated non-starter or same-position player
             int replaceIdx = -1;
             int lowestOvr = 999;
             for (int i = 0; i < sq.players.Count; i++)
@@ -283,7 +334,6 @@ namespace PitchLegend.Simulation
             if (replaceIdx >= 0) sq.players.RemoveAt(replaceIdx);
 
             string signedId = $"sig_{target.id}";
-            // Demote lowest-OVR existing starter at same position (if any) so new signing seamlessly enters XI
             SquadMember samePosStarter = null;
             for (int i = 0; i < sq.players.Count; i++)
             {
@@ -314,13 +364,12 @@ namespace PitchLegend.Simulation
 
         private void SimulateClubSquadStatsForMatch(string clubId, int goalsFor, int goalsAgainst, bool excludeUser, int userGoalsScored = 0, int userAssistsMade = 0)
         {
-            EnsureClubSquadsPopulated(false);
             ClubSquadData sq = FindClubSquadData(clubId);
             if (sq == null || sq.players.Count == 0) return;
 
-            List<SquadMember> played = new List<SquadMember>();
-            List<SquadMember> attackers = new List<SquadMember>();
-            List<SquadMember> creators = new List<SquadMember>();
+            List<SquadMember> played = new List<SquadMember>(14);
+            List<SquadMember> attackers = new List<SquadMember>(6);
+            List<SquadMember> creators = new List<SquadMember>(8);
 
             for (int i = 0; i < sq.players.Count; i++)
             {
@@ -350,7 +399,7 @@ namespace PitchLegend.Simulation
                 {
                     assistsToSkip--;
                 }
-                else if (creators.Count > 0 && _rng.NextDouble() < 0.72)
+                else if (creators.Count > 0 && _rng.NextDouble() < 0.74)
                 {
                     SquadMember assister = creators[_rng.Next(creators.Count)];
                     if (assister != scorer) assister.seasonAssists++;
@@ -361,12 +410,13 @@ namespace PitchLegend.Simulation
             for (int i = 0; i < played.Count; i++)
             {
                 SquadMember m = played[i];
-                if (goalsAgainst == 0 && (m.position == PlayerPosition.GK || m.position == PlayerPosition.CB || m.position == PlayerPosition.LB || m.position == PlayerPosition.RB))
+                if (goalsAgainst == 0 && (m.position == PlayerPosition.GK || m.position == PlayerPosition.CB || m.position == PlayerPosition.LB || m.position == PlayerPosition.RB || m.position == PlayerPosition.CDM))
                 {
                     m.seasonCleanSheets++;
                 }
                 float jitter = (float)(_rng.NextDouble() * 1.1 - 0.45);
-                float rtg = Mathf.Clamp(baseMatchRtg + jitter + (goalsAgainst == 0 && m.position == PlayerPosition.GK ? 0.5f : 0f), 5.4f, 9.4f);
+                float goalBoost = m.position != PlayerPosition.GK && goalsFor >= 3 ? 0.15f : 0f;
+                float rtg = Mathf.Clamp(baseMatchRtg + jitter + goalBoost + (goalsAgainst == 0 && m.position == PlayerPosition.GK ? 0.5f : 0f), 5.4f, 9.4f);
                 m.ratingSum += rtg;
                 if (rtg >= 7.7f) m.formDelta = Mathf.Clamp(m.formDelta + 1, -2, 3);
                 else if (rtg < 6.1f) m.formDelta = Mathf.Clamp(m.formDelta - 1, -2, 3);
@@ -380,7 +430,8 @@ namespace PitchLegend.Simulation
             {
                 ClubSquadData sq = Save.clubSquads[c];
                 int clubRating = Save.GetClubRating(sq.clubId);
-                bool isIndo = Save.GetClubTier(sq.clubId) == 3;
+                string lgId = Save.GetClubLeagueId(sq.clubId);
+                bool isIndo = lgId == "lg_liga1" || lgId == "lg_liga2";
                 for (int i = 0; i < sq.players.Count; i++)
                 {
                     SquadMember m = sq.players[i];
@@ -395,27 +446,28 @@ namespace PitchLegend.Simulation
                         m.age++;
                         if (m.age >= 36)
                         {
-                            sq.players[i] = GenerateNpcSquadMember(sq.clubId, i, m.position, clubRating, m.isStarter, isIndo, m.shirtNumber);
+                            sq.players[i] = GenerateNpcSquadMember(sq.clubId, lgId, i, m.position, clubRating, m.isStarter, isIndo, m.shirtNumber);
                         }
                         else if (m.age <= 22) m.baseOverall = Mathf.Min(94, m.baseOverall + 1);
-                        else if (m.age >= 33) m.baseOverall = Mathf.Max(54, m.baseOverall - 1);
+                        else if (m.age >= 33) m.baseOverall = Mathf.Max(50, m.baseOverall - 1);
                     }
                 }
             }
         }
 
-        // --- DEEP LEAGUE STATISTICS ACROSS ALL 3 DIVISIONS ---
-        private List<LeaguePlayerStatRow> CollectDivisionPlayerRows(int tier)
+        // --- DEEP LEAGUE STATISTICS ACROSS ALL 11 LEAGUES (+ LEGACY TIER OVERLOADS) ---
+        public List<LeaguePlayerStatRow> CollectLeaguePlayerRows(string leagueId)
         {
             EnsureClubSquadsPopulated(false);
             SyncUserInClubSquad();
-            List<LeaguePlayerStatRow> rows = new List<LeaguePlayerStatRow>();
+            List<LeaguePlayerStatRow> rows = new List<LeaguePlayerStatRow>(360);
 
             for (int c = 0; c < Save.clubSquads.Count; c++)
             {
                 ClubSquadData sq = Save.clubSquads[c];
-                if (Save.GetClubTier(sq.clubId) != tier) continue;
-                ClubConfig cfg = World.GetClub(sq.clubId);
+                string cLg = Save.GetClubLeagueId(sq.clubId);
+                if (!string.IsNullOrEmpty(leagueId) && cLg != leagueId) continue;
+                ClubConfig cfg = World.TryGetClub(sq.clubId);
                 string shortName = cfg != null ? cfg.shortName : sq.clubId;
 
                 for (int i = 0; i < sq.players.Count; i++)
@@ -426,7 +478,10 @@ namespace PitchLegend.Simulation
                         playerName = m.name,
                         clubId = sq.clubId,
                         clubShort = shortName,
+                        leagueId = cLg,
                         position = m.position,
+                        age = m.age,
+                        nationality = m.nationality,
                         overall = m.DynamicOverall,
                         apps = m.seasonApps,
                         goals = m.seasonGoals,
@@ -440,9 +495,61 @@ namespace PitchLegend.Simulation
             return rows;
         }
 
+        private List<LeaguePlayerStatRow> CollectDivisionPlayerRows(int tier)
+        {
+            EnsureClubSquadsPopulated(false);
+            SyncUserInClubSquad();
+            List<LeaguePlayerStatRow> rows = new List<LeaguePlayerStatRow>();
+
+            for (int c = 0; c < Save.clubSquads.Count; c++)
+            {
+                ClubSquadData sq = Save.clubSquads[c];
+                if (Save.GetClubTier(sq.clubId) != tier) continue;
+                ClubConfig cfg = World.TryGetClub(sq.clubId);
+                string shortName = cfg != null ? cfg.shortName : sq.clubId;
+                string cLg = Save.GetClubLeagueId(sq.clubId);
+
+                for (int i = 0; i < sq.players.Count; i++)
+                {
+                    SquadMember m = sq.players[i];
+                    rows.Add(new LeaguePlayerStatRow
+                    {
+                        playerName = m.name,
+                        clubId = sq.clubId,
+                        clubShort = shortName,
+                        leagueId = cLg,
+                        position = m.position,
+                        age = m.age,
+                        nationality = m.nationality,
+                        overall = m.DynamicOverall,
+                        apps = m.seasonApps,
+                        goals = m.seasonGoals,
+                        assists = m.seasonAssists,
+                        cleanSheets = m.seasonCleanSheets,
+                        averageRating = m.AverageRating,
+                        isUser = m.isUser
+                    });
+                }
+            }
+            return rows;
+        }
+
+        public List<LeaguePlayerStatRow> GetLeagueTopScorers(string leagueId, int limit = 15)
+        {
+            List<LeaguePlayerStatRow> rows = CollectLeaguePlayerRows(leagueId);
+            SortScorerRows(rows, limit);
+            return rows;
+        }
+
         public List<LeaguePlayerStatRow> GetLeagueTopScorers(int tier, int limit = 15)
         {
             List<LeaguePlayerStatRow> rows = CollectDivisionPlayerRows(tier);
+            SortScorerRows(rows, limit);
+            return rows;
+        }
+
+        private static void SortScorerRows(List<LeaguePlayerStatRow> rows, int limit)
+        {
             rows.Sort((a, b) =>
             {
                 int cmp = b.goals.CompareTo(a.goals);
@@ -452,12 +559,24 @@ namespace PitchLegend.Simulation
                 return b.averageRating.CompareTo(a.averageRating);
             });
             if (rows.Count > limit) rows.RemoveRange(limit, rows.Count - limit);
+        }
+
+        public List<LeaguePlayerStatRow> GetLeagueTopAssists(string leagueId, int limit = 15)
+        {
+            List<LeaguePlayerStatRow> rows = CollectLeaguePlayerRows(leagueId);
+            SortAssistRows(rows, limit);
             return rows;
         }
 
         public List<LeaguePlayerStatRow> GetLeagueTopAssists(int tier, int limit = 15)
         {
             List<LeaguePlayerStatRow> rows = CollectDivisionPlayerRows(tier);
+            SortAssistRows(rows, limit);
+            return rows;
+        }
+
+        private static void SortAssistRows(List<LeaguePlayerStatRow> rows, int limit)
+        {
             rows.Sort((a, b) =>
             {
                 int cmp = b.assists.CompareTo(a.assists);
@@ -467,12 +586,22 @@ namespace PitchLegend.Simulation
                 return b.averageRating.CompareTo(a.averageRating);
             });
             if (rows.Count > limit) rows.RemoveRange(limit, rows.Count - limit);
-            return rows;
+        }
+
+        public List<LeaguePlayerStatRow> GetLeagueCleanSheets(string leagueId, int limit = 15)
+        {
+            List<LeaguePlayerStatRow> all = CollectLeaguePlayerRows(leagueId);
+            return FilterAndSortCleanSheets(all, limit);
         }
 
         public List<LeaguePlayerStatRow> GetLeagueCleanSheets(int tier, int limit = 15)
         {
             List<LeaguePlayerStatRow> all = CollectDivisionPlayerRows(tier);
+            return FilterAndSortCleanSheets(all, limit);
+        }
+
+        private static List<LeaguePlayerStatRow> FilterAndSortCleanSheets(List<LeaguePlayerStatRow> all, int limit)
+        {
             List<LeaguePlayerStatRow> gkAndDef = new List<LeaguePlayerStatRow>();
             for (int i = 0; i < all.Count; i++)
             {
@@ -488,10 +617,20 @@ namespace PitchLegend.Simulation
             return gkAndDef;
         }
 
+        public List<LeaguePlayerStatRow> GetLeagueTopRatings(string leagueId, int limit = 15)
+        {
+            List<LeaguePlayerStatRow> all = CollectLeaguePlayerRows(leagueId);
+            return FilterAndSortRatings(all, Save != null && Save.currentWeek >= 4 ? 2 : 1, limit);
+        }
+
         public List<LeaguePlayerStatRow> GetLeagueTopRatings(int tier, int limit = 15)
         {
             List<LeaguePlayerStatRow> all = CollectDivisionPlayerRows(tier);
-            int minApps = Save.currentWeek >= 4 ? 2 : 1;
+            return FilterAndSortRatings(all, Save != null && Save.currentWeek >= 4 ? 2 : 1, limit);
+        }
+
+        private static List<LeaguePlayerStatRow> FilterAndSortRatings(List<LeaguePlayerStatRow> all, int minApps, int limit)
+        {
             List<LeaguePlayerStatRow> eligible = new List<LeaguePlayerStatRow>();
             for (int i = 0; i < all.Count; i++)
                 if (all[i].apps >= minApps) eligible.Add(all[i]);
@@ -507,11 +646,20 @@ namespace PitchLegend.Simulation
             return eligible;
         }
 
+        public LeagueTeamAnalytics GetLeagueTeamAnalytics(string leagueId)
+        {
+            return ComputeAnalyticsFromTable(GetSortedStandingsByLeague(leagueId));
+        }
+
         public LeagueTeamAnalytics GetLeagueTeamAnalytics(int tier)
         {
-            List<ClubStanding> tbl = GetSortedStandings(tier);
+            return ComputeAnalyticsFromTable(GetSortedStandings(tier));
+        }
+
+        private static LeagueTeamAnalytics ComputeAnalyticsFromTable(List<ClubStanding> tbl)
+        {
             LeagueTeamAnalytics res = new LeagueTeamAnalytics();
-            if (tbl.Count == 0) return res;
+            if (tbl == null || tbl.Count == 0) return res;
 
             ClubStanding bestAtk = tbl[0];
             ClubStanding bestDef = tbl[0];

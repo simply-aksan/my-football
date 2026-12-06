@@ -9,20 +9,8 @@ namespace PitchLegend.UI
 {
     public partial class GameAppController : MonoBehaviour
     {
-        private static readonly string[] SkinSwatchHex =
-        {
-            "#F6DEC9", "#ECC3A1", "#DCA67E", "#C78B5E",
-            "#AD6F44", "#8C5431", "#673B21", "#452616"
-        };
-
-        private static readonly string[] HairSwatchHex =
-        {
-            "#151821", "#2B1D16", "#5C3824", "#D8A648",
-            "#E2E8F0", "#DC2626", "#06B6D4", "#B45309"
-        };
-
         // =====================================================================
-        // 1. FC 26/27 TITLE & SAVE SLOTS SCREEN
+        // 1. v7.0 TITLE & SAVE SLOTS SCREEN
         // =====================================================================
         private void ShowTitleScreen()
         {
@@ -31,30 +19,30 @@ namespace PitchLegend.UI
             ResetHubCache();
             ClearContainer(_screenContainer);
 
-            UIStyle.CreateHeroBackdrop(_screenContainer, "bg_stadium_hero", 0.58f);
+            UIStyle.CreateHeroBackdrop(_screenContainer, "bg_stadium_hero", 0.44f);
 
-            ScrollRect sr = UIStyle.CreateVerticalScrollView("TitleScroll", _screenContainer, out RectTransform content, 20f, 26);
+            ScrollRect sr = UIStyle.CreateVerticalScrollView("TitleScroll", _screenContainer, out RectTransform content, 18f, 22);
             UIStyle.StretchFill(sr.GetComponent<RectTransform>());
             sr.gameObject.AddComponent<PanelFadeIn>();
 
             RectTransform heroBlock = UIStyle.CreateRect("HeroBlock", content);
             VerticalLayoutGroup hbv = heroBlock.gameObject.AddComponent<VerticalLayoutGroup>();
-            hbv.padding = new RectOffset(8, 8, 24, 10);
+            hbv.padding = new RectOffset(8, 8, 22, 10);
             hbv.spacing = 8f;
             hbv.childControlWidth = true;
             hbv.childControlHeight = true;
-            UIStyle.CreateEyebrow(heroBlock, "OFFLINE FOOTBALL CAREER GAME  •  FC HUB EDITION v4.1", UIStyle.AccentCyanFocus, TextAnchor.MiddleCenter);
-            UIStyle.CreateText("Title", heroBlock, "PITCH LEGEND", 64, UIStyle.TextPrimary, TextAnchor.MiddleCenter, FontStyle.Bold, dropShadow: true);
-            UIStyle.CreateText("Sub", heroBlock, "Custom Pro Creator  •  Global Scouting Offers  •  World Cup & Ballon d'Or", 19, UIStyle.TextSecondary, TextAnchor.MiddleCenter);
+            UIStyle.CreateRibbonHeader(heroBlock, "REAL WORLD FOOTBALL UNIVERSE  •  v6.0", UIStyle.AccentCyanFocus);
+            UIStyle.CreateText("Title", heroBlock, "PITCH LEGEND", 70, Color.white, TextAnchor.MiddleCenter, FontStyle.Bold, dropShadow: true, outline: true);
+            UIStyle.CreateText("Sub", heroBlock, "11 LEAGUES  •  202 CLUBS  •  48 NATIONS  •  MERITOCRATIC BALLON D'OR", 16, UIStyle.AccentGold, TextAnchor.MiddleCenter, FontStyle.Bold, useMono: true, dropShadow: true, outline: true);
 
-            UIStyle.CreateEyebrow(content, "SELECT CAREER SAVE SLOT", UIStyle.TextMuted);
+            UIStyle.CreateBroadcastSectionHeader(content, "SELECT CAREER PROFILE", UIStyle.AccentCyanFocus);
 
             for (int slot = 1; slot <= 3; slot++)
             {
                 int slotCapture = slot;
                 CareerSaveData peek = ConfigAndSaveService.LoadCareer(slotCapture);
                 SaveSlotSummary sum = ConfigAndSaveService.BuildSlotSummary(peek, slot, _world);
-                UIStyle.CreateCard($"Slot_{slot}", content, out _, 22, 14f, UIStyle.SurfaceCardGlass);
+                UIStyle.CreateCard($"Slot_{slot}", content, out _, 20, 14f, elevated: sum.exists);
                 Transform card = content.Find($"Slot_{slot}");
 
                 if (sum.exists && peek != null)
@@ -62,46 +50,49 @@ namespace PitchLegend.UI
                     RectTransform top = UIStyle.CreateHorizontalRow("Top", card, 14f, false);
                     ClubConfig peekClub = _world.TryGetClub(peek.ActiveClubId);
                     Sprite avSprite = UIStyle.ResolvePlayerPortrait(peek, peekClub);
-                    UIStyle.CreateSpriteThumbnail("Av", top, avSprite, 82f, UIStyle.AccentCyanFocus);
+                    UIStyle.CreateSpriteThumbnail("Av", top, avSprite, 86f, sum.isManagerMode ? UIStyle.AccentPurple : UIStyle.AccentCyanFocus);
 
                     RectTransform metaCol = UIStyle.CreateRect("MetaCol", top);
                     metaCol.gameObject.AddComponent<LayoutElement>().flexibleWidth = 1f;
                     VerticalLayoutGroup mv = metaCol.gameObject.AddComponent<VerticalLayoutGroup>();
                     mv.spacing = 4f;
-                    string tag = sum.isManagerMode ? "MANAGER" : (sum.isRetired ? "RETIRED" : sum.positionLabel);
+                    string tag = sum.isManagerMode ? "HEAD COACH" : (sum.isRetired ? "LEGEND RETIRED" : sum.positionLabel);
                     UIStyle.CreateEyebrow(metaCol, $"SLOT {slot}  •  {tag}  •  AGE {sum.age}", sum.isManagerMode ? UIStyle.AccentPurple : UIStyle.AccentCyanFocus);
 
                     RectTransform nameFlagRow = UIStyle.CreateHorizontalRow("NFRow", metaCol, 8f, false);
-                    if (peek != null) UIStyle.CreateFlagIcon("Flg", nameFlagRow, peek.nationality, 34f, 23f);
-                    UIStyle.CreateText("Name", nameFlagRow, sum.playerName, 25, UIStyle.TextPrimary, TextAnchor.MiddleLeft, FontStyle.Bold);
+                    UIStyle.CreateFlagIcon("Flg", nameFlagRow, peek.nationality, 36f, 24f);
+                    UIStyle.CreateText("Name", nameFlagRow, sum.playerName.ToUpperInvariant(), 25, Color.white, TextAnchor.MiddleLeft, FontStyle.Bold, dropShadow: true, outline: true);
 
-                    UIStyle.CreateText("Club", metaCol, $"{sum.clubName}  •  Season {sum.seasonNumber}, Week {sum.currentWeek}", 18, UIStyle.TextSecondary);
+                    RectTransform clubLine = UIStyle.CreateHorizontalRow("CLine", metaCol, 8f, false);
+                    if (peekClub != null) UIStyle.CreateClubCrest("Cr", clubLine, peekClub, 32f, peek.GetClubTier(peek.ActiveClubId));
+                    UIStyle.CreateText("Club", clubLine, $"{sum.clubName}  •  S{sum.seasonNumber} WK {sum.currentWeek}", 17, UIStyle.TextSecondary, TextAnchor.MiddleLeft, FontStyle.Bold);
 
-                    if (peekClub != null) UIStyle.CreateClubCrest("Cr", top, peekClub, 48f, peek != null ? peek.GetClubTier(peek.ActiveClubId) : 3);
-                    UIStyle.CreateText("Ovr", top, sum.overall.ToString(), 38, UIStyle.AccentGold, TextAnchor.MiddleRight, FontStyle.Bold, useMono: true);
+                    UIStyle.CreateOvrShield("SlotOvr", top, sum.overall, sum.isManagerMode ? "MGR" : sum.positionLabel, 70f, 82f);
 
                     RectTransform btnRow = UIStyle.CreateHorizontalRow("Actions", card, 12f);
-                    UIStyle.CreatePrimaryButton("ContinueBtn", btnRow, "CONTINUE CAREER", () =>
+                    UIStyle.CreatePrimaryButton("ContinueBtn", btnRow, "PLAY CAREER", () =>
                     {
+                        UISoundFX.PlayConfirm();
                         CareerSaveData loaded = ConfigAndSaveService.LoadCareer(slotCapture);
                         if (loaded != null)
                         {
                             _engine = new CareerEngine(_world, _mod, loaded);
                             _leagueFilterTier = _engine.GetUserDivisionTier();
+                            SyncSelectedLeagueToUserClub();
                             _activeTab = CareerTab.Home;
                             _clubSubTab = ClubSubTab.PitchXI;
                             _socialCarouselIndex = 0;
                             EnterCareerHub();
                         }
-                    }, 68f, iconKey: "ball");
+                    }, 74f, iconKey: "ball", addSheen: true);
 
                     Button delBtn = UIStyle.CreateDangerButton("DeleteBtn", btnRow, "DELETE", () =>
                     {
                         ConfigAndSaveService.DeleteCareer(slotCapture);
                         ShowToast($"Slot {slotCapture} deleted.");
                         ShowTitleScreen();
-                    }, 68f);
-                    delBtn.GetComponent<LayoutElement>().preferredWidth = 160f;
+                    }, 74f);
+                    delBtn.GetComponent<LayoutElement>().preferredWidth = 158f;
                     delBtn.GetComponent<LayoutElement>().flexibleWidth = 0f;
                 }
                 else
@@ -111,11 +102,12 @@ namespace PitchLegend.UI
                     eCol.gameObject.AddComponent<LayoutElement>().flexibleWidth = 1f;
                     VerticalLayoutGroup ev = eCol.gameObject.AddComponent<VerticalLayoutGroup>();
                     ev.spacing = 4f;
-                    UIStyle.CreateEyebrow(eCol, $"SLOT {slot}");
-                    UIStyle.CreateText("EmptyTitle", eCol, "Empty Career Slot", 22, UIStyle.TextSecondary, TextAnchor.MiddleLeft, FontStyle.Bold);
+                    UIStyle.CreateEyebrow(eCol, $"CAREER SLOT {slot}", UIStyle.AccentGold);
+                    UIStyle.CreateText("EmptyTitle", eCol, "START NEW FOOTBALL LEGACY", 21, UIStyle.TextPrimary, TextAnchor.MiddleLeft, FontStyle.Bold, dropShadow: true);
 
-                    Button newBtn = UIStyle.CreateSecondaryButton("NewBtn", emptyRow, "+ NEW CAREER", () =>
+                    Button newBtn = UIStyle.CreatePrestigeButton("NewBtn", emptyRow, "+ NEW PRO", () =>
                     {
+                        UISoundFX.PlayConfirm();
                         _selectedSlotForCreate = slotCapture;
                         _draftAgeManualOverride = false;
                         _draftOriginIndex = 0;
@@ -124,15 +116,15 @@ namespace PitchLegend.UI
                         _draftAppearance.isCustom = true;
                         _createScrollPos = 1f;
                         ShowCreatePlayerScreen();
-                    }, 62f);
-                    newBtn.GetComponent<LayoutElement>().minWidth = 230f;
-                    newBtn.GetComponent<LayoutElement>().preferredWidth = 230f;
+                    }, 66f);
+                    newBtn.GetComponent<LayoutElement>().minWidth = 220f;
+                    newBtn.GetComponent<LayoutElement>().preferredWidth = 220f;
                 }
             }
         }
 
         // =====================================================================
-        // 2. MODULAR CHARACTER CREATOR, 28-NATION FLAG PICKER & STARTING AGE
+        // 2. MODULAR CHARACTER CREATOR, 48-NATION FLAG PICKER & STARTING AGE
         // =====================================================================
         private void ShowCreatePlayerScreen()
         {
@@ -175,29 +167,84 @@ namespace PitchLegend.UI
             _draftAge = Mathf.Clamp(_draftAge, 16, 28);
 
             string currentNat = nats[_draftNatIndex];
-            CareerEngine previewEng = new CareerEngine(_world, _mod, null, seed: 1);
-            CareerSaveData previewSave = previewEng.CreateNewCareer(_selectedSlotForCreate, _draftName, currentNat, previewPos, previewArch, previewOrigin, _draftAge, _draftAppearance);
+            PlayerStats previewStats = new PlayerStats();
+            int baseSh = 50, basePa = 50, baseDr = 50, basePc = 52, basePh = 48, baseDf = 46;
+            switch (previewPos)
+            {
+                case PlayerPosition.ST: baseSh += 7; basePc += 4; baseDr += 3; baseDf -= 8; break;
+                case PlayerPosition.LW:
+                case PlayerPosition.RW: basePc += 8; baseDr += 7; baseSh += 3; baseDf -= 7; break;
+                case PlayerPosition.CAM: basePa += 7; baseDr += 6; baseSh += 4; baseDf -= 5; break;
+                case PlayerPosition.CM: basePa += 6; basePh += 4; baseDr += 3; baseDf += 3; break;
+                case PlayerPosition.CDM: baseDf += 7; basePh += 6; basePa += 4; baseSh -= 5; break;
+                case PlayerPosition.CB: baseDf += 9; basePh += 8; baseSh -= 9; baseDr -= 6; break;
+                case PlayerPosition.LB:
+                case PlayerPosition.RB: basePc += 6; baseDf += 6; basePh += 4; baseSh -= 5; break;
+                case PlayerPosition.GK: baseDf += 10; basePh += 7; basePa += 2; baseSh -= 12; baseDr -= 8; break;
+            }
+            switch (previewArch)
+            {
+                case PlayerArchetype.Finisher: baseSh += 6; basePc += 2; break;
+                case PlayerArchetype.Playmaker: basePa += 6; baseDr += 4; break;
+                case PlayerArchetype.Speedster: basePc += 7; baseDr += 4; break;
+                case PlayerArchetype.Wall: baseDf += 6; basePh += 6; break;
+                case PlayerArchetype.AllRounder: baseSh += 2; basePa += 2; baseDr += 2; basePc += 2; basePh += 2; baseDf += 2; break;
+            }
+            if (previewOrigin == OriginStory.GreatExpectations) { baseSh += 3; basePa += 3; baseDr += 3; basePc += 3; basePh += 3; baseDf += 3; }
+            else if (previewOrigin == OriginStory.ClimbToTheTop) { baseSh -= 2; basePa -= 2; baseDr -= 2; basePc -= 2; basePh -= 2; baseDf -= 2; }
+            else if (previewOrigin == OriginStory.ReturnToGlory) { basePa += 4; basePh += 4; baseDf += 4; }
+            int agePol = Mathf.Clamp((_draftAge - 17) / 2, 0, 4);
+            basePa += agePol; basePh += agePol;
+            if (previewPos == PlayerPosition.CB || previewPos == PlayerPosition.LB || previewPos == PlayerPosition.RB || previewPos == PlayerPosition.CDM || previewPos == PlayerPosition.GK) baseDf += agePol;
+            else baseSh += agePol;
 
-            // Live FUT Card Preview (updates dynamically with Custom Portrait, Flag, Age & Origin!)
-            PlayerCardWidget.Build(content, _draftName, currentNat, previewPos, previewSave.GetOverall(), previewSave.stats, null, 3, false, height: 345f, customAppearance: _draftAppearance);
+            previewStats.shooting = new AttributeValue(baseSh);
+            previewStats.passing = new AttributeValue(basePa);
+            previewStats.dribbling = new AttributeValue(baseDr);
+            previewStats.pace = new AttributeValue(basePc);
+            previewStats.physical = new AttributeValue(basePh);
+            previewStats.defending = new AttributeValue(baseDf);
 
-            // 1. SIMS / FC / FM MODULAR CHARACTER STUDIO
+            UIStyle.CreateRibbonHeader(content, "PRO FOOTBALL CHARACTER CREATION STUDIO", UIStyle.AccentCyanFocus);
+            Transform cardStage = UIStyle.CreateIllustratedCard("ProStage", content, "bg_locker_room", out _, pad: 14, spacing: 8f, scrimAlpha: 0.48f);
+            PlayerCardWidget.Build(cardStage, _draftName, currentNat, previewPos, previewStats.CalculateOverall(previewPos), previewStats, null, 3,
+                _studioOutfitPreview == PortraitOutfitMode.ManagerSuit, height: 356f, customAppearance: _draftAppearance,
+                forcedOutfit: _studioOutfitPreview, showCaptainArmband: _studioCaptainPreview, showAging: _studioAgingPreview);
+
+            // Live Outfit / Captain / Aging Preview Bar right below card!
+            BuildStudioOutfitPreviewBar(cardStage, ShowCreatePlayerScreen);
+
+            // 1. MODULAR 512x512 PRO CHARACTER STUDIO (13 CATEGORIES + VISUAL GRIDS + 6 PRESETS!)
             UIStyle.CreateCard("CharStudioCard", content, out _, 18, 10f, UIStyle.SurfaceCardGlass);
             Transform csCard = content.Find("CharStudioCard");
             RectTransform csHdr = UIStyle.CreateHorizontalRow("CSHdr", csCard, 10f, false);
-            Text csTitle = UIStyle.CreateEyebrow(csHdr, "PRO CHARACTER CUSTOMIZATION STUDIO", UIStyle.AccentCyanFocus);
+            Text csTitle = UIStyle.CreateEyebrow(csHdr, "PRO CHARACTER STUDIO (13 CATEGORIES)", UIStyle.AccentCyanFocus);
             csTitle.gameObject.AddComponent<LayoutElement>().flexibleWidth = 1f;
-            Button rndBtn = UIStyle.CreateSecondaryButton("RndLook", csHdr, "Randomize Look", () =>
+            Button rndBtn = UIStyle.CreateSecondaryButton("RndLook", csHdr, "Randomize", () =>
             {
-                CharacterPortraitRenderer.Randomize(_draftAppearance);
+                CharacterPortraitRenderer.Randomize(_draftAppearance, unlockedFreeOnly: true);
                 ShowCreatePlayerScreen();
             }, 44f);
-            rndBtn.GetComponent<LayoutElement>().minWidth = 195f;
-            rndBtn.GetComponent<LayoutElement>().preferredWidth = 195f;
+            rndBtn.GetComponent<LayoutElement>().minWidth = 165f;
+            rndBtn.GetComponent<LayoutElement>().preferredWidth = 165f;
 
-            BuildCharacterCustomizerControls(csCard, _draftAppearance, ShowCreatePlayerScreen);
+            // 6 Instant Archetype Preset Chips (2 rows of 3)
+            UIStyle.CreateEyebrow(csCard, "INSTANT PRO LOOK PRESETS", UIStyle.TextMuted);
+            for (int pr = 0; pr < CharacterPortraitRenderer.PresetNames.Length; pr += 3)
+            {
+                RectTransform pRow = UIStyle.CreateHorizontalRow($"PresetRow_{pr}", csCard, 6f);
+                for (int k = pr; k < Mathf.Min(pr + 3, CharacterPortraitRenderer.PresetNames.Length); k++)
+                {
+                    int pIdx = k;
+                    UIStyle.CreateButton($"Pre_{pIdx}", pRow, CharacterPortraitRenderer.PresetNames[pIdx],
+                        UIStyle.SurfaceElevated, UIStyle.AccentGold, 14,
+                        () => { CharacterPortraitRenderer.ApplyPreset(_draftAppearance, pIdx); ShowCreatePlayerScreen(); }, 40f);
+                }
+            }
 
-            // 2. IDENTITY, TAPPABLE 28-COUNTRY FLAG MODAL & STARTING AGE
+            BuildCharacterCustomizerControls(csCard, _draftAppearance, ShowCreatePlayerScreen, isInCareerBarber: false);
+
+            // 2. IDENTITY, TAPPABLE 48-COUNTRY FLAG MODAL & STARTING AGE
             UIStyle.CreateCard("IdCard", content, out _, 20, 12f, UIStyle.SurfaceCardGlass);
             Transform idCard = content.Find("IdCard");
             UIStyle.CreateEyebrow(idCard, "PLAYER IDENTITY");
@@ -205,13 +252,12 @@ namespace PitchLegend.UI
             nameInput.onValueChanged.AddListener(v => _draftName = v);
 
             UIStyle.CreateDivider(idCard);
-            UIStyle.CreateEyebrow(idCard, "NATIONALITY  •  TAP COUNTRY TO OPEN FLAG SELECTOR");
+            UIStyle.CreateEyebrow(idCard, "NATIONALITY  •  TAP COUNTRY TO OPEN 48-NATION FLAG SELECTOR");
             RectTransform natRow = UIStyle.CreateHorizontalRow("NatRow", idCard, 10f, false);
             Button prevNat = UIStyle.CreateSecondaryButton("PrevNat", natRow, "<", () => { _draftNatIndex = (_draftNatIndex - 1 + nats.Count) % nats.Count; ShowCreatePlayerScreen(); }, 64f);
             prevNat.GetComponent<LayoutElement>().minWidth = 76f;
             prevNat.GetComponent<LayoutElement>().preferredWidth = 76f;
 
-            // Tappable Center Country Flag Button -> Opens Full 28-Country Flag Grid Popup!
             Image natBtnBg = UIStyle.CreatePanel("NatPickerBtn", natRow, UIStyle.SurfaceElevated, true);
             Sprite focusSp = UIStyle.LoadUISprite("card_focus_cyan");
             if (focusSp != null) { natBtnBg.sprite = focusSp; natBtnBg.type = Image.Type.Sliced; natBtnBg.color = Color.white; }
@@ -240,13 +286,13 @@ namespace PitchLegend.UI
             UIStyle.CreateFlagIcon("CurFlag", natBtnBg.transform, currentNat, 52f, 35f);
             Text natLbl = UIStyle.CreateText("NatVal", natBtnBg.transform, $"{currentNat.ToUpperInvariant()}  ▾", 21, UIStyle.TextPrimary, TextAnchor.MiddleLeft, FontStyle.Bold);
             natLbl.gameObject.AddComponent<LayoutElement>().flexibleWidth = 1f;
-            UIStyle.CreateText("TapHint", natBtnBg.transform, "28 FLAGS", 13, UIStyle.AccentCyanFocus, TextAnchor.MiddleRight, FontStyle.Bold, useMono: true);
+            UIStyle.CreateText("TapHint", natBtnBg.transform, $"{nats.Count} FLAGS", 13, UIStyle.AccentCyanFocus, TextAnchor.MiddleRight, FontStyle.Bold, useMono: true);
 
             Button nextNat = UIStyle.CreateSecondaryButton("NextNat", natRow, ">", () => { _draftNatIndex = (_draftNatIndex + 1) % nats.Count; ShowCreatePlayerScreen(); }, 64f);
             nextNat.GetComponent<LayoutElement>().minWidth = 76f;
             nextNat.GetComponent<LayoutElement>().preferredWidth = 76f;
 
-            // STARTING AGE (16..28) + ORIGIN STORY AUTO-SYNC!
+            // STARTING AGE
             UIStyle.CreateDivider(idCard);
             int originRecAge = ConfigAndSaveService.GetOriginDefaultAge(previewOrigin);
             string ageSyncTag = !_draftAgeManualOverride
@@ -290,9 +336,9 @@ namespace PitchLegend.UI
                 !_draftAgeManualOverride ? UIStyle.BgCanvas : UIStyle.TextSecondary, 15,
                 () => { _draftAgeManualOverride = false; _draftAge = originRecAge; ShowCreatePlayerScreen(); }, 46f);
 
-            string agePerkNote = _draftAge <= 18
-                ? "Youth Wonderkid Window: +18% Training XP growth until Age 21 & maximum career longevity."
-                : $"Seasoned Pro Maturity: +({Mathf.Clamp((_draftAge - 17) / 2, 0, 4)}) extra Starting Stat Polish & stronger immediate European Club Offers!";
+            string agePerkNote = _draftAge <= 19
+                ? "Wonderkid Window (Ages 16-19): +18% Training XP, Kopa Trophy eligibility & Lamine Yamal Senior NT Fast-Track potential!"
+                : $"Seasoned Pro Maturity: +({agePol}) Starting Stat Polish & immediate stepping-stone readiness.";
             UIStyle.CreateText("AgeNote", idCard, agePerkNote, 15, UIStyle.TextSecondary);
 
             // 3. POSITION, ARCHETYPE & ORIGIN STORY CARD
@@ -344,9 +390,10 @@ namespace PitchLegend.UI
             }
             UIStyle.CreateText("OrigDesc", roleCard, ConfigAndSaveService.GetOriginStoryDesc(previewOrigin), 16, UIStyle.TextSecondary);
 
-            // 4. LAUNCH SCOUTING SHOWCASE & GLOBAL CLUB OFFERS POPUP!
-            UIStyle.CreatePrimaryButton("StartBtn", content, "ENTER SCOUTING SHOWCASE & VIEW CLUB OFFERS", () =>
+            // 4. LAUNCH PLAYABLE 2D GLOBAL SCOUTING TRIAL SHOWCASE!
+            UIStyle.CreatePrimaryButton("StartBtn", content, "ENTER GLOBAL SCOUTING TRIAL SHOWCASE", () =>
             {
+                UISoundFX.PlayConfirm();
                 CareerSaveData newSave = _engine.CreateNewCareer(
                     _selectedSlotForCreate,
                     _draftName,
@@ -356,14 +403,14 @@ namespace PitchLegend.UI
                     previewOrigin,
                     _draftAge,
                     _draftAppearance);
-                newSave.awaitingOpeningClubChoice = true;
                 ConfigAndSaveService.SaveCareer(newSave);
                 _leagueFilterTier = _engine.GetUserDivisionTier();
+                SyncSelectedLeagueToUserClub();
                 _activeTab = CareerTab.Home;
                 _clubSubTab = ClubSubTab.PitchXI;
                 _socialCarouselIndex = 0;
                 EnterCareerHub();
-            }, 82f, iconKey: "ball");
+            }, 88f, iconKey: "ball", addSheen: true);
 
             UIStyle.CreateGhostButton("BackBtn", content, "Back to Save Slots", UIStyle.TextSecondary, ShowTitleScreen, 56f, iconKey: "back");
 
@@ -371,93 +418,197 @@ namespace PitchLegend.UI
             sr.verticalNormalizedPosition = Mathf.Clamp01(_createScrollPos);
         }
 
-        // Reusable Sims / FC / FM Character Customization Studio Controls
-        private void BuildCharacterCustomizerControls(Transform parent, CharacterAppearance app, Action onChanged)
+        private void BuildStudioOutfitPreviewBar(Transform parent, Action onChanged)
         {
-            RectTransform subRow = UIStyle.CreateHorizontalRow("AvSubTabs", parent, 8f);
-            AvatarSubTab[] tabs = { AvatarSubTab.FaceSkin, AvatarSubTab.HairBeard, AvatarSubTab.EyesFlair };
-            string[] labels = { "FACE & SKIN", "HAIR & BEARD", "EYES & FLAIR" };
+            RectTransform oRow = UIStyle.CreateHorizontalRow("OutfitPrevRow", parent, 6f);
+            PortraitOutfitMode[] modes = { PortraitOutfitMode.AutoClub, PortraitOutfitMode.NationalTeam, PortraitOutfitMode.GalaTuxedo, PortraitOutfitMode.ManagerSuit };
+            string[] mNames = { "CLUB KIT", "TIMNAS", "GALA TUX", "MANAGER" };
+            for (int i = 0; i < modes.Length; i++)
+            {
+                PortraitOutfitMode md = modes[i];
+                bool sel = _studioOutfitPreview == md;
+                UIStyle.CreateButton($"OM_{md}", oRow, mNames[i],
+                    sel ? UIStyle.AccentCyanFocus : UIStyle.SurfaceCard,
+                    sel ? UIStyle.BgCanvas : UIStyle.TextSecondary, 13,
+                    () => { _studioOutfitPreview = md; onChanged?.Invoke(); }, 38f);
+            }
+
+            RectTransform tRow = UIStyle.CreateHorizontalRow("OutfitToggleRow", parent, 6f);
+            UIStyle.CreateButton("PrevCapt", tRow, _studioCaptainPreview ? "CAPTAIN ARMBAND: ON ★" : "CAPTAIN ARMBAND: OFF",
+                _studioCaptainPreview ? UIStyle.AccentGold : UIStyle.SurfaceCard,
+                _studioCaptainPreview ? UIStyle.BgCanvas : UIStyle.TextMuted, 13,
+                () => { _studioCaptainPreview = !_studioCaptainPreview; onChanged?.Invoke(); }, 36f);
+            UIStyle.CreateButton("PrevAge", tRow, _studioAgingPreview ? "VETERAN 35Y PREVIEW: ON" : "VETERAN 35Y PREVIEW: OFF",
+                _studioAgingPreview ? UIStyle.AccentPurple : UIStyle.SurfaceCard,
+                _studioAgingPreview ? Color.white : UIStyle.TextMuted, 13,
+                () => { _studioAgingPreview = !_studioAgingPreview; onChanged?.Invoke(); }, 36f);
+        }
+
+        private void BuildCharacterCustomizerControls(Transform parent, CharacterAppearance app, Action onChanged, bool isInCareerBarber)
+        {
+            RectTransform subRow = UIStyle.CreateHorizontalRow("AvSubTabs", parent, 5f);
+            AvatarSubTab[] tabs = { AvatarSubTab.Face, AvatarSubTab.EyesNose, AvatarSubTab.HairBeard, AvatarSubTab.FlairInk, AvatarSubTab.KitAge };
+            string[] labels = { "FACE", "EYES/NOSE", "HAIR/BEARD", "FLAIR/INK", "KIT/AGE" };
             for (int i = 0; i < tabs.Length; i++)
             {
                 AvatarSubTab t = tabs[i];
                 bool act = _avatarSubTab == t;
                 UIStyle.CreateButton($"AST_{t}", subRow, labels[i],
-                    act ? UIStyle.SurfaceElevated : UIStyle.SurfaceCard,
-                    act ? UIStyle.AccentCyanFocus : UIStyle.TextMuted, 15,
-                    () => { _avatarSubTab = t; onChanged?.Invoke(); }, 48f);
+                    act ? UIStyle.AccentCyanFocus : UIStyle.SurfaceCard,
+                    act ? UIStyle.BgCanvas : UIStyle.TextMuted, 13,
+                    () => { _avatarSubTab = t; onChanged?.Invoke(); }, 46f);
             }
 
-            if (_avatarSubTab == AvatarSubTab.FaceSkin)
+            if (_avatarSubTab == AvatarSubTab.Face)
             {
-                UIStyle.CreateEyebrow(parent, $"SKIN TONE  •  {CharacterPortraitRenderer.SkinToneNames[Mathf.Clamp(app.skinTone, 0, 7)]}");
-                BuildColorSwatchBar(parent, "SkinSw", SkinSwatchHex, app.skinTone, idx => { app.skinTone = idx; onChanged?.Invoke(); });
+                int skIdx = Mathf.Clamp(app.skinTone, 0, CharacterPortraitRenderer.SkinToneNames.Length - 1);
+                UIStyle.CreateEyebrow(parent, $"SKIN TONE (10)  •  {CharacterPortraitRenderer.SkinToneNames[skIdx]}");
+                BuildColorSwatchGrid(parent, "SkinSw", CharacterPortraitRenderer.SkinHexes, app.skinTone, 5, idx => { app.skinTone = idx; onChanged?.Invoke(); });
 
-                AddStepperSelector(parent, "FACE & JAWLINE", CharacterPortraitRenderer.FaceShapeNames, app.faceShape,
+                BuildChipSelectorGrid(parent, "FACE & JAWLINE (6)", CharacterPortraitRenderer.FaceShapeNames, app.faceShape, 3,
                     idx => { app.faceShape = idx; onChanged?.Invoke(); });
+
+                BuildChipSelectorGrid(parent, "EXPRESSION & MOUTH (6)", CharacterPortraitRenderer.MouthStyleNames, app.mouthStyle, 3,
+                    idx => { app.mouthStyle = idx; onChanged?.Invoke(); });
+            }
+            else if (_avatarSubTab == AvatarSubTab.EyesNose)
+            {
+                BuildChipSelectorGrid(parent, "EYE SHAPE (6)", CharacterPortraitRenderer.EyeShapeNames, app.eyeShape, 3,
+                    idx => { app.eyeShape = idx; onChanged?.Invoke(); });
+
+                int ecIdx = Mathf.Clamp(app.eyeColor, 0, CharacterPortraitRenderer.EyeColorNames.Length - 1);
+                UIStyle.CreateEyebrow(parent, $"EYE COLOR (8)  •  {CharacterPortraitRenderer.EyeColorNames[ecIdx]}");
+                BuildColorSwatchGrid(parent, "EyeSw", CharacterPortraitRenderer.EyeHexes, app.eyeColor, 8, idx => { app.eyeColor = idx; onChanged?.Invoke(); });
+
+                BuildChipSelectorGrid(parent, "EYEBROWS & SLITS (6)", CharacterPortraitRenderer.EyebrowNames, app.eyebrowStyle, 3,
+                    idx => { app.eyebrowStyle = idx; onChanged?.Invoke(); });
+
+                BuildChipSelectorGrid(parent, "NOSE STRUCTURE (5)", CharacterPortraitRenderer.NoseStyleNames, app.noseStyle, 3,
+                    idx => { app.noseStyle = idx; onChanged?.Invoke(); });
             }
             else if (_avatarSubTab == AvatarSubTab.HairBeard)
             {
-                AddStepperSelector(parent, "HAIRSTYLE", CharacterPortraitRenderer.HairStyleNames, app.hairStyle,
-                    idx => { app.hairStyle = idx; onChanged?.Invoke(); });
+                BuildChipSelectorGrid(parent, "MODERN HAIRSTYLES (16)", CharacterPortraitRenderer.HairStyleNames, app.hairStyle, 4,
+                    idx => { app.hairStyle = idx; onChanged?.Invoke(); }, compactFont: 12);
 
-                UIStyle.CreateEyebrow(parent, $"HAIR COLOR  •  {CharacterPortraitRenderer.HairColorNames[Mathf.Clamp(app.hairColor, 0, 7)]}");
-                BuildColorSwatchBar(parent, "HairSw", HairSwatchHex, app.hairColor, idx => { app.hairColor = idx; onChanged?.Invoke(); });
+                int hcIdx = Mathf.Clamp(app.hairColor, 0, CharacterPortraitRenderer.HairColorNames.Length - 1);
+                UIStyle.CreateEyebrow(parent, $"HAIR COLOR (12 • INCL. VIP OMBRE & DYES)  •  {CharacterPortraitRenderer.HairColorNames[hcIdx]}");
+                BuildColorSwatchGrid(parent, "HairSw", CharacterPortraitRenderer.HairSwatchPreviewHexes, app.hairColor, 6, idx =>
+                {
+                    if (isInCareerBarber && !_engine.IsBarberStyleUnlocked("HAIR_COLOR", idx))
+                    {
+                        BarberStyleItem lk = _engine.FindBarberLock("HAIR_COLOR", idx);
+                        ShowToast($"VIP Barber Style: {lk?.displayName} — unlock below for ${lk?.cost:N0} or free at {lk?.freeAtFans:N0} Fans!", 2.8f);
+                        return;
+                    }
+                    if (!isInCareerBarber && idx >= 8)
+                    {
+                        ShowToast("VIP Barber Dye unlocks in Career Barber Studio (by Fame or Cash)!", 2.4f);
+                        return;
+                    }
+                    app.hairColor = idx;
+                    onChanged?.Invoke();
+                }, lockChecker: idx => isInCareerBarber ? !_engine.IsBarberStyleUnlocked("HAIR_COLOR", idx) : idx >= 8);
 
-                AddStepperSelector(parent, "FACIAL HAIR", CharacterPortraitRenderer.FacialHairNames, app.facialHair,
-                    idx => { app.facialHair = idx; onChanged?.Invoke(); });
+                BuildChipSelectorGrid(parent, "FACIAL HAIR & BEARDS (8)", CharacterPortraitRenderer.FacialHairNames, app.facialHair, 4,
+                    idx => { app.facialHair = idx; onChanged?.Invoke(); }, compactFont: 12);
+            }
+            else if (_avatarSubTab == AvatarSubTab.FlairInk)
+            {
+                BuildChipSelectorGrid(parent, "FACE DETAILS & SCARS (7)", CharacterPortraitRenderer.FaceDetailNames, app.faceDetail, 3,
+                    idx => { app.faceDetail = idx; onChanged?.Invoke(); });
+
+                BuildChipSelectorGrid(parent, "ACCESSORIES, MASK & TATTOOS (9)", CharacterPortraitRenderer.AccessoryNames, app.accessory, 3, idx =>
+                {
+                    bool isVip = idx == 3 || idx >= 5;
+                    if (isInCareerBarber && !_engine.IsBarberStyleUnlocked("ACCESSORY", idx))
+                    {
+                        BarberStyleItem lk = _engine.FindBarberLock("ACCESSORY", idx);
+                        ShowToast($"VIP Flair: {lk?.displayName} — unlock in Barber Vault below (${lk?.cost:N0} or {lk?.freeAtFans:N0} Fans)!", 2.8f);
+                        return;
+                    }
+                    if (!isInCareerBarber && isVip)
+                    {
+                        ShowToast("VIP Carbon Mask, Studs & Tattoos unlock during your career in VIP Barber Studio!", 2.5f);
+                        return;
+                    }
+                    app.accessory = idx;
+                    onChanged?.Invoke();
+                }, lockChecker: idx => isInCareerBarber ? !_engine.IsBarberStyleUnlocked("ACCESSORY", idx) : (idx == 3 || idx >= 5));
             }
             else
             {
-                AddStepperSelector(parent, "EYE COLOR", CharacterPortraitRenderer.EyeColorNames, app.eyeColor,
-                    idx => { app.eyeColor = idx; onChanged?.Invoke(); });
-                AddStepperSelector(parent, "EYEBROWS", CharacterPortraitRenderer.EyebrowNames, app.eyebrowStyle,
-                    idx => { app.eyebrowStyle = idx; onChanged?.Invoke(); });
-                AddStepperSelector(parent, "ON-PITCH ACCESSORY", CharacterPortraitRenderer.AccessoryNames, app.accessory,
-                    idx => { app.accessory = idx; onChanged?.Invoke(); });
+                BuildChipSelectorGrid(parent, "JERSEY PATTERN STYLE (5)", CharacterPortraitRenderer.KitPatternNames, app.kitPattern, 3,
+                    idx => { app.kitPattern = idx; onChanged?.Invoke(); });
+
+                UIStyle.CreateDivider(parent, 4f);
+                UIStyle.CreateEyebrow(parent, "DYNAMIC CAREER AGING (AGE 32+)", UIStyle.AccentGold);
+                UIStyle.CreateButton("AgeToggleBtn", parent,
+                    app.enableAging ? "SUBTLE VETERAN AGING AT AGE 32+: ENABLED ✓" : "SUBTLE VETERAN AGING AT AGE 32+: DISABLED",
+                    app.enableAging ? UIStyle.SurfaceElevated : UIStyle.SurfaceCard,
+                    app.enableAging ? UIStyle.AccentEmerald : UIStyle.TextMuted, 15,
+                    () => { app.enableAging = !app.enableAging; onChanged?.Invoke(); }, 50f);
             }
         }
 
-        private void BuildColorSwatchBar(Transform parent, string name, string[] hexes, int selectedIdx, Action<int> onPick)
+        private void BuildColorSwatchGrid(Transform parent, string name, string[] hexes, int selectedIdx, int perRow, Action<int> onPick, Func<int, bool> lockChecker = null)
         {
-            RectTransform row = UIStyle.CreateHorizontalRow(name, parent, 10f);
-            for (int i = 0; i < hexes.Length; i++)
+            for (int r = 0; r < hexes.Length; r += perRow)
             {
-                int idx = i;
-                bool sel = idx == selectedIdx;
-                Image outer = UIStyle.CreatePanel($"Sw_{i}", row, sel ? UIStyle.AccentCyanFocus : UIStyle.BorderSubtle, true);
-                LayoutElement le = outer.gameObject.AddComponent<LayoutElement>();
-                le.minHeight = 52f;
-                le.preferredHeight = 52f;
+                RectTransform row = UIStyle.CreateHorizontalRow($"{name}_{r}", parent, 8f);
+                int end = Mathf.Min(r + perRow, hexes.Length);
+                for (int i = r; i < end; i++)
+                {
+                    int idx = i;
+                    bool sel = idx == selectedIdx;
+                    bool locked = lockChecker != null && lockChecker(idx);
+                    Image outer = UIStyle.CreatePanel($"Sw_{i}", row, sel ? UIStyle.AccentCyanFocus : (locked ? UIStyle.AccentGold : UIStyle.BorderSubtle), true);
+                    LayoutElement le = outer.gameObject.AddComponent<LayoutElement>();
+                    le.minHeight = 46f;
+                    le.preferredHeight = 46f;
 
-                Image inner = UIStyle.CreatePanel("ColorFill", outer.transform, UIStyle.Hex(hexes[i]), true);
-                UIStyle.StretchFill(inner.rectTransform, sel ? 4f : 2f, sel ? 4f : 2f, sel ? 4f : 2f, sel ? 4f : 2f);
-                inner.raycastTarget = false;
+                    Image inner = UIStyle.CreatePanel("ColorFill", outer.transform, UIStyle.Hex(hexes[i]), true);
+                    UIStyle.StretchFill(inner.rectTransform, sel ? 4f : 2f, sel ? 4f : 2f, sel ? 4f : 2f, sel ? 4f : 2f);
+                    inner.raycastTarget = false;
 
-                Button b = outer.gameObject.AddComponent<Button>();
-                b.targetGraphic = outer;
-                outer.gameObject.AddComponent<ButtonPunch>();
-                b.onClick.AddListener(() => onPick?.Invoke(idx));
+                    if (locked)
+                    {
+                        Text vipTag = UIStyle.CreateText("Vip", outer.transform, "VIP", 12, Color.white, TextAnchor.MiddleCenter, FontStyle.Bold, useMono: true, dropShadow: true, outline: true);
+                        UIStyle.StretchFill(vipTag.rectTransform);
+                    }
+                    else if (sel)
+                    {
+                        Text chk = UIStyle.CreateText("Chk", outer.transform, "✓", 18, Color.white, TextAnchor.MiddleCenter, FontStyle.Bold, dropShadow: true, outline: true);
+                        UIStyle.StretchFill(chk.rectTransform);
+                    }
+
+                    Button b = outer.gameObject.AddComponent<Button>();
+                    b.targetGraphic = outer;
+                    outer.gameObject.AddComponent<ButtonPunch>();
+                    b.onClick.AddListener(() => onPick?.Invoke(idx));
+                }
             }
         }
 
-        private void AddStepperSelector(Transform parent, string title, string[] options, int currentIndex, Action<int> onSelect)
+        private void BuildChipSelectorGrid(Transform parent, string title, string[] options, int currentIndex, int perRow, Action<int> onSelect, int compactFont = 13, Func<int, bool> lockChecker = null)
         {
-            int n = options.Length;
-            int clamped = ((currentIndex % n) + n) % n;
-            RectTransform row = UIStyle.CreateHorizontalRow($"Step_{title}", parent, 10f, false);
-            Text lbl = UIStyle.CreateEyebrow(row, title, UIStyle.TextSecondary);
-            lbl.gameObject.AddComponent<LayoutElement>().minWidth = 170f;
-
-            Button prev = UIStyle.CreateSecondaryButton("Prev", row, "<", () => onSelect((clamped - 1 + n) % n), 50f);
-            prev.GetComponent<LayoutElement>().minWidth = 68f;
-            prev.GetComponent<LayoutElement>().preferredWidth = 68f;
-
-            Text val = UIStyle.CreateText("Val", row, options[clamped], 19, UIStyle.TextPrimary, TextAnchor.MiddleCenter, FontStyle.Bold);
-            val.gameObject.AddComponent<LayoutElement>().flexibleWidth = 1f;
-
-            Button next = UIStyle.CreateSecondaryButton("Next", row, ">", () => onSelect((clamped + 1) % n), 50f);
-            next.GetComponent<LayoutElement>().minWidth = 68f;
-            next.GetComponent<LayoutElement>().preferredWidth = 68f;
+            int clamped = Mathf.Clamp(currentIndex, 0, options.Length - 1);
+            UIStyle.CreateEyebrow(parent, $"{title}  •  {options[clamped]}", UIStyle.TextSecondary);
+            for (int r = 0; r < options.Length; r += perRow)
+            {
+                RectTransform row = UIStyle.CreateHorizontalRow($"Grid_{title}_{r}", parent, 6f);
+                int end = Mathf.Min(r + perRow, options.Length);
+                for (int i = r; i < end; i++)
+                {
+                    int idx = i;
+                    bool sel = idx == clamped;
+                    bool locked = lockChecker != null && lockChecker(idx);
+                    string lbl = locked ? $"★ {options[idx]}" : options[idx];
+                    Color bgCol = sel ? UIStyle.AccentCyanFocus : (locked ? UIStyle.PrestigeSurface : UIStyle.SurfaceElevated);
+                    Color txtCol = sel ? UIStyle.BgCanvas : (locked ? UIStyle.AccentGold : UIStyle.TextPrimary);
+                    UIStyle.CreateButton($"Chip_{idx}", row, lbl, bgCol, txtCol, compactFont, () => onSelect?.Invoke(idx), 44f);
+                }
+            }
         }
     }
 }

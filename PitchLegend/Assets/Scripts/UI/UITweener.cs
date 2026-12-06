@@ -4,28 +4,95 @@ using UnityEngine.UI;
 
 namespace PitchLegend.UI
 {
-    public class ButtonPunch : MonoBehaviour, IPointerDownHandler, IPointerUpHandler, IPointerExitHandler
+    public class ButtonPunch : MonoBehaviour, IPointerEnterHandler, IPointerDownHandler, IPointerUpHandler, IPointerExitHandler
     {
+        public bool PlaySound = true;
         private Vector3 _targetScale = Vector3.one;
+        private bool _hovering;
 
         private void Update()
         {
-            transform.localScale = Vector3.Lerp(transform.localScale, _targetScale, Mathf.Clamp01(Time.unscaledDeltaTime * 22f));
+            transform.localScale = Vector3.Lerp(transform.localScale, _targetScale, Mathf.Clamp01(Time.unscaledDeltaTime * 24f));
+        }
+
+        public void OnPointerEnter(PointerEventData eventData)
+        {
+            _hovering = true;
+            _targetScale = new Vector3(1.018f, 1.018f, 1f);
         }
 
         public void OnPointerDown(PointerEventData eventData)
         {
-            _targetScale = new Vector3(0.95f, 0.95f, 1f);
+            _targetScale = new Vector3(0.955f, 0.935f, 1f);
+            if (PlaySound) UISoundFX.PlayClick();
         }
 
         public void OnPointerUp(PointerEventData eventData)
         {
-            _targetScale = Vector3.one;
+            _targetScale = _hovering ? new Vector3(1.015f, 1.015f, 1f) : Vector3.one;
         }
 
         public void OnPointerExit(PointerEventData eventData)
         {
+            _hovering = false;
             _targetScale = Vector3.one;
+        }
+    }
+
+    // Subtle AAA game CTA breathing pulse (motion-safe < 2.5% amplitude)
+    public class PulseGlow : MonoBehaviour
+    {
+        public float Speed = 2.8f;
+        public float ScaleAmp = 0.018f;
+        public float AlphaMin = 0.72f;
+        public float AlphaMax = 1.0f;
+        public bool AnimateAlpha = false;
+        private Graphic _graphic;
+
+        private void Awake() => _graphic = GetComponent<Graphic>();
+
+        private void Update()
+        {
+            float s = 0.5f + 0.5f * Mathf.Sin(Time.unscaledTime * Speed);
+            if (ScaleAmp > 0f)
+            {
+                float sc = 1f + (s - 0.5f) * 2f * ScaleAmp;
+                transform.localScale = new Vector3(sc, sc, 1f);
+            }
+            if (AnimateAlpha && _graphic != null)
+            {
+                Color c = _graphic.color;
+                c.a = Mathf.Lerp(AlphaMin, AlphaMax, s);
+                _graphic.color = c;
+            }
+        }
+    }
+
+    // Diagonal light-sweep gloss highlight for Hero CTA buttons & Legend cards
+    public class SheenSweep : MonoBehaviour
+    {
+        public float Period = 3.6f;
+        public float SweepDuration = 0.65f;
+        private RectTransform _bar;
+
+        public void Init(RectTransform bar) => _bar = bar;
+
+        private void Update()
+        {
+            if (_bar == null) return;
+            float cycle = Time.unscaledTime % Period;
+            if (cycle <= SweepDuration)
+            {
+                float t = cycle / SweepDuration;
+                float x = Mathf.Lerp(-0.35f, 1.35f, t);
+                _bar.anchorMin = new Vector2(x - 0.14f, 0f);
+                _bar.anchorMax = new Vector2(x + 0.14f, 1f);
+                _bar.gameObject.SetActive(true);
+            }
+            else if (_bar.gameObject.activeSelf)
+            {
+                _bar.gameObject.SetActive(false);
+            }
         }
     }
 
@@ -33,7 +100,7 @@ namespace PitchLegend.UI
     {
         private CanvasGroup _cg;
         private float _elapsed;
-        private const float Duration = 0.14f;
+        private const float Duration = 0.16f;
 
         private void Awake()
         {
@@ -50,14 +117,16 @@ namespace PitchLegend.UI
         {
             if (_cg == null) _cg = GetComponent<CanvasGroup>() ?? gameObject.AddComponent<CanvasGroup>();
             _elapsed = 0f;
-            _cg.alpha = 0.15f;
+            _cg.alpha = 0.12f;
         }
 
         private void Update()
         {
             if (_cg == null || _elapsed >= Duration) return;
             _elapsed += Time.unscaledDeltaTime;
-            _cg.alpha = Mathf.Clamp01(0.15f + (_elapsed / Duration) * 0.85f);
+            float t = Mathf.Clamp01(_elapsed / Duration);
+            float easeOut = 1f - Mathf.Pow(1f - t, 3f);
+            _cg.alpha = Mathf.Clamp01(0.12f + easeOut * 0.88f);
         }
     }
 

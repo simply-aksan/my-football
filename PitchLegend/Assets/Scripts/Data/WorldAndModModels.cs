@@ -44,6 +44,37 @@ namespace PitchLegend.Data
     }
 
     [Serializable]
+    public class NationConfig
+    {
+        public string name;
+        public string code;
+        public Confederation confederation;
+        public int rating = 74;
+        public bool isAsean;
+    }
+
+    [Serializable]
+    public class LeagueConfig
+    {
+        public string id;
+        public string name;
+        public string shortName;
+        public string country;
+        public Confederation confederation;
+        public int tier = 1;
+        public int legacyTier = 2;
+        public float leagueCoefficient = 1.0f;
+        public int promoteCount;
+        public int relegateCount;
+        public string promoteToLeagueId;
+        public string relegateToLeagueId;
+        public int continentalSpots;
+        public int baseSalaryMin;
+        public int baseSalaryMax;
+        public int championPrize;
+    }
+
+    [Serializable]
     public class DivisionConfig
     {
         public int tier;
@@ -64,6 +95,7 @@ namespace PitchLegend.Data
         public string id;
         public string name;
         public string shortName;
+        public string leagueId;
         public int divisionTier;
         public int rating;
         public int facilities;
@@ -106,12 +138,58 @@ namespace PitchLegend.Data
     [Serializable]
     public class WorldConfig
     {
+        public int worldVersion = 6;
         public string worldName;
-        public string continentalCupName;
-        public string nationalCupName = "National FA Cup";
+        public string continentalCupName = "UEFA Champions League";
+        public string nationalCupName = "Domestic FA Cup";
         public List<string> nationalities = new List<string>();
+        public List<NationConfig> nations = new List<NationConfig>();
+        public List<LeagueConfig> leagues = new List<LeagueConfig>();
         public List<DivisionConfig> divisions = new List<DivisionConfig>();
         public List<ClubConfig> clubs = new List<ClubConfig>();
+
+        [NonSerialized] private Dictionary<string, ClubConfig> _clubLookup;
+        [NonSerialized] private Dictionary<string, LeagueConfig> _leagueLookup;
+        [NonSerialized] private Dictionary<string, NationConfig> _nationLookup;
+
+        public void RebuildLookups()
+        {
+            _clubLookup = new Dictionary<string, ClubConfig>(clubs != null ? clubs.Count : 16);
+            if (clubs != null)
+            {
+                for (int i = 0; i < clubs.Count; i++)
+                {
+                    if (clubs[i] != null && !string.IsNullOrEmpty(clubs[i].id))
+                        _clubLookup[clubs[i].id] = clubs[i];
+                }
+            }
+
+            _leagueLookup = new Dictionary<string, LeagueConfig>(leagues != null ? leagues.Count : 12);
+            if (leagues != null)
+            {
+                for (int i = 0; i < leagues.Count; i++)
+                {
+                    if (leagues[i] != null && !string.IsNullOrEmpty(leagues[i].id))
+                        _leagueLookup[leagues[i].id] = leagues[i];
+                }
+            }
+
+            _nationLookup = new Dictionary<string, NationConfig>(nations != null ? nations.Count : 48, StringComparer.OrdinalIgnoreCase);
+            if (nations != null)
+            {
+                for (int i = 0; i < nations.Count; i++)
+                {
+                    if (nations[i] != null && !string.IsNullOrEmpty(nations[i].name))
+                        _nationLookup[nations[i].name] = nations[i];
+                }
+            }
+        }
+
+        private void EnsureLookups()
+        {
+            if (_clubLookup == null || (_clubLookup.Count != (clubs != null ? clubs.Count : 0)))
+                RebuildLookups();
+        }
 
         public DivisionConfig GetDivision(int tier)
         {
@@ -122,14 +200,43 @@ namespace PitchLegend.Data
             return divisions.Count > 0 ? divisions[0] : null;
         }
 
+        public LeagueConfig TryGetLeague(string leagueId)
+        {
+            if (string.IsNullOrEmpty(leagueId)) return null;
+            EnsureLookups();
+            return _leagueLookup != null && _leagueLookup.TryGetValue(leagueId, out LeagueConfig lg) ? lg : null;
+        }
+
+        public LeagueConfig GetLeague(string leagueId)
+        {
+            LeagueConfig exact = TryGetLeague(leagueId);
+            if (exact != null) return exact;
+            return leagues != null && leagues.Count > 0 ? leagues[0] : null;
+        }
+
+        public NationConfig GetNation(string nationName)
+        {
+            if (!string.IsNullOrEmpty(nationName))
+            {
+                EnsureLookups();
+                if (_nationLookup != null && _nationLookup.TryGetValue(nationName.Trim(), out NationConfig nc))
+                    return nc;
+            }
+            return new NationConfig
+            {
+                name = string.IsNullOrEmpty(nationName) ? "Indonesia" : nationName,
+                code = !string.IsNullOrEmpty(nationName) && nationName.Length >= 3 ? nationName.Substring(0, 3).ToUpperInvariant() : "NAT",
+                confederation = Confederation.AFC,
+                rating = 72,
+                isAsean = nationName == "Indonesia" || nationName == "Thailand" || nationName == "Malaysia" || nationName == "Vietnam"
+            };
+        }
+
         public ClubConfig TryGetClub(string clubId)
         {
             if (string.IsNullOrEmpty(clubId)) return null;
-            for (int i = 0; i < clubs.Count; i++)
-            {
-                if (clubs[i].id == clubId) return clubs[i];
-            }
-            return null;
+            EnsureLookups();
+            return _clubLookup != null && _clubLookup.TryGetValue(clubId, out ClubConfig c) ? c : null;
         }
 
         public ClubConfig GetClub(string clubId)
@@ -139,8 +246,18 @@ namespace PitchLegend.Data
             if (exact != null) return exact;
             return clubs.Count > 0 ? clubs[0] : null;
         }
-    }
 
+        public static string GetContinentalCupTitle(Confederation conf)
+        {
+            switch (conf)
+            {
+                case Confederation.UEFA: return "UEFA Champions League";
+                case Confederation.AFC: return "AFC Champions League Elite";
+                case Confederation.Americas: return "Copa Americas Libertadores";
+                default: return "CAF Champions League";
+            }
+        }
+    }
 
     [Serializable]
     public class BusinessInvestmentConfig
@@ -155,5 +272,4 @@ namespace PitchLegend.Data
         public int personalityPoints;
         public string iconKey;
     }
-
 }
