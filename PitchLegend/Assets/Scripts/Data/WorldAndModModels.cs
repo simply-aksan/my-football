@@ -122,12 +122,21 @@ namespace PitchLegend.Data
             return divisions.Count > 0 ? divisions[0] : null;
         }
 
-        public ClubConfig GetClub(string clubId)
+        public ClubConfig TryGetClub(string clubId)
         {
+            if (string.IsNullOrEmpty(clubId)) return null;
             for (int i = 0; i < clubs.Count; i++)
             {
                 if (clubs[i].id == clubId) return clubs[i];
             }
+            return null;
+        }
+
+        public ClubConfig GetClub(string clubId)
+        {
+            if (string.IsNullOrEmpty(clubId)) return null;
+            ClubConfig exact = TryGetClub(clubId);
+            if (exact != null) return exact;
             return clubs.Count > 0 ? clubs[0] : null;
         }
     }

@@ -98,10 +98,13 @@ namespace PitchLegend.Simulation
         private void ScheduleMoments(int[] baseMins)
         {
             _keyMomentMinutes.Clear();
+            int prev = 0;
             for (int i = 0; i < baseMins.Length; i++)
             {
                 int jitter = _rng.Next(-3, 4);
-                _keyMomentMinutes.Enqueue(Mathf.Clamp(baseMins[i] + jitter, 7, 87));
+                int m = Mathf.Clamp(baseMins[i] + jitter, Mathf.Max(7, prev + 4), 87);
+                _keyMomentMinutes.Enqueue(m);
+                prev = m;
             }
         }
 
@@ -353,11 +356,25 @@ namespace PitchLegend.Simulation
 
             MatchMomentType type;
             double r = _rng.NextDouble();
-            if (isDefensivePos && r < 0.55) type = MatchMomentType.DefensiveDuel;
-            else if (r < 0.42) type = MatchMomentType.ShotOnGoal;
-            else if (r < 0.68) type = MatchMomentType.ThroughPass;
-            else if (r < 0.88) type = MatchMomentType.DribbleRun;
-            else type = MatchMomentType.FreeKick;
+            if (Save.position == PlayerPosition.GK)
+            {
+                type = r < 0.78 ? MatchMomentType.DefensiveDuel : MatchMomentType.ThroughPass;
+            }
+            else if (isDefensivePos)
+            {
+                if (r < 0.50) type = MatchMomentType.DefensiveDuel;
+                else if (r < 0.64) type = MatchMomentType.ShotOnGoal;
+                else if (r < 0.82) type = MatchMomentType.ThroughPass;
+                else if (r < 0.94) type = MatchMomentType.DribbleRun;
+                else type = MatchMomentType.FreeKick;
+            }
+            else
+            {
+                if (r < 0.42) type = MatchMomentType.ShotOnGoal;
+                else if (r < 0.68) type = MatchMomentType.ThroughPass;
+                else if (r < 0.88) type = MatchMomentType.DribbleRun;
+                else type = MatchMomentType.FreeKick;
+            }
 
             MatchKeyMoment m = new MatchKeyMoment { minute = minute, momentType = type };
 
@@ -437,11 +454,14 @@ namespace PitchLegend.Simulation
                 {
                     float defB = GetPsBonus(PlayStyleId.SlideTackle, 0.08f, 0.15f, out string defTag);
                     string tDef = CombineTag(defTag);
-                    m.headline = $"{minute}' • CRUCIAL DEFENSIVE DUEL!";
-                    m.narrative = "The opposition striker bears down on goal! One stop could save the match.";
-                    m.options.Add(new MatchChoiceOption { label = "Timed Slide Tackle", description = $"Win the ball cleanly (Defending){TagSuffix(tDef)}", successChance = CalcOdds(st.defending.level, 0.64f, 0.03f, defB), isDefense = true, playStyleTag = tDef, personalityLean = PersonalityType.Heartbeat });
-                    m.options.Add(new MatchChoiceOption { label = "Shoulder Charge", description = $"Muscle striker off the ball (Physical){TagSuffix(clutchTag)}", successChance = CalcOdds(st.physical.level, 0.62f, 0.02f, 0f), isDefense = true, playStyleTag = clutchTag, personalityLean = PersonalityType.Heartbeat });
-                    m.options.Add(new MatchChoiceOption { label = "Intercept & Counter", description = $"Read pass & spark counter (Defending + Passing){TagSuffix(tDef)}", successChance = CalcOdds((st.defending.level + st.passing.level) * 0.5f, 0.56f, 0f, defB), isDefense = true, isAssistPlay = true, playStyleTag = tDef, personalityLean = PersonalityType.Virtuoso });
+                    bool isGk = Save.position == PlayerPosition.GK;
+                    m.headline = isGk ? $"{minute}' • 1v1 GOALKEEPER SAVE!" : $"{minute}' • CRUCIAL DEFENSIVE DUEL!";
+                    m.narrative = isGk
+                        ? "The opposition striker breaks through one-on-one in the box! Make the decisive stop!"
+                        : "The opposition striker bears down on goal! One stop could save the match.";
+                    m.options.Add(new MatchChoiceOption { label = isGk ? "Reflex Diving Save" : "Timed Slide Tackle", description = isGk ? $"Full-stretch tip around the post (Defending){TagSuffix(tDef)}" : $"Win the ball cleanly (Defending){TagSuffix(tDef)}", successChance = CalcOdds(st.defending.level, 0.64f, 0.03f, defB), isDefense = true, playStyleTag = tDef, personalityLean = PersonalityType.Heartbeat });
+                    m.options.Add(new MatchChoiceOption { label = isGk ? "Rush & Smother Ball" : "Shoulder Charge", description = isGk ? $"Narrow the angle & block shot (Physical){TagSuffix(clutchTag)}" : $"Muscle striker off the ball (Physical){TagSuffix(clutchTag)}", successChance = CalcOdds(st.physical.level, 0.62f, 0.02f, 0f), isDefense = true, playStyleTag = clutchTag, personalityLean = PersonalityType.Heartbeat });
+                    m.options.Add(new MatchChoiceOption { label = isGk ? "Catch & Long Counter Throw" : "Intercept & Counter", description = isGk ? $"Claim ball & launch instant break (Defending + Passing){TagSuffix(tDef)}" : $"Read pass & spark counter (Defending + Passing){TagSuffix(tDef)}", successChance = CalcOdds((st.defending.level + st.passing.level) * 0.5f, 0.56f, 0f, defB), isDefense = true, isAssistPlay = true, playStyleTag = tDef, personalityLean = PersonalityType.Virtuoso });
                     break;
                 }
             }
@@ -675,7 +695,7 @@ namespace PitchLegend.Simulation
                 userRating = userPlayed ? UserRating : 0f,
                 userMotm = motm,
                 staminaSpent = staminaCost,
-                xpEarned = Mathf.Max(15f, xp),
+                xpEarned = userPlayed ? Mathf.Max(15f, xp) : 0f,
                 userInjuredInMatch = injuredInMatch,
                 injuryWeeks = injWeeks,
                 isWorldCupMatch = Context.isWorldCupMatch,

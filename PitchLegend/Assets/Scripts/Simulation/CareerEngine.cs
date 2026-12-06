@@ -87,18 +87,24 @@ namespace PitchLegend.Simulation
             string nationality,
             PlayerPosition position,
             PlayerArchetype archetype,
-            OriginStory originStory = OriginStory.CleanSlate)
+            OriginStory originStory = OriginStory.CleanSlate,
+            int customStartingAge = 0,
+            CharacterAppearance customAppearance = null)
         {
+            int startAge = customStartingAge >= 16
+                ? Mathf.Clamp(customStartingAge, 16, 28)
+                : ConfigAndSaveService.GetOriginDefaultAge(originStory);
+
             CareerSaveData data = new CareerSaveData
             {
-                saveVersion = 3,
+                saveVersion = 4,
                 slotIndex = Mathf.Clamp(slotIndex, 1, 3),
                 playerName = string.IsNullOrWhiteSpace(playerName) ? "Alex Pratama" : playerName.Trim(),
                 nationality = string.IsNullOrWhiteSpace(nationality) ? "Indonesia" : nationality,
                 position = position,
                 archetype = archetype,
                 originStory = originStory,
-                age = originStory == OriginStory.ReturnToGlory ? 19 : 16,
+                age = startAge,
                 seasonNumber = 1,
                 currentWeek = 1,
                 stamina = 100f,
@@ -106,14 +112,26 @@ namespace PitchLegend.Simulation
                 coachTrust = originStory == OriginStory.GreatExpectations ? 54f : 46f,
                 money = originStory == OriginStory.GreatExpectations ? 15000 : 5000,
                 fans = originStory == OriginStory.GreatExpectations ? 1750 : 250,
-                trainingSessionsLeftThisWeek = 2
+                trainingSessionsLeftThisWeek = 2,
+                appearance = customAppearance != null ? customAppearance.Clone() : new CharacterAppearance()
             };
 
             InitializeStartingStats(data.stats, position, archetype);
             ApplyOriginStoryModifiers(data, originStory);
 
+            // Experienced starting age bonus (+1 maturity per 2 years above 17)
+            int agePolish = Mathf.Clamp((startAge - 17) / 2, 0, 4);
+            if (agePolish > 0)
+            {
+                data.stats.passing.level = Mathf.Min(99, data.stats.passing.level + agePolish);
+                data.stats.physical.level = Mathf.Min(99, data.stats.physical.level + agePolish);
+                if (position == PlayerPosition.CB || position == PlayerPosition.LB || position == PlayerPosition.RB || position == PlayerPosition.CDM || position == PlayerPosition.GK)
+                    data.stats.defending.level = Mathf.Min(99, data.stats.defending.level + agePolish);
+                else
+                    data.stats.shooting.level = Mathf.Min(99, data.stats.shooting.level + agePolish);
+            }
+
             data.clubStates.Clear();
-            List<ClubConfig> div3Clubs = new List<ClubConfig>();
             for (int i = 0; i < World.clubs.Count; i++)
             {
                 ClubConfig c = World.clubs[i];
@@ -124,36 +142,33 @@ namespace PitchLegend.Simulation
                     rating = c.rating,
                     facilities = c.facilities
                 });
-                if (c.divisionTier == 3) div3Clubs.Add(c);
             }
 
-            ClubConfig startClub = div3Clubs.Count > 0
-                ? div3Clubs[_rng.Next(div3Clubs.Count)]
-                : World.clubs[World.clubs.Count - 1];
+            Save = data;
+            EnsureClubSquadsPopulated(true);
+            GenerateOpeningClubOffers();
 
+            // Pre-assign Offer #0 cleanly as default (while UI opens Opening Club Offers Popup for user to choose!)
+            OpeningClubOffer defOffer = Save.openingOffers.Count > 0 ? Save.openingOffers[0] : null;
+            ClubConfig startClub = defOffer != null ? World.GetClub(defOffer.clubId) : World.clubs[World.clubs.Count - 1];
             data.contract = new ContractData
             {
                 clubId = startClub.id,
-                weeklySalary = 2800,
-                goalBonus = 500,
-                weeksRemaining = 24,
-                role = SquadRole.Rotation
+                weeklySalary = defOffer != null ? defOffer.weeklySalary : 3200,
+                goalBonus = defOffer != null ? defOffer.goalBonus : 600,
+                weeksRemaining = 36,
+                role = defOffer != null ? defOffer.promisedRole : SquadRole.Starter
             };
 
-            Save = data;
             InitializeSeasonWorld(Save);
-            EnsureClubSquadsPopulated(true);
             SyncUserInClubSquad();
             AutoEquipUnlockedPlayStyles();
             RefreshSponsorOffers();
-            AddNews($"Signed Youth Contract at {startClub.name}!",
-                $"[{ConfigAndSaveService.GetOriginStoryTitle(originStory)}] Age {Save.age} {Save.position} {Save.playerName} joins {startClub.name} in Liga 1!");
-            AddSocialPost("@Liga1Insider", "Liga 1 Transfer Watch", startClub.shortName, startClub.primaryColor,
-                $"OFFICIAL: {startClub.name} unveil {Save.age}-year-old {Save.position} {Save.playerName} ({ConfigAndSaveService.GetOriginStoryTitle(originStory)}). Can this kid win a starting spot? #PitchLegend #{startClub.shortName}",
-                _rng.Next(420, 1850));
-            AddSocialPost("@EuroScoutHQ", "Global Scouting Wire", "WORLD", "#10B981",
-                $"New season kicks off across European Super Elite, European Challengers, and Liga 1! Real Madrid (90) & Man City (89) start as title favorites.",
-                _rng.Next(3200, 9400));
+            AddNews($"Scouting Showcase Complete ({Save.playerName}, Age {Save.age})",
+                $"[{ConfigAndSaveService.GetOriginStoryTitle(originStory)}] {Save.openingOffers.Count} clubs across global leagues tabled contract offers for OVR {Save.GetOverall()} {Save.position}!");
+            AddSocialPost("@EuroScoutHQ", "Global Scouting Wire", "SHOWCASE", "#10B981",
+                $"SCOUT REPORT: {Save.age}-year-old {Save.nationality} {Save.position} {Save.playerName} (OVR {Save.GetOverall()}) has {Save.openingOffers.Count} club offers on the table ahead of Matchday 1! #PitchLegend",
+                _rng.Next(1200, 7400), "evt_scouting_trial");
             return Save;
         }
 
@@ -267,7 +282,7 @@ namespace PitchLegend.Simulation
             int facilities = Save.GetClubFacilities(Save.contract.clubId, club != null ? club.facilities : 1);
             float facilityBonus = 1f + (facilities - 1) * 0.14f;
             float ageFactor = Save.age <= 21 ? 1.18f : (Save.age <= 28 ? 1.0f : 0.85f);
-            float baseXp = 38f * facilityBonus * ageFactor * GetOriginXpMultiplier() * GetPersonalityXpMultiplier() * GetShopXpMultiplier() * Mod.xpMultiplier;
+            float baseXp = 38f * facilityBonus * ageFactor * GetTotalXpMultiplier();
 
             AttributeValue attr = Save.stats.GetByTraining(type);
             int levelUps = attr.AddXp(baseXp);
@@ -487,7 +502,7 @@ namespace PitchLegend.Simulation
 
             if (outcome != null && outcome.fixture != null)
             {
-                ApplyFixtureResult(outcome.fixture, outcome.homeGoals, outcome.awayGoals);
+                ApplyFixtureResult(outcome.fixture, outcome.homeGoals, outcome.awayGoals, outcome.userPlayed ? outcome.userGoals : 0, outcome.userPlayed ? outcome.userAssists : 0);
                 if (outcome.isManagerMatch) ApplyManagerMatchResult(outcome);
                 else ApplyUserMatchRewards(outcome);
 
@@ -496,7 +511,7 @@ namespace PitchLegend.Simulation
                     outcome.fixture.competition == CompetitionType.NationalCupSF ||
                     outcome.fixture.competition == CompetitionType.NationalCupFinal)
                 {
-                    ResolveNationalCupMatch(outcome.fixture);
+                    ResolveNationalCupMatch(outcome.fixture, outcome);
                 }
             }
 
@@ -600,6 +615,7 @@ namespace PitchLegend.Simulation
             EvaluateTargetClubProgress();
             CheckNationalTeamCallUp();
             CheckWeeklyTransfersAndEvents();
+            TryTriggerDynamicStoryPopup();
             TryTriggerWeeklyDilemma();
             GenerateWeeklyWorldSocialPost();
             Save.currentMatchObjectives.Clear();
@@ -665,7 +681,7 @@ namespace PitchLegend.Simulation
             long fanGain = Math.Max(0, (long)((outcome.userGoals * 220 + outcome.userAssists * 120 + (outcome.userMotm ? 450 : 50)) * tierMult * fanMult));
             Save.fans += fanGain;
 
-            float matchXp = Mathf.Max(14f, outcome.xpEarned) * GetOriginXpMultiplier() * GetPersonalityXpMultiplier() * GetShopXpMultiplier() * Mod.xpMultiplier;
+            float matchXp = Mathf.Max(14f, outcome.xpEarned) * GetTotalXpMultiplier();
             DistributeMatchXp(matchXp);
 
             // Apply Personality earned from match decisions & performance
@@ -697,6 +713,8 @@ namespace PitchLegend.Simulation
             SyncUserInClubSquad(outcome.userRating);
             EvaluateTargetClubProgress();
             GeneratePostMatchSocialBuzz(outcome);
+            if (outcome.userGoals >= 2 || outcome.isRivalryMatch)
+                TryTriggerDynamicStoryPopup(outcome);
         }
 
         private void EvaluateMonthlyAward(int week)
@@ -899,6 +917,7 @@ namespace PitchLegend.Simulation
                 if (Save.transferOffers[i].id == offerId) { found = Save.transferOffers[i]; break; }
             if (found == null) return "Offer expired.";
 
+            string oldClubId = Save.contract.clubId;
             Save.contract.clubId = found.clubId;
             Save.contract.weeklySalary = found.weeklySalary;
             Save.contract.goalBonus = found.goalBonus;
@@ -908,6 +927,29 @@ namespace PitchLegend.Simulation
             Save.morale = Mathf.Clamp(Save.morale + 12f, 0f, 100f);
             Save.contractRenewalAvailable = false;
             Save.transferOffers.Clear();
+            Save.currentMatchObjectives.Clear();
+
+            // Re-align any unplayed National Cup fixture for the user's new club (avoid cup-tie orphan)
+            if (Save.nationalCup != null && Save.nationalCup.active && !Save.nationalCup.userEliminated)
+            {
+                for (int i = 0; i < Save.fixtures.Count; i++)
+                {
+                    FixtureData fx = Save.fixtures[i];
+                    if (fx.played) continue;
+                    bool isCup = fx.competition == CompetitionType.NationalCupQF || fx.competition == CompetitionType.NationalCupSF || fx.competition == CompetitionType.NationalCupFinal;
+                    if (!isCup) continue;
+                    if (fx.homeClubId == oldClubId)
+                    {
+                        fx.homeClubId = found.clubId;
+                        if (fx.awayClubId == found.clubId) fx.awayClubId = PickRandomOpponentClub(found.clubId).id;
+                    }
+                    else if (fx.awayClubId == oldClubId)
+                    {
+                        fx.awayClubId = found.clubId;
+                        if (fx.homeClubId == found.clubId) fx.homeClubId = PickRandomOpponentClub(found.clubId).id;
+                    }
+                }
+            }
 
             bool wasDreamClub = Save.targetClub != null && Save.targetClub.clubId == found.clubId;
             if (wasDreamClub)
@@ -949,6 +991,10 @@ namespace PitchLegend.Simulation
             if (Save == null) return "No active career.";
             Save.isRetired = true;
             Save.seasonEndedWaitingSummary = false;
+            Save.awaitingOpeningClubChoice = false;
+            if (Save.activeDilemma != null) Save.activeDilemma.active = false;
+            if (Save.pendingPopupEvent != null) Save.pendingPopupEvent.active = false;
+            Save.currentMatchObjectives.Clear();
             GenerateManagerJobOffers();
             AddNews("Legend Retires", $"{Save.playerName} retires at age {Save.age} with {Save.careerGoals} goals & {Save.careerTrophies} trophies. Coaching offers have arrived!");
             return "Retired! You can now transition into Manager Mode!";
@@ -1071,6 +1117,8 @@ namespace PitchLegend.Simulation
             Save.currentSeasonStats = new SeasonStats();
             Save.continentalCup = new CupBracketState();
             Save.worldCup = new WorldCupState();
+            if (Save.activeDilemma != null) Save.activeDilemma.active = false;
+            if (Save.pendingPopupEvent != null) Save.pendingPopupEvent.active = false;
 
             if (!Save.manager.isActive && Save.age >= 40)
             {
@@ -1083,6 +1131,8 @@ namespace PitchLegend.Simulation
                 Save.manager.seasonWins = 0;
                 Save.manager.seasonDraws = 0;
                 Save.manager.seasonLosses = 0;
+                Save.manager.monthWins = 0;
+                Save.manager.monthMatches = 0;
                 Save.manager.squadSessionsLeftThisWeek = 1;
                 Save.manager.clubBudget += (4 - GetUserDivisionTier()) * 800000;
                 RefreshManagerTransferMarket();
@@ -1282,7 +1332,7 @@ namespace PitchLegend.Simulation
             }
         }
 
-        private void ApplyFixtureResult(FixtureData f, int hg, int ag)
+        private void ApplyFixtureResult(FixtureData f, int hg, int ag, int userGoalsScored = 0, int userAssistsMade = 0)
         {
             f.played = true;
             f.homeGoals = hg;
@@ -1319,11 +1369,11 @@ namespace PitchLegend.Simulation
                 PushForm(home.recentForm, "D"); PushForm(away.recentForm, "D");
             }
 
-            // Update ALL 18-player club rosters for both clubs so every league stat is live & authentic!
+            // Update ALL 18-player club rosters for both clubs using exact user goals/assists so no phantom goals occur!
             bool userIsHome = !Save.manager.isActive && f.homeClubId == Save.contract.clubId;
             bool userIsAway = !Save.manager.isActive && f.awayClubId == Save.contract.clubId;
-            SimulateClubSquadStatsForMatch(f.homeClubId, hg, ag, userIsHome);
-            SimulateClubSquadStatsForMatch(f.awayClubId, ag, hg, userIsAway);
+            SimulateClubSquadStatsForMatch(f.homeClubId, hg, ag, userIsHome, userIsHome ? userGoalsScored : 0, userIsHome ? userAssistsMade : 0);
+            SimulateClubSquadStatsForMatch(f.awayClubId, ag, hg, userIsAway, userIsAway ? userGoalsScored : 0, userIsAway ? userAssistsMade : 0);
         }
 
         private static void PushForm(List<string> form, string res)

@@ -17,6 +17,8 @@ namespace PitchLegend.UI.Views
         private Image _clubCrestImg;
         private Text _clubNameText;
         private Text _metaLineText;
+        private SmoothProgressBar _trustBar;
+        private Image _trustBarFill;
 
         private Text _cashText;
         private Image _settingsIcon;
@@ -94,8 +96,10 @@ namespace PitchLegend.UI.Views
             tv.childControlWidth = true;
             tv.childControlHeight = true;
 
-            _clubNameText = UIStyle.CreateText("ClubName", txtCol, "Club Name", 23, UIStyle.TextPrimary, TextAnchor.MiddleLeft, FontStyle.Bold);
-            _metaLineText = UIStyle.CreateText("MetaLine", txtCol, "S1 • WK 1/18 • DIV 3 #1", 16, UIStyle.TextSecondary, TextAnchor.MiddleLeft, FontStyle.Normal, useMono: true);
+            _clubNameText = UIStyle.CreateText("ClubName", txtCol, "Club Name", 22, UIStyle.TextPrimary, TextAnchor.MiddleLeft, FontStyle.Bold);
+            _metaLineText = UIStyle.CreateText("MetaLine", txtCol, "S1 • WK 1/18 • DIV 3 #1", 15, UIStyle.TextSecondary, TextAnchor.MiddleLeft, FontStyle.Normal, useMono: true);
+            _trustBar = UIStyle.CreateSmoothProgressBar("TrustBar", txtCol, 0.5f, UIStyle.AccentEmerald, 6f);
+            _trustBarFill = _trustBar.transform.Find("Fill").GetComponent<Image>();
 
             // 3. RIGHT: Gold Cash Pill + Minimal Settings/Mods Icon Button
             Image cashPill = UIStyle.CreatePillBadge("CashPill", root, "$5K", UIStyle.SurfaceInset, UIStyle.AccentGold, 19, 170f, 52f, iconKey: "coin", useMono: true);
@@ -133,9 +137,16 @@ namespace PitchLegend.UI.Views
             int tier = engine.GetUserDivisionTier();
             int rank = engine.GetUserClubStandingRank();
 
-            Sprite avSp = UIStyle.LoadArtSprite(s.GetAvatarArtKey());
+            Sprite avSp = UIStyle.ResolvePlayerPortrait(s, club);
             if (avSp != null) _avatarArt.sprite = avSp;
-            _avatarFrame.color = isMgr ? UIStyle.AccentPurple : UIStyle.BorderHairline;
+            _avatarFrame.color = isMgr ? UIStyle.AccentPurple : UIStyle.AccentCyanFocus;
+
+            if (_trustBar != null && _trustBarFill != null)
+            {
+                float trustNorm = Mathf.Clamp01((isMgr ? s.manager.boardConfidence : s.coachTrust) / 100f);
+                _trustBar.SetTarget(trustNorm);
+                _trustBarFill.color = trustNorm >= 0.58f ? UIStyle.AccentEmerald : (trustNorm >= 0.35f ? UIStyle.AccentGold : UIStyle.AccentDanger);
+            }
 
             int ovrVal = isMgr ? s.GetClubRating(s.manager.clubId) : s.GetOverall();
             _ovrText.text = isMgr ? $"T{ovrVal}" : $"OVR {ovrVal}";

@@ -10,7 +10,7 @@ namespace PitchLegend.Editor
 {
     public static class PitchLegendTests
     {
-        [MenuItem("PitchLegend/Run Headless Simulation Tests (v3.0 M1)")]
+        [MenuItem("PitchLegend/Run Headless Simulation Tests (v4.1 Audit Suite)")]
         public static void RunHeadlessVerification()
         {
             int passed = 0;
@@ -38,7 +38,26 @@ namespace PitchLegend.Editor
             for (int i = 0; i < cardOvrs.Length; i++) if (ProceduralVectorAssets.GetPlayerCardFrame(cardOvrs[i]) != null) cardOk++;
             Assert(cardOk == cardOvrs.Length, "All 5 FUT-style tiered Player Card frames generated cleanly");
 
-            // 1. Verify all 42 Art sprites + 17 4x-AA UI sprites + 15 unique Shop item icon mappings
+            // Helper to assert exact 11 starters on all 30 clubs (and zero retired user ghosts in Manager Mode)
+            void AssertAllClubsElevenStarters(CareerEngine eng, string phase, bool expectNoUserAnywhere = false)
+            {
+                int badCount = 0;
+                int userGhostCount = 0;
+                for (int ci = 0; ci < eng.Save.clubSquads.Count; ci++)
+                {
+                    ClubSquadData csd = eng.Save.clubSquads[ci];
+                    int starters = 0;
+                    for (int pi = 0; pi < csd.players.Count; pi++)
+                    {
+                        if (csd.players[pi].isStarter) starters++;
+                        if (expectNoUserAnywhere && csd.players[pi].isUser) userGhostCount++;
+                    }
+                    if (starters != 11) badCount++;
+                }
+                Assert(badCount == 0 && userGhostCount == 0, $"[AUDIT] All 30 clubs have exact 11 starters after {phase} (bad={badCount}, userGhosts={userGhostCount})");
+            }
+
+            // 1. Verify all 52 Art sprites + 23 UI game plates + 28 Country Flags + 15 Shop item icons
             string[] artKeys =
             {
                 "bg_stadium_hero", "bg_matchday_tunnel", "bg_training_pitch", "bg_locker_room", "bg_awards_gala",
@@ -49,7 +68,9 @@ namespace PitchLegend.Editor
                 "item_speed_boots", "item_strike_boots", "item_gps_vest", "item_apex_boots",
                 "item_fitness_coach", "item_cryo_chamber", "item_video_analyst", "item_private_pitch",
                 "item_sport_car", "item_penthouse", "item_private_jet",
-                "item_energy_pack", "item_rehab_clinic", "item_charity_camp"
+                "item_energy_pack", "item_rehab_clinic", "item_charity_camp",
+                "evt_contract_signing", "evt_press_conference", "evt_locker_drama", "evt_luxury_gala", "evt_agent_office",
+                "evt_injury_medical", "evt_fan_ultras", "evt_scouting_trial", "evt_transfer_room", "bg_fc_hub_backdrop"
             };
             int loadedSprites = 0;
             for (int i = 0; i < artKeys.Length; i++)
@@ -58,13 +79,14 @@ namespace PitchLegend.Editor
                 if (sp != null) loadedSprites++;
                 else Debug.LogError($"[ART MISSING] Art/{artKeys[i]}");
             }
-            Assert(loadedSprites == artKeys.Length, $"All {artKeys.Length} custom Studio Art Sprites loaded cleanly from Resources/Art");
+            Assert(loadedSprites == artKeys.Length, $"All {artKeys.Length} custom Studio & Cutscene Art Sprites loaded cleanly from Resources/Art");
 
             string[] uiKeys =
             {
-                "card_hairline", "card_elevated", "btn_primary", "btn_secondary", "pill_hairline",
+                "card_hairline", "card_elevated", "card_focus_cyan", "btn_primary", "btn_secondary", "pill_hairline",
                 "nav_home", "nav_train", "nav_shop", "nav_league", "nav_club",
-                "ui_settings", "ui_ball", "ui_trophy", "ui_bolt", "ui_coin", "ui_back", "ui_star"
+                "ui_settings", "ui_ball", "ui_trophy", "ui_bolt", "ui_coin", "ui_back", "ui_star",
+                "pitch_shield_token", "pitch_shield_gold", "hex_playstyle_base", "hex_playstyle_plus", "pitch_board_vertical"
             };
             int uiLoaded = 0;
             for (int i = 0; i < uiKeys.Length; i++)
@@ -82,9 +104,46 @@ namespace PitchLegend.Editor
             }
             Assert(shopArtOk == shopCat.Count, $"All {shopCat.Count} Shop items resolve to valid bespoke Art sprites");
 
-            // 2. World & Mod Config + 30 Real 2025/26 Club Crests
+            // 2. World & Mod Config + 28 National Flags + 30 Real 2025/26 Club Crests
             WorldConfig world = ConfigAndSaveService.LoadWorldConfig(true);
-            Assert(world != null && world.clubs.Count == 30 && world.divisions.Count == 3 && world.GetClub("c_real_madrid") != null && world.GetClub("c_persib") != null, "WorldConfig loads 30 real 2025/26 clubs (Liga 1 Indonesia + European Challengers + European Super Elite)");
+            Assert(world != null && world.clubs.Count == 30 && world.divisions.Count == 3 && world.nationalities.Count == 28 && world.GetClub("c_real_madrid") != null && world.GetClub("c_persib") != null,
+                $"WorldConfig loads 30 real clubs & {world.nationalities.Count} countries");
+
+            // 2.1 Audit Regressions: Null-safe Economy, Legacy v2 Save Migration & Portrait LRU Cache
+            CareerEngine nullSaveEng = new CareerEngine(world, new ModConfig(), null);
+            Assert(Mathf.Approximately(nullSaveEng.GetSponsorPayoutMultiplier(), 1f), "[AUDIT] GetSponsorPayoutMultiplier() is null-safe when Save == null");
+            Assert(world.TryGetClub("nonexistent_club") == null && world.GetClub("") == null, "[AUDIT] WorldConfig TryGetClub/GetClub safely returns null for empty/missing IDs");
+
+            string legacyJson = "{\"saveVersion\":2,\"slotIndex\":3,\"playerName\":\"Legacy Hero\",\"avatarIndex\":2,\"contract\":{\"clubId\":\"c_pinewood\"},\"continentalCup\":{\"active\":true,\"championClubId\":\"c_solaris\"},\"nationalCup\":{\"active\":true,\"championClubId\":\"c_albion\"},\"clubSquads\":[{\"clubId\":\"c_pinewood\",\"players\":[]}]}";
+            System.IO.Directory.CreateDirectory(ConfigAndSaveService.PersistentDir);
+            System.IO.File.WriteAllText(ConfigAndSaveService.GetSaveSlotPath(3), legacyJson);
+            CareerSaveData migrated = ConfigAndSaveService.LoadCareer(3);
+            Assert(migrated != null && migrated.saveVersion == 4 && migrated.appearance != null && !migrated.appearance.isCustom,
+                "[AUDIT] Legacy v2/v3 save migration preserves static avatar (isCustom=false) and bumps saveVersion to 4");
+            Assert(migrated.contract.clubId == "c_persib" && migrated.continentalCup.championClubId == "c_real_madrid" && migrated.nationalCup.championClubId == "c_man_city" && migrated.clubSquads[0].clubId == "c_persib",
+                "[AUDIT] Legacy v2/v3 club ID migration covers contract, continentalCup, nationalCup & clubSquads");
+            ConfigAndSaveService.DeleteCareer(3);
+
+            int evictBefore = CharacterPortraitRenderer.EvictedPortraitCount;
+            for (int i = 0; i < 54; i++)
+            {
+                CharacterAppearance tmpApp = new CharacterAppearance { skinTone = i % 8, hairStyle = (i / 8) % 10, hairColor = i % 8, facialHair = i % 6 };
+                CharacterPortraitRenderer.GetPortrait(tmpApp, null, "Indonesia", false);
+            }
+            Assert(CharacterPortraitRenderer.CachedPortraitCount <= 48 && CharacterPortraitRenderer.EvictedPortraitCount > evictBefore,
+                $"[AUDIT] CharacterPortraitRenderer LRU eviction works cleanly (Cached={CharacterPortraitRenderer.CachedPortraitCount}, Evicted={CharacterPortraitRenderer.EvictedPortraitCount})");
+
+            int flagOk = 0;
+            for (int i = 0; i < world.nationalities.Count; i++)
+            {
+                if (UIStyle.LoadFlagSprite(world.nationalities[i]) != null) flagOk++;
+                else Debug.LogError($"[FLAG MISSING] {world.nationalities[i]}");
+            }
+            Assert(flagOk == world.nationalities.Count, $"All {flagOk} HD Country Flag sprites loaded cleanly for Country Picker Modal & FUT Cards");
+
+            CharacterAppearance testApp = new CharacterAppearance { skinTone = 3, faceShape = 1, hairStyle = 4, hairColor = 3, eyeColor = 2, eyebrowStyle = 1, facialHair = 3, accessory = 2 };
+            Sprite customPort = CharacterPortraitRenderer.GetPortrait(testApp, world.GetClub("c_real_madrid"), "Brazil", false);
+            Assert(customPort != null && customPort.texture.width == 192, "Modular CharacterPortraitRenderer composites layered custom avatar cleanly");
 
             int resCrestOk = 0;
             int crestOk = 0;
@@ -111,10 +170,101 @@ namespace PitchLegend.Editor
             ModConfig reloadedMod = ConfigAndSaveService.LoadModConfig();
             Assert(reloadedMod.forceWorldCupThisSeason && Mathf.Approximately(reloadedMod.xpMultiplier, 4.0f), "v2.0 ModConfig JSON save/load round-trip");
 
-            // 3. New Career (Origin Story) + Full 30-Club Squad Rosters + Economy/Shop/Investments/Agent/Sponsor
+            // 3. New Career (Custom Age + Custom Appearance + Multi-League Opening Club Offers + Dynamic Drama Popups!)
             CareerEngine engine = new CareerEngine(world, reloadedMod, null, seed: 2026);
-            CareerSaveData save = engine.CreateNewCareer(3, "Raka Saputra", "Indonesia", PlayerPosition.ST, PlayerArchetype.Finisher, OriginStory.ReturnToGlory);
-            Assert(save.age == 19 && save.originStory == OriginStory.ReturnToGlory && engine.GetUserDivisionTier() == 3 && save.fixtures.Count >= 271, "New career applies ReturnToGlory Origin Story (Age 19) + Div 3 league (270) + FA Cup");
+            CareerSaveData save = engine.CreateNewCareer(3, "Raka Saputra", "Brazil", PlayerPosition.ST, PlayerArchetype.Finisher, OriginStory.ReturnToGlory, customStartingAge: 21, customAppearance: testApp);
+            Assert(save.age == 21 && save.originStory == OriginStory.ReturnToGlory && save.openingOffers.Count == 4,
+                $"New career supports custom Starting Age ({save.age}) & generates {save.openingOffers.Count} multi-league Opening Club Offers");
+
+            // Accept an European Challenger / Super Elite opening offer (proving player is NOT forced into Liga 1!)
+            string euroOfferId = save.openingOffers[1].offerId; // Tier 2 European Talent Factory (e.g. Ajax / Benfica / Dortmund)
+            long cashBeforeSign = save.money;
+            string openSignMsg = engine.AcceptOpeningClubOffer(euroOfferId);
+            Assert(engine.GetUserDivisionTier() <= 2 && save.money > cashBeforeSign && save.fixtures.Count >= 271,
+                $"Accepting European Opening Offer starts career in Div {engine.GetUserDivisionTier()} with signing bonus ({openSignMsg})");
+
+            // Verify Dynamic Immersive Story Event Popup conditioned on Wealth/Fame/Skill + TransferRoom negotiation!
+            save.fans = 12000;
+            save.money = 120000;
+            int guardPopup = 0;
+            while ((save.pendingPopupEvent == null || !save.pendingPopupEvent.active) && guardPopup < 12)
+            {
+                engine.TryTriggerDynamicStoryPopup();
+                guardPopup++;
+            }
+            Assert(save.pendingPopupEvent != null && save.pendingPopupEvent.active && !string.IsNullOrEmpty(save.pendingPopupEvent.artKey),
+                $"Dynamic Story Popup Engine triggers wealth/fame-reactive cutscene event ({save.pendingPopupEvent.headline})");
+            string popRes = engine.ResolveStoryPopupEvent(0);
+            Assert(!save.pendingPopupEvent.active && !string.IsNullOrEmpty(popRes), $"Story Event Popup choice resolves with tangible career impact ({popRes})");
+
+            // [AUDIT] Story Event Popup $0 cash-exploit rejection test
+            save.money = 100;
+            save.pendingPopupEvent = new CareerStoryEvent
+            {
+                id = "pop_wealth_pitch",
+                headline = "Test Equity Pitch",
+                optionLabels = new[] { "Invest $35k", "Firmware $20k", "Free Clinic" },
+                optionSubtitles = new[] { "A", "B", "C" },
+                optionCosts = new[] { 35000, 20000, 0 },
+                active = true
+            };
+            string rejectMsg = engine.ResolveStoryPopupEvent(0);
+            Assert(save.pendingPopupEvent.active && save.money == 100 && rejectMsg.Contains("Insufficient"),
+                $"[AUDIT] Story Popup strictly rejects unaffordable cash option ({rejectMsg})");
+            string freeMsg = engine.ResolveStoryPopupEvent(2);
+            Assert(!save.pendingPopupEvent.active && !string.IsNullOrEmpty(freeMsg),
+                $"[AUDIT] Story Popup $0 free option resolves cleanly ({freeMsg})");
+
+            // [AUDIT] Verify exact 11 starters on all 30 clubs + formDelta survives leaderboard reads
+            AssertAllClubsElevenStarters(engine, "Opening Club Offer");
+            List<SquadMember> preReadSq = engine.GetClubSquad(save.ActiveClubId);
+            SquadMember meRow = null;
+            for (int i = 0; i < preReadSq.Count; i++) if (preReadSq[i].isUser) meRow = preReadSq[i];
+            if (meRow != null) meRow.formDelta = 3;
+            save.currentSeasonStats.appearances = 4;
+            save.currentSeasonStats.ratingSum = 26.0f; // avg 6.5 (would have clobbered formDelta -> 0 under old bug!)
+            engine.GetLeagueTopRatings(engine.GetUserDivisionTier(), 10);
+            Assert(meRow != null && meRow.formDelta == 3, "[AUDIT] Leaderboard reads preserve user formDelta without clobbering");
+            save.currentSeasonStats = new SeasonStats();
+            if (meRow != null) meRow.formDelta = 0;
+
+            // [AUDIT] Verify mid-season Transfer preserves exact 11 starters on BOTH old and new clubs!
+            string prevClubId = save.contract.clubId;
+            save.transferOffers.Add(new TransferOffer { id = "aud_tr", clubId = "c_liverpool", clubName = "Liverpool", divisionTier = 1, clubRating = 86, weeklySalary = 25000, goalBonus = 3000, contractWeeks = 36, promisedRole = SquadRole.Starter, expiresWeek = 20 });
+            engine.AcceptTransferOffer("aud_tr");
+            AssertAllClubsElevenStarters(engine, $"Mid-Season Transfer ({prevClubId} -> c_liverpool)");
+            // Transfer back to previous club so rest of test flow remains identical
+            save.transferOffers.Add(new TransferOffer { id = "aud_back", clubId = prevClubId, clubName = world.GetClub(prevClubId).name, divisionTier = save.GetClubTier(prevClubId), clubRating = save.GetClubRating(prevClubId), weeklySalary = 12000, goalBonus = 2000, contractWeeks = 36, promisedRole = SquadRole.Starter, expiresWeek = 20 });
+            engine.AcceptTransferOffer("aud_back");
+            AssertAllClubsElevenStarters(engine, "Transfer Back");
+
+            // [AUDIT] Verify MatchSimulator injured xpEarned == 0 AND GK position key moments never trigger DribbleRun/FreeKick
+            MatchContext injCtx = engine.PrepareCurrentWeekMatch();
+            injCtx.userInjured = true;
+            MatchSimulator injSim = new MatchSimulator(injCtx, save, reloadedMod, seed: 55);
+            MatchOutcome injOut = injSim.FastSimRemaining();
+            Assert(!injOut.userPlayed && Mathf.Approximately(injOut.xpEarned, 0f), "[AUDIT] Injured/unplayed MatchOutcome awards 0 XP instead of fake 15 XP");
+
+            CareerEngine gkEng = new CareerEngine(world, reloadedMod, null, seed: 99);
+            CareerSaveData gkSave = gkEng.CreateNewCareer(3, "Keeper Test", "Germany", PlayerPosition.GK, PlayerArchetype.Playmaker, OriginStory.CleanSlate, 20);
+            gkEng.AcceptOpeningClubOffer(gkSave.openingOffers[0].offerId);
+            MatchContext gkCtx = gkEng.PrepareCurrentWeekMatch();
+            gkCtx.userIsStarter = true;
+            MatchSimulator gkSim = new MatchSimulator(gkCtx, gkSave, reloadedMod, seed: 101);
+            bool gkBadMoment = false;
+            int gkGuard = 0;
+            while (!gkSim.IsFinished && gkGuard < 200)
+            {
+                if (gkSim.ActiveKeyMoment != null)
+                {
+                    if (gkSim.ActiveKeyMoment.momentType != MatchMomentType.DefensiveDuel && gkSim.ActiveKeyMoment.momentType != MatchMomentType.ThroughPass)
+                        gkBadMoment = true;
+                    gkSim.ResolveKeyMoment(0);
+                }
+                else gkSim.Tick(0.5f, 4f);
+                gkGuard++;
+            }
+            Assert(!gkBadMoment, "[AUDIT] GK MatchSimulator only generates DefensiveDuel (1v1 Saves) and ThroughPass (Distribution) key moments");
 
             // Verify 30 clubs x 18 players squad rosters + User synced + Position Rival detected
             Assert(save.clubSquads != null && save.clubSquads.Count == 30, "All 30 clubs have full generated squad rosters");
@@ -190,11 +340,11 @@ namespace PitchLegend.Editor
             string spRes = engine.SignSponsorDeal("sp_local");
             Assert(save.activeSponsor != null && save.activeSponsor.weeksRemaining == 12, $"Signing Sponsor Deal activates weekly pay & goal bonus ({spRes})");
 
-            // Save & reload v3.1 state (verifying JsonUtility round-trip of squads, personality, investments, social feed)
+            // Save & reload v4.0 state (verifying JsonUtility round-trip of custom appearance, squads, personality, investments, social feed)
             ConfigAndSaveService.SaveCareer(save);
             CareerSaveData loadedSave = ConfigAndSaveService.LoadCareer(3);
-            Assert(loadedSave != null && loadedSave.saveVersion == 3 && loadedSave.OwnsItem("gear_speed_boots") && loadedSave.OwnsInvestment("inv_coffee_bar") && loadedSave.clubSquads.Count == 30 && loadedSave.socialFeed.Count >= 1,
-                "v3.1 CareerSaveData JSON save/load preserves 30-club squads, PlayStyles, Investments, Personality & Social Feed");
+            Assert(loadedSave != null && loadedSave.appearance != null && loadedSave.appearance.hairStyle == 4 && loadedSave.OwnsItem("gear_speed_boots") && loadedSave.OwnsInvestment("inv_coffee_bar") && loadedSave.clubSquads.Count == 30 && loadedSave.socialFeed.Count >= 1,
+                "v4.0 CareerSaveData JSON save/load preserves Custom Character Appearance, 30-club squads, PlayStyles, Investments & Social Feed");
 
             // 4. Training & Live 2D Match + Key Moment
             engine = new CareerEngine(world, reloadedMod, loadedSave, seed: 2026);
@@ -254,6 +404,7 @@ namespace PitchLegend.Editor
             string mgrClubId = engine.Save.manager.jobOffers[0].clubId;
             engine.StartManagerCareer(mgrClubId);
             Assert(engine.Save.manager.isActive && engine.Save.ActiveClubId == mgrClubId, "Transitioned into Manager Mode smoothly");
+            AssertAllClubsElevenStarters(engine, "Manager Mode Transition (Zero Player Ghosts)", expectNoUserAnywhere: true);
 
             engine.ManagerSetTactic(ManagerTactic.Gegenpress);
             engine.ManagerTrainSquad(ManagerTrainFocus.Attacking);
@@ -264,7 +415,9 @@ namespace PitchLegend.Editor
             if (engine.Save.manager.transferMarket.Count > 0)
             {
                 engine.ManagerSignPlayer(engine.Save.manager.transferMarket[0].id);
+                if (engine.Save.manager.transferMarket.Count > 0) engine.ManagerSignPlayer(engine.Save.manager.transferMarket[0].id);
                 Assert(engine.Save.GetClubRating(mgrClubId) > teamRatingBefore, "Manager signing player from transfer market boosts Club Rating");
+                AssertAllClubsElevenStarters(engine, "Manager Multi-Signings", expectNoUserAnywhere: true);
             }
 
             engine.Save.money = 3000000;
@@ -289,7 +442,7 @@ namespace PitchLegend.Editor
             ConfigAndSaveService.DeleteCareer(3);
             ConfigAndSaveService.SaveModConfig(new ModConfig());
 
-            Debug.Log($"[PitchLegendTests] ALL {passed} v3.1 HEADLESS SIMULATION, SQUAD, LEAGUE STATS & ART ASSERTIONS PASSED!");
+            Debug.Log($"[PitchLegendTests] ALL {passed} v4.1 FULL AUDIT & REGRESSION ASSERTIONS PASSED!");
         }
     }
 }

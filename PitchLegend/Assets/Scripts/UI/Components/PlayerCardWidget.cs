@@ -17,7 +17,8 @@ namespace PitchLegend.UI
             int clubTier = 3,
             bool isManager = false,
             float height = 410f,
-            string avatarArtKey = null)
+            string avatarArtKey = null,
+            CharacterAppearance customAppearance = null)
         {
             RectTransform holder = UIStyle.CreateRect("PlayerCardHolder", parent);
             LayoutElement hle = holder.gameObject.AddComponent<LayoutElement>();
@@ -32,7 +33,7 @@ namespace PitchLegend.UI
             cardBg.rectTransform.anchorMax = new Vector2(0.5f, 0.5f);
             cardBg.rectTransform.sizeDelta = new Vector2(cardWidth, height);
 
-            // Top Half: Left OVR + Pos + Crest, Right Portrait
+            // Top Half: Left OVR + Pos + Flag + Crest, Right Portrait
             RectTransform topArea = UIStyle.CreateRect("TopArea", cardBg.transform);
             topArea.anchorMin = new Vector2(0.08f, 0.44f);
             topArea.anchorMax = new Vector2(0.92f, 0.90f);
@@ -52,24 +53,32 @@ namespace PitchLegend.UI
             lcLe.minWidth = cardWidth * 0.30f;
             lcLe.preferredWidth = cardWidth * 0.30f;
             VerticalLayoutGroup lv = leftCol.gameObject.AddComponent<VerticalLayoutGroup>();
-            lv.spacing = 2f;
+            lv.spacing = 4f;
             lv.childAlignment = TextAnchor.MiddleCenter;
             lv.childControlWidth = true;
             lv.childControlHeight = true;
+            lv.childForceExpandHeight = false;
 
-            UIStyle.CreateText("OVR", leftCol, overall.ToString(), 48, Color.white, TextAnchor.MiddleCenter, FontStyle.Bold, useMono: true, dropShadow: true);
-            UIStyle.CreateText("POS", leftCol, isManager ? "MGR" : position.ToString(), 22, UIStyle.AccentGold, TextAnchor.MiddleCenter, FontStyle.Bold, dropShadow: true);
-            string natCode = !string.IsNullOrEmpty(nationality) && nationality.Length >= 3 ? nationality.Substring(0, 3).ToUpperInvariant() : "INT";
-            UIStyle.CreateText("NAT", leftCol, natCode, 17, UIStyle.TextPrimary, TextAnchor.MiddleCenter, FontStyle.Bold, useMono: true);
+            UIStyle.CreateText("OVR", leftCol, overall.ToString(), 46, Color.white, TextAnchor.MiddleCenter, FontStyle.Bold, useMono: true, dropShadow: true);
+            UIStyle.CreateText("POS", leftCol, isManager ? "MGR" : position.ToString(), 21, UIStyle.AccentGold, TextAnchor.MiddleCenter, FontStyle.Bold, dropShadow: true);
+            UIStyle.CreateFlagIcon("Flag", leftCol, nationality, 44f, 29f);
 
             if (club != null)
             {
-                UIStyle.CreateClubCrest("ClubCrest", leftCol, club, 54f, clubTier);
+                UIStyle.CreateClubCrest("ClubCrest", leftCol, club, 48f, clubTier);
             }
 
-            // Right portrait
-            string portKey = !string.IsNullOrEmpty(avatarArtKey) ? avatarArtKey : (isManager ? "avatar_manager" : "avatar_player");
-            UIStyle.CreateArtThumbnail("Portrait", topArea, portKey, cardWidth * 0.48f, new Color(1f, 1f, 1f, 0.35f));
+            // Right portrait (supports live layered CharacterAppearance OR static fallback)
+            if (customAppearance != null && customAppearance.isCustom)
+            {
+                Sprite dynSp = CharacterPortraitRenderer.GetPortrait(customAppearance, club, nationality, isManager);
+                UIStyle.CreateSpriteThumbnail("Portrait", topArea, dynSp, cardWidth * 0.48f, new Color(1f, 1f, 1f, 0.35f));
+            }
+            else
+            {
+                string portKey = !string.IsNullOrEmpty(avatarArtKey) ? avatarArtKey : (isManager ? "avatar_manager" : "avatar_player");
+                UIStyle.CreateArtThumbnail("Portrait", topArea, portKey, cardWidth * 0.48f, new Color(1f, 1f, 1f, 0.35f));
+            }
 
             // Name Banner
             Image nameBand = UIStyle.CreatePanel("NameBand", cardBg.transform, new Color(0.04f, 0.07f, 0.14f, 0.72f), true);

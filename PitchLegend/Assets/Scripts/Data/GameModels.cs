@@ -286,6 +286,75 @@ namespace PitchLegend.Data
     }
 
     [Serializable]
+    public class CharacterAppearance
+    {
+        public bool isCustom = true;
+        public int skinTone = 2;      // 0..7 realistic skin tones
+        public int faceShape = 0;     // 0..3 jaw/face shapes
+        public int hairStyle = 0;     // 0..9 football hairstyles
+        public int hairColor = 0;     // 0..7 hair colors/dyes
+        public int eyeColor = 0;      // 0..4 iris colors
+        public int eyebrowStyle = 0;  // 0..3 brow styles (incl. slit)
+        public int facialHair = 0;    // 0..5 clean, stubble, goatee, beard, mustache
+        public int accessory = 0;     // 0..5 none, headband, club band, goggles, studs, tattoo
+
+        public CharacterAppearance Clone()
+        {
+            return new CharacterAppearance
+            {
+                isCustom = isCustom,
+                skinTone = skinTone,
+                faceShape = faceShape,
+                hairStyle = hairStyle,
+                hairColor = hairColor,
+                eyeColor = eyeColor,
+                eyebrowStyle = eyebrowStyle,
+                facialHair = facialHair,
+                accessory = accessory
+            };
+        }
+
+        public string GetCacheKey(string primaryHex, string secondaryHex, bool isManager)
+        {
+            return $"{skinTone}_{faceShape}_{hairStyle}_{hairColor}_{eyeColor}_{eyebrowStyle}_{facialHair}_{accessory}_{primaryHex}_{secondaryHex}_{(isManager ? 1 : 0)}";
+        }
+    }
+
+    [Serializable]
+    public class OpeningClubOffer
+    {
+        public string offerId;
+        public string clubId;
+        public string clubName;
+        public int divisionTier;
+        public string leagueName;
+        public int clubRating;
+        public int facilities;
+        public SquadRole promisedRole;
+        public int weeklySalary;
+        public int goalBonus;
+        public int signingBonus;
+        public int rivalOverall;
+        public string pitchSummary;
+    }
+
+    [Serializable]
+    public class CareerStoryEvent
+    {
+        public string id;
+        public string categoryTag;     // e.g. "LOCKER ROOM DRAMA", "VIP FAME EVENT", "TRANSFER ROOM CALL"
+        public string triggerContext;  // e.g. "FAME 14.2K • WEALTH $120K • OVR 74"
+        public string artKey;          // e.g. "evt_press_conference"
+        public string headline;
+        public string narrative;
+        public string[] optionLabels = new string[3];
+        public string[] optionSubtitles = new string[3];
+        public int[] optionCosts = new int[3];
+        public string targetClubId;    // optional club ID for secret poaching / transfer drama
+        public bool active;
+    }
+
+    [Serializable]
     public class SocialPost
     {
         public int season;
@@ -294,8 +363,10 @@ namespace PitchLegend.Data
         public string authorName;
         public string tag;
         public string accentHex;
+        public string artKey;
         public string body;
         public int likes;
+        public int commentsCount;
     }
 
     public class LeaguePlayerStatRow
@@ -428,6 +499,7 @@ namespace PitchLegend.Data
     {
         public bool active;
         public int userRoundReached; // 0=out, 1=QF, 2=SF, 3=Final, 4=Champion
+        public bool userEliminated;
         public string championClubId;
         public string runnerUpClubId;
     }
@@ -567,7 +639,7 @@ namespace PitchLegend.Data
     [Serializable]
     public class CareerSaveData
     {
-        public int saveVersion = 2;
+        public int saveVersion = 4;
         public int slotIndex = 1;
         public string lastSavedUtc;
 
@@ -642,6 +714,13 @@ namespace PitchLegend.Data
         public List<SocialPost> socialFeed = new List<SocialPost>();
         public List<ClubSquadData> clubSquads = new List<ClubSquadData>();
         public int rivalryMatchesWon = 0;
+
+        // v4.0 Modular Character Appearance, Opening Club Offers & Dynamic Drama Popups
+        public CharacterAppearance appearance = new CharacterAppearance();
+        public List<OpeningClubOffer> openingOffers = new List<OpeningClubOffer>();
+        public bool awaitingOpeningClubChoice = false;
+        public CareerStoryEvent pendingPopupEvent = new CareerStoryEvent();
+        public List<string> seenStoryEventIds = new List<string>();
 
         public bool OwnsInvestment(string invId)
         {

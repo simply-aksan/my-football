@@ -12,7 +12,7 @@ namespace PitchLegend.Editor
     public static class ProjectSetupAndBuild
     {
         private const string MainScenePath = "Assets/Scenes/Main.unity";
-        private const string ApkOutputPath = "Builds/PitchLegend-v3.0-m1-debug.apk";
+        private const string ApkOutputPath = "Builds/PitchLegend-v4.1-debug.apk";
         private const string WinPreviewOutputPath = "Builds/WinPreview/PitchLegend-Preview.exe";
 
         [MenuItem("PitchLegend/1. Setup Main Scene & Project Settings")]
@@ -38,13 +38,13 @@ namespace PitchLegend.Editor
 
             PlayerSettings.companyName = "PitchLegend";
             PlayerSettings.productName = "Pitch Legend";
-            PlayerSettings.bundleVersion = "3.0.0-m1";
+            PlayerSettings.bundleVersion = "4.1.0";
             PlayerSettings.runInBackground = true;
 
             // Android defaults
             PlayerSettings.SetApplicationIdentifier(BuildTargetGroup.Android, "com.pitchlegend.career");
             PlayerSettings.defaultInterfaceOrientation = UIOrientation.Portrait;
-            PlayerSettings.Android.bundleVersionCode = 4;
+            PlayerSettings.Android.bundleVersionCode = 5;
             PlayerSettings.Android.minSdkVersion = AndroidSdkVersions.AndroidApiLevel23;
             PlayerSettings.Android.targetSdkVersion = AndroidSdkVersions.AndroidApiLevelAuto;
             PlayerSettings.SetScriptingBackend(BuildTargetGroup.Android, ScriptingImplementation.IL2CPP);

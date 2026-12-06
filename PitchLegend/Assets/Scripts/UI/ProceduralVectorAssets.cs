@@ -9,6 +9,7 @@ namespace PitchLegend.UI
     public static class ProceduralVectorAssets
     {
         private static readonly Dictionary<string, Sprite> _crestCache = new Dictionary<string, Sprite>();
+        private static readonly HashSet<Sprite> _runtimeOwnedCrests = new HashSet<Sprite>();
         private static readonly Dictionary<string, Sprite> _iconCache = new Dictionary<string, Sprite>();
         private static readonly Dictionary<int, Sprite> _cardFrameCache = new Dictionary<int, Sprite>();
         private static Sprite _bevelCardSprite;
@@ -50,6 +51,22 @@ namespace PitchLegend.UI
 
         public static void ClearCrestCache()
         {
+            foreach (Sprite sp in _runtimeOwnedCrests)
+            {
+                if (sp == null) continue;
+                Texture2D tex = sp.texture;
+                if (Application.isPlaying)
+                {
+                    UnityEngine.Object.Destroy(sp);
+                    if (tex != null) UnityEngine.Object.Destroy(tex);
+                }
+                else
+                {
+                    UnityEngine.Object.DestroyImmediate(sp);
+                    if (tex != null) UnityEngine.Object.DestroyImmediate(tex);
+                }
+            }
+            _runtimeOwnedCrests.Clear();
             _crestCache.Clear();
         }
 
@@ -87,6 +104,7 @@ namespace PitchLegend.UI
             Sprite ext = TryLoadExternalPngSprite(persistPath);
             if (ext != null)
             {
+                _runtimeOwnedCrests.Add(ext);
                 _crestCache[key] = ext;
                 return ext;
             }
@@ -96,6 +114,7 @@ namespace PitchLegend.UI
             ext = TryLoadExternalPngSprite(streamPath);
             if (ext != null)
             {
+                _runtimeOwnedCrests.Add(ext);
                 _crestCache[key] = ext;
                 return ext;
             }
@@ -226,6 +245,7 @@ namespace PitchLegend.UI
             tex.SetPixels(px);
             tex.Apply();
             Sprite sp = Sprite.Create(tex, new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f));
+            _runtimeOwnedCrests.Add(sp);
             _crestCache[key] = sp;
             return sp;
         }

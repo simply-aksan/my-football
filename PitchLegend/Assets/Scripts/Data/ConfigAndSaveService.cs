@@ -85,7 +85,8 @@ namespace PitchLegend.Data
                     string json = File.ReadAllText(WorldConfigPath);
                     WorldConfig loaded = JsonUtility.FromJson<WorldConfig>(json);
                     bool isOldFictional = loaded != null && (loaded.worldName == "Euro-Global Football Pyramid" || (loaded.clubs != null && loaded.clubs.Count > 0 && loaded.clubs[0].id == "c_solaris"));
-                    if (!isOldFictional && loaded != null && loaded.clubs != null && loaded.clubs.Count >= 30 && loaded.divisions != null && loaded.divisions.Count >= 3)
+                    bool outdatedNations = loaded != null && (loaded.nationalities == null || loaded.nationalities.Count < 24);
+                    if (!isOldFictional && !outdatedNations && loaded != null && loaded.clubs != null && loaded.clubs.Count >= 30 && loaded.divisions != null && loaded.divisions.Count >= 3)
                     {
                         if (string.IsNullOrEmpty(loaded.nationalCupName)) loaded.nationalCupName = "Domestic FA Cup";
                         EnsureCrestsFolder(loaded);
@@ -504,18 +505,30 @@ namespace PitchLegend.Data
             }
         }
 
+        public static int GetOriginDefaultAge(OriginStory story)
+        {
+            switch (story)
+            {
+                case OriginStory.GreatExpectations: return 16;
+                case OriginStory.CleanSlate: return 17;
+                case OriginStory.ClimbToTheTop: return 18;
+                case OriginStory.ReturnToGlory: return 22;
+                default: return 17;
+            }
+        }
+
         public static string GetOriginStoryDesc(OriginStory story)
         {
             switch (story)
             {
                 case OriginStory.GreatExpectations:
-                    return "Hyped prodigy: +3 all base stats, +$10K, +1.5K fans, +25 Maverick. Harsher trust drop if you flop.";
+                    return "Wonderkid prodigy (Default Age 16): +3 all base stats, +$10K, +1.5K Fame, +25 Maverick & European club interest.";
                 case OriginStory.ClimbToTheTop:
-                    return "Underdog grit: -2 base stats, but +28% permanent XP growth ceiling & +25 Heartbeat.";
+                    return "Late-blooming grinder (Default Age 18): -2 base stats, +28% permanent XP growth ceiling & +25 Heartbeat.";
                 case OriginStory.ReturnToGlory:
-                    return "Comeback star (Age 19): +4 Passing/Physical/Defending, +25 Virtuoso & 1 PlayStyle unlocked early.";
+                    return "Comeback technician (Default Age 22): +4 Passing/Physical/Defending, +30 Virtuoso & 1 PlayStyle unlocked immediately.";
                 default:
-                    return "Balanced academy debut: standard growth curve, balanced Personality, zero extra pressure.";
+                    return "Fresh academy graduate (Default Age 17): balanced stats, steady progression, zero media pressure.";
             }
         }
 
@@ -562,7 +575,7 @@ namespace PitchLegend.Data
         {
             if (data == null) return;
             EnsureDir();
-            data.saveVersion = 3;
+            data.saveVersion = 4;
             data.lastSavedUtc = DateTime.UtcNow.ToString("yyyy-MM-dd HH:mm:ss");
             string path = GetSaveSlotPath(data.slotIndex);
             try
@@ -636,12 +649,57 @@ namespace PitchLegend.Data
             if (s.activeDilemma == null) s.activeDilemma = new CareerDilemma();
             if (s.socialFeed == null) s.socialFeed = new List<SocialPost>();
             if (s.clubSquads == null) s.clubSquads = new List<ClubSquadData>();
+            if (s.appearance == null) s.appearance = new CharacterAppearance { isCustom = false };
+            if (s.saveVersion < 4)
+            {
+                // Preserve pre-v4 static portrait avatarIndex instead of overriding with default custom face
+                s.appearance.isCustom = false;
+                s.saveVersion = 4;
+            }
+            if (s.openingOffers == null) s.openingOffers = new List<OpeningClubOffer>();
+            if (s.pendingPopupEvent == null) s.pendingPopupEvent = new CareerStoryEvent();
+            if (s.pendingPopupEvent.optionCosts == null || s.pendingPopupEvent.optionCosts.Length < 3)
+                s.pendingPopupEvent.optionCosts = new int[3];
+            if (s.seenStoryEventIds == null) s.seenStoryEventIds = new List<string>();
 
             // Seamlessly migrate legacy fictional club IDs in existing saves to 2025/26 real clubs
             WorldConfig w = BuildFallbackWorldConfig();
             if (s.contract != null) s.contract.clubId = MapClubId(s.contract.clubId);
             if (!string.IsNullOrEmpty(s.manager.clubId)) s.manager.clubId = MapClubId(s.manager.clubId);
             if (!string.IsNullOrEmpty(s.targetClub.clubId)) s.targetClub.clubId = MapClubId(s.targetClub.clubId);
+            if (!string.IsNullOrEmpty(s.pendingPopupEvent.targetClubId)) s.pendingPopupEvent.targetClubId = MapClubId(s.pendingPopupEvent.targetClubId);
+
+            if (s.continentalCup != null)
+            {
+                s.continentalCup.semi1HomeId = MapClubId(s.continentalCup.semi1HomeId);
+                s.continentalCup.semi1AwayId = MapClubId(s.continentalCup.semi1AwayId);
+                s.continentalCup.semi1WinnerId = MapClubId(s.continentalCup.semi1WinnerId);
+                s.continentalCup.semi2HomeId = MapClubId(s.continentalCup.semi2HomeId);
+                s.continentalCup.semi2AwayId = MapClubId(s.continentalCup.semi2AwayId);
+                s.continentalCup.semi2WinnerId = MapClubId(s.continentalCup.semi2WinnerId);
+                s.continentalCup.finalHomeId = MapClubId(s.continentalCup.finalHomeId);
+                s.continentalCup.finalAwayId = MapClubId(s.continentalCup.finalAwayId);
+                s.continentalCup.championClubId = MapClubId(s.continentalCup.championClubId);
+            }
+            if (s.nationalCup != null)
+            {
+                s.nationalCup.championClubId = MapClubId(s.nationalCup.championClubId);
+                s.nationalCup.runnerUpClubId = MapClubId(s.nationalCup.runnerUpClubId);
+            }
+            if (s.clubSquads != null)
+            {
+                for (int i = 0; i < s.clubSquads.Count; i++)
+                    s.clubSquads[i].clubId = MapClubId(s.clubSquads[i].clubId);
+            }
+            if (s.openingOffers != null)
+            {
+                for (int i = 0; i < s.openingOffers.Count; i++)
+                {
+                    s.openingOffers[i].clubId = MapClubId(s.openingOffers[i].clubId);
+                    ClubConfig c = w.TryGetClub(s.openingOffers[i].clubId);
+                    if (c != null) s.openingOffers[i].clubName = c.name;
+                }
+            }
 
             if (s.clubStates != null)
                 for (int i = 0; i < s.clubStates.Count; i++) s.clubStates[i].clubId = MapClubId(s.clubStates[i].clubId);
@@ -697,15 +755,14 @@ namespace PitchLegend.Data
             }
         }
 
-        public static SaveSlotSummary GetSlotSummary(int slotIndex, WorldConfig world)
+        public static SaveSlotSummary BuildSlotSummary(CareerSaveData save, int slotIndex, WorldConfig world)
         {
-            CareerSaveData save = LoadCareer(slotIndex);
             if (save == null)
             {
                 return new SaveSlotSummary { slotIndex = slotIndex, exists = false };
             }
 
-            ClubConfig club = world != null ? world.GetClub(save.ActiveClubId) : null;
+            ClubConfig club = world != null ? world.TryGetClub(save.ActiveClubId) : null;
             return new SaveSlotSummary
             {
                 slotIndex = slotIndex,
@@ -720,6 +777,11 @@ namespace PitchLegend.Data
                 isRetired = save.isRetired,
                 isManagerMode = save.manager != null && save.manager.isActive
             };
+        }
+
+        public static SaveSlotSummary GetSlotSummary(int slotIndex, WorldConfig world)
+        {
+            return BuildSlotSummary(LoadCareer(slotIndex), slotIndex, world);
         }
 
         private static string ReadStreamingAssetText(string fileName)
@@ -764,7 +826,13 @@ namespace PitchLegend.Data
                 continentalCupName = "Champions League",
                 nationalCupName = "Domestic FA Cup"
             };
-            w.nationalities.AddRange(new[] { "Indonesia", "England", "Spain", "Brazil", "Argentina", "France", "Germany", "Italy", "Japan", "South Korea", "Netherlands", "Portugal" });
+            w.nationalities.AddRange(new[]
+            {
+                "Indonesia", "England", "Spain", "Brazil", "Argentina", "France", "Germany", "Italy",
+                "Portugal", "Netherlands", "Japan", "South Korea", "Belgium", "Croatia", "Morocco", "Nigeria",
+                "Senegal", "USA", "Mexico", "Uruguay", "Colombia", "Norway", "Sweden", "Egypt",
+                "Australia", "Saudi Arabia", "Thailand", "Malaysia"
+            });
             w.divisions.Add(new DivisionConfig { tier = 1, id = "div_1", name = "European Super Elite", shortName = "ELITE", promoteCount = 0, relegateCount = 2, continentalSpots = 4, baseSalaryMin = 45000, baseSalaryMax = 160000, championPrize = 300000 });
             w.divisions.Add(new DivisionConfig { tier = 2, id = "div_2", name = "European Challengers", shortName = "EURO 2", promoteCount = 2, relegateCount = 2, continentalSpots = 0, baseSalaryMin = 16000, baseSalaryMax = 45000, championPrize = 120000 });
             w.divisions.Add(new DivisionConfig { tier = 3, id = "div_3", name = "Liga 1 Indonesia", shortName = "LIGA 1", promoteCount = 2, relegateCount = 0, continentalSpots = 0, baseSalaryMin = 3000, baseSalaryMax = 14000, championPrize = 45000 });

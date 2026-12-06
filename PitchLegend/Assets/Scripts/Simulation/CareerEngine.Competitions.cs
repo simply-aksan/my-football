@@ -11,7 +11,7 @@ namespace PitchLegend.Simulation
         // =====================================================================
         private void SeedNationalCupQuarterFinal()
         {
-            Save.nationalCup = new NationalCupState { active = true, userRoundReached = 1 };
+            Save.nationalCup = new NationalCupState { active = true, userRoundReached = 1, userEliminated = false };
             ClubConfig opp = PickRandomOpponentClub(Save.ActiveClubId);
             Save.fixtures.Add(new FixtureData
             {
@@ -23,10 +23,17 @@ namespace PitchLegend.Simulation
             });
         }
 
-        private void ResolveNationalCupMatch(FixtureData f)
+        private void ResolveNationalCupMatch(FixtureData f, MatchOutcome outcome = null)
         {
             string winner = DetermineKnockoutWinner(f);
             bool userWon = winner == Save.ActiveClubId;
+            if (f.homeGoals == f.awayGoals && outcome != null)
+            {
+                int winPens = _rng.Next(4, 6);
+                int losePens = winPens - 1;
+                string winName = World.TryGetClub(winner)?.shortName ?? "Winner";
+                outcome.penaltySummary = $"PENALTIES: {winName} advance {winPens}-{losePens} on spot-kicks!";
+            }
 
             if (f.competition == CompetitionType.NationalCupQF)
             {
@@ -42,12 +49,13 @@ namespace PitchLegend.Simulation
                         homeClubId = opp.id,
                         awayClubId = Save.ActiveClubId
                     });
-                    AddNews($"{World.nationalCupName}: Into the Semis!", $"{GetUserClub()?.name} advanced to the Semi-Final!");
+                    AddNews($"{World.nationalCupName}: Into the Semis!", $"{GetUserClub()?.name} advanced to the Semi-Final!{(outcome != null && !string.IsNullOrEmpty(outcome.penaltySummary) ? " " + outcome.penaltySummary : "")}");
                 }
                 else
                 {
+                    Save.nationalCup.userEliminated = true;
                     Save.nationalCup.championClubId = PickRandomDiv1ClubId(Save.ActiveClubId);
-                    AddNews($"{World.nationalCupName}: Knocked Out", $"{GetUserClub()?.name} exited in the Quarter-Finals.");
+                    AddNews($"{World.nationalCupName}: Knocked Out", $"{GetUserClub()?.name} exited in the Quarter-Finals.{(outcome != null && !string.IsNullOrEmpty(outcome.penaltySummary) ? " " + outcome.penaltySummary : "")}");
                 }
             }
             else if (f.competition == CompetitionType.NationalCupSF)
@@ -68,7 +76,9 @@ namespace PitchLegend.Simulation
                 }
                 else
                 {
+                    Save.nationalCup.userEliminated = true;
                     Save.nationalCup.championClubId = PickRandomDiv1ClubId(Save.ActiveClubId);
+                    AddNews($"{World.nationalCupName}: Semi-Final Heartbreak", $"{GetUserClub()?.name} fell in the Semi-Finals.");
                 }
             }
             else if (f.competition == CompetitionType.NationalCupFinal)
@@ -92,6 +102,10 @@ namespace PitchLegend.Simulation
                     }
                     AddAward(AwardCategory.ClubTrophy, $"{World.nationalCupName} Winner",
                         $"{GetUserClub()?.name} lifted the domestic cup trophy!", "trophy_facup");
+                }
+                else
+                {
+                    Save.nationalCup.userEliminated = true;
                 }
             }
         }
@@ -377,13 +391,12 @@ namespace PitchLegend.Simulation
                     }
                 }
 
-                // Playmaker Award (Most Assists)
-                List<ScorerEntry> byAssists = new List<ScorerEntry>(scorers);
-                byAssists.Sort((a, b) => b.assists.CompareTo(a.assists));
-                if (byAssists.Count > 0 && byAssists[0].isUser && byAssists[0].assists >= 6)
+                // Playmaker Award (Most Assists — directly from full league assist leaderboard!)
+                List<LeaguePlayerStatRow> topAssisters = GetLeagueTopAssists(userTier, 1);
+                if (topAssisters.Count > 0 && topAssisters[0].isUser && topAssisters[0].assists >= 6)
                 {
-                    AddAward(AwardCategory.IndividualSeason, $"Div {userTier} Playmaker of the Season", $"{byAssists[0].assists} league assists!", "trophy_goldenboot");
-                    highlights.Add($"Playmaker Award ({byAssists[0].assists}A)");
+                    AddAward(AwardCategory.IndividualSeason, $"Div {userTier} Playmaker of the Season", $"{topAssisters[0].assists} league assists!", "trophy_goldenboot");
+                    highlights.Add($"Playmaker Award ({topAssisters[0].assists}A)");
                 }
 
                 // Golden Glove / Best Defender
@@ -495,8 +508,8 @@ namespace PitchLegend.Simulation
 
             // 2 rival world-class NPC stars from Div 1 clubs
             List<ClubStanding> d1 = GetSortedStandings(1);
-            string c1Name = d1.Count > 0 ? d1[0].clubName : "Real Solaris";
-            string c2Name = d1.Count > 1 ? d1[1].clubName : "Royal Albion FC";
+            string c1Name = d1.Count > 0 ? d1[0].clubName : "Real Madrid";
+            string c2Name = d1.Count > 1 ? d1[1].clubName : "Manchester City";
 
             int npc1Score = _rng.Next(415, 520);
             int npc2Score = _rng.Next(370, 470);

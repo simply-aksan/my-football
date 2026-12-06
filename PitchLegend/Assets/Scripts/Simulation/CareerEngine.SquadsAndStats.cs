@@ -79,17 +79,20 @@ namespace PitchLegend.Simulation
             if (Save == null) return;
             EnsureClubSquadsPopulated(false);
 
-            // Remove user from any other club first
+            // Remove user from any other club first and restore that club's 11-starter balance
             for (int c = 0; c < Save.clubSquads.Count; c++)
             {
                 List<SquadMember> pl = Save.clubSquads[c].players;
+                bool removedFromHere = false;
                 for (int i = pl.Count - 1; i >= 0; i--)
                 {
                     if (pl[i].isUser && (Save.manager.isActive || Save.clubSquads[c].clubId != Save.contract.clubId))
                     {
                         pl.RemoveAt(i);
+                        removedFromHere = true;
                     }
                 }
+                if (removedFromHere) EnsureExactElevenStarters(Save.clubSquads[c], preferKeepUser: false);
             }
 
             if (Save.manager.isActive) return;
@@ -127,15 +130,11 @@ namespace PitchLegend.Simulation
             userMember.seasonCleanSheets = Save.currentSeasonStats.cleanSheets;
             userMember.ratingSum = Save.currentSeasonStats.ratingSum;
 
+            // Only update formDelta on actual match completion (preserve incremental match form on leaderboard reads!)
             if (lastMatchRating > 0f)
             {
                 if (lastMatchRating >= 8.0f) userMember.formDelta = Mathf.Clamp(userMember.formDelta + 1, -2, 4);
                 else if (lastMatchRating < 6.4f) userMember.formDelta = Mathf.Clamp(userMember.formDelta - 1, -2, 4);
-            }
-            else if (Save.currentSeasonStats.appearances > 0)
-            {
-                float avg = Save.currentSeasonStats.AverageRating;
-                userMember.formDelta = avg >= 7.8f ? 3 : (avg >= 7.2f ? 1 : (avg < 6.4f ? -1 : 0));
             }
 
             // Ensure Starting XI stays cleanly balanced: swap direct position rival to bench when user starts!
@@ -143,6 +142,61 @@ namespace PitchLegend.Simulation
             if (rival != null)
             {
                 rival.isStarter = !starter;
+            }
+            EnsureExactElevenStarters(mySquad, preferKeepUser: starter);
+        }
+
+        private void EnsureExactElevenStarters(ClubSquadData sq, bool preferKeepUser, string protectedStarterId = null)
+        {
+            if (sq == null || sq.players == null || sq.players.Count == 0) return;
+
+            int targetStarters = Mathf.Min(11, sq.players.Count);
+            int currentStarters = 0;
+            for (int i = 0; i < sq.players.Count; i++)
+                if (sq.players[i].isStarter) currentStarters++;
+
+            // Promote highest-OVR bench players (preferring missing GK or same-position depth) until exact 11 starters
+            while (currentStarters < targetStarters)
+            {
+                bool hasGkStarter = false;
+                for (int i = 0; i < sq.players.Count; i++)
+                    if (sq.players[i].isStarter && sq.players[i].position == PlayerPosition.GK) { hasGkStarter = true; break; }
+
+                SquadMember best = null;
+                for (int i = 0; i < sq.players.Count; i++)
+                {
+                    SquadMember m = sq.players[i];
+                    if (m.isStarter) continue;
+                    if (!preferKeepUser && m.isUser) continue;
+                    if (!hasGkStarter && m.position == PlayerPosition.GK)
+                    {
+                        if (best == null || best.position != PlayerPosition.GK || m.baseOverall > best.baseOverall) best = m;
+                    }
+                    else if (best == null || (hasGkStarter || best.position != PlayerPosition.GK) && m.baseOverall > best.baseOverall)
+                    {
+                        best = m;
+                    }
+                }
+                if (best == null) break;
+                best.isStarter = true;
+                currentStarters++;
+            }
+
+            // Demote lowest-OVR surplus starters (preferring same-position duplicates) until exact 11 starters
+            while (currentStarters > targetStarters)
+            {
+                SquadMember worst = null;
+                for (int i = 0; i < sq.players.Count; i++)
+                {
+                    SquadMember m = sq.players[i];
+                    if (!m.isStarter) continue;
+                    if (preferKeepUser && m.isUser) continue;
+                    if (!string.IsNullOrEmpty(protectedStarterId) && m.id == protectedStarterId) continue;
+                    if (worst == null || m.baseOverall < worst.baseOverall) worst = m;
+                }
+                if (worst == null) break;
+                worst.isStarter = false;
+                currentStarters--;
             }
         }
 
@@ -228,9 +282,22 @@ namespace PitchLegend.Simulation
             }
             if (replaceIdx >= 0) sq.players.RemoveAt(replaceIdx);
 
+            string signedId = $"sig_{target.id}";
+            // Demote lowest-OVR existing starter at same position (if any) so new signing seamlessly enters XI
+            SquadMember samePosStarter = null;
+            for (int i = 0; i < sq.players.Count; i++)
+            {
+                SquadMember m = sq.players[i];
+                if (m.isStarter && !m.isUser && m.position == target.position)
+                {
+                    if (samePosStarter == null || m.baseOverall < samePosStarter.baseOverall) samePosStarter = m;
+                }
+            }
+            if (samePosStarter != null) samePosStarter.isStarter = false;
+
             sq.players.Add(new SquadMember
             {
-                id = $"sig_{target.id}",
+                id = signedId,
                 name = target.playerName,
                 nationality = World.nationalities.Count > 0 ? World.nationalities[_rng.Next(World.nationalities.Count)] : "Spain",
                 age = target.age,
@@ -241,9 +308,11 @@ namespace PitchLegend.Simulation
                 isUser = false,
                 shirtNumber = _rng.Next(12, 45)
             });
+
+            EnsureExactElevenStarters(sq, preferKeepUser: false, protectedStarterId: signedId);
         }
 
-        private void SimulateClubSquadStatsForMatch(string clubId, int goalsFor, int goalsAgainst, bool excludeUser)
+        private void SimulateClubSquadStatsForMatch(string clubId, int goalsFor, int goalsAgainst, bool excludeUser, int userGoalsScored = 0, int userAssistsMade = 0)
         {
             EnsureClubSquadsPopulated(false);
             ClubSquadData sq = FindClubSquadData(clubId);
@@ -268,7 +337,8 @@ namespace PitchLegend.Simulation
                 }
             }
 
-            int npcGoals = excludeUser ? Mathf.Max(0, goalsFor - (_rng.NextDouble() < 0.5 ? 1 : 0)) : goalsFor;
+            int npcGoals = excludeUser ? Mathf.Max(0, goalsFor - Mathf.Max(0, userGoalsScored)) : goalsFor;
+            int assistsToSkip = excludeUser ? Mathf.Max(0, userAssistsMade) : 0;
             for (int g = 0; g < npcGoals; g++)
             {
                 SquadMember scorer = attackers.Count > 0 && _rng.NextDouble() < 0.82
@@ -276,7 +346,11 @@ namespace PitchLegend.Simulation
                     : (played.Count > 0 ? played[_rng.Next(played.Count)] : null);
                 if (scorer != null && scorer.position != PlayerPosition.GK) scorer.seasonGoals++;
 
-                if (creators.Count > 0 && _rng.NextDouble() < 0.72)
+                if (assistsToSkip > 0)
+                {
+                    assistsToSkip--;
+                }
+                else if (creators.Count > 0 && _rng.NextDouble() < 0.72)
                 {
                     SquadMember assister = creators[_rng.Next(creators.Count)];
                     if (assister != scorer) assister.seasonAssists++;

@@ -15,7 +15,7 @@ namespace PitchLegend.UI
         // =====================================================================
         private void BuildEditorialShopTab(Transform content, CareerSaveData s)
         {
-            UIStyle.CreateSectionTitle(content, "Shop, Lifestyle & Sponsors");
+            UIStyle.CreateSectionTitle(content, "Career Office — Gear, Lifestyle & Sponsors");
             UIStyle.CreateText("ShopMeta", content, $"Balance ${s.money:N0}  •  Fans {FormatCompactNumber(s.fans)}  •  Sponsor Multiplier x{_engine.GetSponsorPayoutMultiplier():0.00}", 18, UIStyle.TextSecondary, useMono: true);
 
             // Clean Minimal Segmented Control (No Rainbow Buttons!)

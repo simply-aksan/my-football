@@ -21,6 +21,10 @@ namespace PitchLegend.Simulation
             if (Save.activeDilemma == null) Save.activeDilemma = new CareerDilemma();
             if (Save.socialFeed == null) Save.socialFeed = new List<SocialPost>();
             if (Save.clubSquads == null) Save.clubSquads = new List<ClubSquadData>();
+            if (Save.appearance == null) Save.appearance = new CharacterAppearance { isCustom = false };
+            if (Save.openingOffers == null) Save.openingOffers = new List<OpeningClubOffer>();
+            if (Save.pendingPopupEvent == null) Save.pendingPopupEvent = new CareerStoryEvent();
+            if (Save.seenStoryEventIds == null) Save.seenStoryEventIds = new List<string>();
 
             EnsureClubSquadsPopulated(false);
             SyncUserInClubSquad();
@@ -523,11 +527,12 @@ namespace PitchLegend.Simulation
             return resMsg;
         }
 
-        // --- REACTIVE SOCIAL MEDIA FEED ---
-        public void AddSocialPost(string handle, string authorName, string tag, string accentHex, string body, int likes)
+        // --- REACTIVE SOCIAL MEDIA FEED (WITH VISUAL EDITORIAL ILLUSTRATIONS!) ---
+        public void AddSocialPost(string handle, string authorName, string tag, string accentHex, string body, int likes, string artKey = "")
         {
             if (Save == null) return;
             if (Save.socialFeed == null) Save.socialFeed = new List<SocialPost>();
+            if (string.IsNullOrEmpty(artKey)) artKey = InferSocialArtKey(tag, handle);
             Save.socialFeed.Insert(0, new SocialPost
             {
                 season = Save.seasonNumber,
@@ -536,10 +541,23 @@ namespace PitchLegend.Simulation
                 authorName = authorName,
                 tag = tag,
                 accentHex = accentHex,
+                artKey = artKey,
                 body = body,
-                likes = likes
+                likes = likes,
+                commentsCount = Mathf.Max(12, likes / _rng.Next(14, 28))
             });
             if (Save.socialFeed.Count > 28) Save.socialFeed.RemoveRange(28, Save.socialFeed.Count - 28);
+        }
+
+        private static string InferSocialArtKey(string tag, string handle)
+        {
+            string u = (tag ?? "").ToUpperInvariant();
+            if (u.Contains("HERE") || u.Contains("OFFICIAL") || u.Contains("BREAKING") || u.Contains("RUMOR")) return "evt_contract_signing";
+            if (u.Contains("VENTURE") || u.Contains("GALA") || u.Contains("MAVERICK")) return "evt_luxury_gala";
+            if (u.Contains("DEBATE") || u.Contains("PRESS")) return "evt_press_conference";
+            if (u.Contains("MOTM") || u.Contains("HEARTBEAT")) return "evt_fan_ultras";
+            if (u.Contains("VIRTUOSO")) return "bg_training_pitch";
+            return "bg_stadium_hero";
         }
 
         private void GeneratePostMatchSocialBuzz(MatchOutcome outcome)

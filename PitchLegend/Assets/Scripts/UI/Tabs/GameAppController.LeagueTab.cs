@@ -286,8 +286,13 @@ namespace PitchLegend.UI
             fv.spacing = 4f;
             UIStyle.CreateEyebrow(fCol, "DOMESTIC KNOCKOUT");
             UIStyle.CreateText("FAT", fCol, _world.nationalCupName, 23, UIStyle.TextPrimary, TextAnchor.MiddleLeft, FontStyle.Bold);
-            string faRound = s.nationalCup.userRoundReached == 4 ? "CHAMPIONS!" : (s.nationalCup.userRoundReached == 3 ? "Final (Week 17)" : (s.nationalCup.userRoundReached == 2 ? "Semi-Final (Week 12)" : "Quarter-Final (Week 6)"));
-            UIStyle.CreateText("FAD", fCol, $"Status: {faRound}", 18, UIStyle.AccentEmerald);
+            string faRound;
+            if (s.nationalCup.userRoundReached == 4) faRound = "CHAMPIONS!";
+            else if (s.nationalCup.userEliminated)
+                faRound = s.nationalCup.userRoundReached == 3 ? "Runners-Up (Eliminated in Final)" : (s.nationalCup.userRoundReached == 2 ? "Eliminated in Semi-Final" : "Eliminated in Quarter-Final");
+            else
+                faRound = s.nationalCup.userRoundReached == 3 ? "Final (Week 17)" : (s.nationalCup.userRoundReached == 2 ? "Semi-Final (Week 12)" : "Quarter-Final (Week 6)");
+            UIStyle.CreateText("FAD", fCol, $"Status: {faRound}", 18, s.nationalCup.userEliminated ? UIStyle.DangerText : UIStyle.AccentEmerald);
 
             // Continental Champions Cup
             UIStyle.CreateCard("CupCard", content, out _, 20, 10f);
@@ -308,6 +313,8 @@ namespace PitchLegend.UI
                 UIStyle.CreateDivider(card);
                 UIStyle.CreateText("S1", card, $"SF 1: {_world.GetClub(cup.semi1HomeId)?.name} {(cup.semi1Played ? $"{cup.semi1HomeGoals}-{cup.semi1AwayGoals}" : "vs")} {_world.GetClub(cup.semi1AwayId)?.name}", 19, UIStyle.TextPrimary);
                 UIStyle.CreateText("S2", card, $"SF 2: {_world.GetClub(cup.semi2HomeId)?.name} {(cup.semi2Played ? $"{cup.semi2HomeGoals}-{cup.semi2AwayGoals}" : "vs")} {_world.GetClub(cup.semi2AwayId)?.name}", 19, UIStyle.TextPrimary);
+                if (!string.IsNullOrEmpty(cup.finalHomeId) && !string.IsNullOrEmpty(cup.finalAwayId))
+                    UIStyle.CreateText("Fin", card, $"FINAL: {_world.GetClub(cup.finalHomeId)?.name} {(cup.finalPlayed ? $"{cup.finalHomeGoals}-{cup.finalAwayGoals}" : "vs")} {_world.GetClub(cup.finalAwayId)?.name}", 19, UIStyle.AccentCyanFocus, TextAnchor.MiddleLeft, FontStyle.Bold);
                 if (!string.IsNullOrEmpty(cup.championClubId))
                     UIStyle.CreateText("Ch", card, $"Champion: {_world.GetClub(cup.championClubId)?.name}", 21, UIStyle.AccentGold, TextAnchor.MiddleLeft, FontStyle.Bold);
             }

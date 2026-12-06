@@ -28,6 +28,7 @@ namespace PitchLegend.UI
             ScrollRect sr = UIStyle.CreateVerticalScrollView("MatchScroll", _screenContainer, out RectTransform content, 14f, 18);
             UIStyle.StretchFill(sr.GetComponent<RectTransform>());
             sr.gameObject.AddComponent<PanelFadeIn>();
+            _matchScroll = sr;
 
             // TV Broadcast Score Bug
             UIStyle.CreateCard("ScoreBug", content, out _, 18, 8f, elevated: true);
@@ -35,31 +36,37 @@ namespace PitchLegend.UI
             UIStyle.CreateEyebrow(sb, ctx.competitionTitle, ctx.isWorldCupMatch ? UIStyle.AccentGold : UIStyle.AccentEmerald, TextAnchor.MiddleCenter);
 
             RectTransform bugRow = UIStyle.CreateHorizontalRow("BugRow", sb, 12f, false);
-            if (!ctx.isWorldCupMatch) UIStyle.CreateClubCrest("HC", bugRow, ctx.homeClub, 56f, _engine.Save.GetClubTier(ctx.fixture.homeClubId));
+            if (ctx.isWorldCupMatch) UIStyle.CreateFlagIcon("HF", bugRow, _engine.Save.worldCup.userNation, 58f, 39f);
+            else UIStyle.CreateClubCrest("HC", bugRow, ctx.homeClub, 56f, _engine.Save.GetClubTier(ctx.fixture.homeClubId));
+
             _matchScoreText = UIStyle.CreateText("Score", bugRow, $"{ctx.HomeShort}  0 - 0  {ctx.AwayShort}", 40, UIStyle.TextPrimary, TextAnchor.MiddleCenter, FontStyle.Bold, useMono: true, dropShadow: true);
             _matchScoreText.gameObject.AddComponent<LayoutElement>().flexibleWidth = 1f;
-            if (!ctx.isWorldCupMatch) UIStyle.CreateClubCrest("AC", bugRow, ctx.awayClub, 56f, _engine.Save.GetClubTier(ctx.fixture.awayClubId));
+
+            if (ctx.isWorldCupMatch) UIStyle.CreateFlagIcon("AF", bugRow, _engine.Save.worldCup.currentOpponentNation, 58f, 39f);
+            else UIStyle.CreateClubCrest("AC", bugRow, ctx.awayClub, 56f, _engine.Save.GetClubTier(ctx.fixture.awayClubId));
+
             _matchMinuteText = UIStyle.CreateText("Min", bugRow, "0'", 26, UIStyle.AccentEmerald, TextAnchor.MiddleRight, FontStyle.Bold, useMono: true);
             _matchMinuteText.gameObject.AddComponent<LayoutElement>().minWidth = 78f;
 
             _matchUserStatText = UIStyle.CreateText("UserStat", sb, "", 18, UIStyle.TextSecondary, TextAnchor.MiddleCenter, FontStyle.Bold, useMono: true);
 
-            // 2D Tactical Stadium
-            Color homeCol = ctx.hasCustomColors ? ctx.homeColorOverride : UIStyle.Hex(ctx.homeClub.primaryColor);
-            Color awayCol = ctx.hasCustomColors ? ctx.awayColorOverride : UIStyle.Hex(ctx.awayClub.primaryColor);
+            // 2D Tactical Stadium (null-safe kit colors)
+            Color homeCol = ctx.hasCustomColors ? ctx.homeColorOverride : (ctx.homeClub != null ? UIStyle.Hex(ctx.homeClub.primaryColor) : UIStyle.AccentEmerald);
+            Color awayCol = ctx.hasCustomColors ? ctx.awayColorOverride : (ctx.awayClub != null ? UIStyle.Hex(ctx.awayClub.primaryColor) : UIStyle.AccentSky);
             if (Vector3.Distance(new Vector3(homeCol.r, homeCol.g, homeCol.b), new Vector3(awayCol.r, awayCol.g, awayCol.b)) < 0.35f)
                 awayCol = UIStyle.Hex("#F8FAFC");
             _pitchView = TacticalPitchView.Build(content, homeCol, awayCol);
 
-            // Clean neutral speed controls
+            // Clean neutral speed controls with live active highlight
             RectTransform ctrlRow = UIStyle.CreateHorizontalRow("Controls", content, 10f);
-            UIStyle.CreateSecondaryButton("Spd1", ctrlRow, "1x", () => { _matchSpeed = 1f; ShowToast("1x", 0.8f); }, 54f);
-            UIStyle.CreateSecondaryButton("Spd2", ctrlRow, "2x", () => { _matchSpeed = 2f; ShowToast("2x", 0.8f); }, 54f);
-            UIStyle.CreateSecondaryButton("Spd4", ctrlRow, "4x", () => { _matchSpeed = 4f; ShowToast("4x", 0.8f); }, 54f);
+            _matchSpd1Btn = UIStyle.CreateSecondaryButton("Spd1", ctrlRow, "1x", () => { _matchSpeed = 1f; UpdateSpeedButtonHighlights(); }, 54f);
+            _matchSpd2Btn = UIStyle.CreateSecondaryButton("Spd2", ctrlRow, "2x", () => { _matchSpeed = 2f; UpdateSpeedButtonHighlights(); }, 54f);
+            _matchSpd4Btn = UIStyle.CreateSecondaryButton("Spd4", ctrlRow, "4x", () => { _matchSpeed = 4f; UpdateSpeedButtonHighlights(); }, 54f);
             UIStyle.CreatePrestigeButton("FastSim", ctrlRow, "Fast Sim", () =>
             {
                 if (_matchSim != null && !_matchSim.IsFinished) { _matchSim.FastSimRemaining(); UpdateLiveMatchUI(); }
             }, 54f);
+            UpdateSpeedButtonHighlights();
 
             // Key Moment Container (dynamically populated with 16:9 Action Art!)
             RectTransform kmWrap = UIStyle.CreateRect("KeyMomentWrap", content);
@@ -74,14 +81,17 @@ namespace PitchLegend.UI
 
             _matchContinueBtn = UIStyle.CreatePrimaryButton("ContinueMatchBtn", content, "FULL TIME — CONTINUE", () =>
             {
-                if (_matchSim == null) return;
-                MatchOutcome outcome = _matchSim.BuildOutcome();
+                if (_matchSim == null || _matchResultModalOpen) return;
                 _matchResultModalOpen = true;
+                MatchOutcome outcome = _matchSim.BuildOutcome();
+                _matchSim = null;
                 _engine.CompleteMatchAndAdvanceWeek(outcome);
                 ConfigAndSaveService.SaveCareer(_engine.Save);
                 _activeTab = CareerTab.Home;
-                EnterCareerHub();
-                if (!_engine.Save.seasonEndedWaitingSummary) ShowPostMatchModal(outcome);
+                _socialCarouselIndex = 0;
+                bool showPostMatch = !_engine.Save.seasonEndedWaitingSummary && !_engine.Save.isRetired;
+                EnterCareerHub(suppressAutoModals: showPostMatch);
+                if (showPostMatch) ShowPostMatchModal(outcome);
             }, 78f);
             _matchContinueBtn.gameObject.SetActive(false);
 
@@ -132,6 +142,20 @@ namespace PitchLegend.UI
             }
         }
 
+        private void UpdateSpeedButtonHighlights()
+        {
+            SetSpeedBtnColor(_matchSpd1Btn, Mathf.Approximately(_matchSpeed, 1f));
+            SetSpeedBtnColor(_matchSpd2Btn, Mathf.Approximately(_matchSpeed, 2f));
+            SetSpeedBtnColor(_matchSpd4Btn, _matchSpeed >= 3.5f);
+        }
+
+        private static void SetSpeedBtnColor(Button btn, bool active)
+        {
+            if (btn == null) return;
+            Text lbl = btn.GetComponentInChildren<Text>();
+            if (lbl != null) lbl.color = active ? UIStyle.AccentCyanFocus : UIStyle.TextPrimary;
+        }
+
         private void RebuildKeyMomentPanel(MatchKeyMoment km)
         {
             if (_keyMomentBox == null) return;
@@ -141,6 +165,7 @@ namespace PitchLegend.UI
             _keyMomentBox.gameObject.SetActive(true);
             PanelFadeIn f = _keyMomentBox.GetComponent<PanelFadeIn>();
             if (f != null) f.Play();
+            if (_matchScroll != null) _matchScroll.verticalNormalizedPosition = 1f;
 
             // Dramatic Illustrated Action Card!
             Transform kmCard = UIStyle.CreateIllustratedCard("KMCard", _keyMomentBox, GetKeyMomentArtKey(km.momentType), out _, pad: 22, spacing: 12f, scrimAlpha: 0.72f);

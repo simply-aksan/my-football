@@ -43,6 +43,107 @@ namespace PitchLegend.UI
         private static Sprite _pitchSprite;
         private static readonly Dictionary<string, Sprite> _artCache = new Dictionary<string, Sprite>();
         private static readonly Dictionary<string, Sprite> _uiCache = new Dictionary<string, Sprite>();
+        private static readonly Dictionary<string, Sprite> _flagCache = new Dictionary<string, Sprite>();
+        public static readonly Color AccentCyanFocus = Hex("#38D9D9");
+
+        public static Sprite LoadFlagSprite(string nationality)
+        {
+            if (string.IsNullOrEmpty(nationality)) return null;
+            string slug = "flag_" + nationality.Trim().ToLowerInvariant().Replace(" ", "_");
+            if (_flagCache.TryGetValue(slug, out Sprite cached)) return cached;
+            Sprite loaded = Resources.Load<Sprite>($"Flags/{slug}");
+            _flagCache[slug] = loaded;
+            return loaded;
+        }
+
+        public static Image CreateFlagIcon(string name, Transform parent, string nationality, float width = 46f, float height = 31f)
+        {
+            RectTransform rt = CreateRect(name, parent);
+            Image img = rt.gameObject.AddComponent<Image>();
+            Sprite sp = LoadFlagSprite(nationality);
+            img.sprite = sp != null ? sp : FlatRoundedSprite;
+            img.color = sp != null ? Color.white : SurfaceElevated;
+            img.preserveAspect = false;
+            img.raycastTarget = false;
+            LayoutElement le = rt.gameObject.AddComponent<LayoutElement>();
+            le.minWidth = width;
+            le.preferredWidth = width;
+            le.minHeight = height;
+            le.preferredHeight = height;
+            le.flexibleWidth = 0f;
+            return img;
+        }
+
+        public static Sprite ResolvePlayerPortrait(CareerSaveData save, ClubConfig club = null)
+        {
+            if (save == null) return LoadArtSprite("avatar_player");
+            if (save.appearance != null && save.appearance.isCustom)
+            {
+                return CharacterPortraitRenderer.GetPortrait(save.appearance, club, save.nationality, save.manager != null && save.manager.isActive);
+            }
+            return LoadArtSprite(save.GetAvatarArtKey());
+        }
+
+        public static Image CreateSpriteThumbnail(string name, Transform parent, Sprite sprite, float size, Color? borderColor = null)
+        {
+            Image frame = CreatePanel(name, parent, borderColor ?? BorderHairline, true);
+            LayoutElement le = frame.gameObject.AddComponent<LayoutElement>();
+            le.minWidth = size;
+            le.preferredWidth = size;
+            le.minHeight = size;
+            le.preferredHeight = size;
+            le.flexibleWidth = 0f;
+
+            Image innerMask = CreatePanel("Mask", frame.transform, Color.white, true);
+            innerMask.sprite = FlatRoundedSprite;
+            StretchFill(innerMask.rectTransform, 2.5f, 2.5f, 2.5f, 2.5f);
+            Mask mask = innerMask.gameObject.AddComponent<Mask>();
+            mask.showMaskGraphic = false;
+
+            Image art = CreatePanel("Art", innerMask.transform, sprite != null ? Color.white : SurfaceElevated, false);
+            if (sprite != null) art.sprite = sprite;
+            art.preserveAspect = false;
+            art.raycastTarget = false;
+            StretchFill(art.rectTransform);
+            return frame;
+        }
+
+        // FC 26/27 Interactive Focus Task Row (cyan glowing border when highlighted!)
+        public static Button CreateFocusTaskRow(string name, Transform parent, string title, string rightBadge, bool highlightFocus, UnityEngine.Events.UnityAction onClick, ClubConfig crestClub = null, string iconKey = "bolt")
+        {
+            Image row = CreatePanel(name, parent, SurfaceCard, true);
+            Sprite sp = LoadUISprite(highlightFocus ? "card_focus_cyan" : "card_hairline");
+            if (sp != null) { row.sprite = sp; row.type = Image.Type.Sliced; row.color = Color.white; }
+
+            LayoutElement le = row.gameObject.AddComponent<LayoutElement>();
+            le.minHeight = 68f;
+            le.preferredHeight = 68f;
+
+            Button btn = row.gameObject.AddComponent<Button>();
+            btn.targetGraphic = row;
+            row.gameObject.AddComponent<ButtonPunch>();
+            if (onClick != null) btn.onClick.AddListener(onClick);
+
+            HorizontalLayoutGroup hlg = row.gameObject.AddComponent<HorizontalLayoutGroup>();
+            hlg.padding = new RectOffset(16, 16, 10, 10);
+            hlg.spacing = 14f;
+            hlg.childAlignment = TextAnchor.MiddleCenter;
+            hlg.childControlWidth = true;
+            hlg.childControlHeight = true;
+            hlg.childForceExpandWidth = false;
+
+            if (crestClub != null) CreateClubCrest("Cr", row.transform, crestClub, 42f, crestClub.divisionTier);
+            else CreateIcon("Ic", row.transform, iconKey, highlightFocus ? AccentCyanFocus : AccentEmerald, 28f);
+
+            Text t = CreateText("Title", row.transform, title, 19, TextPrimary, TextAnchor.MiddleLeft, FontStyle.Bold);
+            t.gameObject.AddComponent<LayoutElement>().flexibleWidth = 1f;
+
+            if (!string.IsNullOrEmpty(rightBadge))
+            {
+                CreatePillBadge("Badge", row.transform, rightBadge, highlightFocus ? new Color(0.08f, 0.32f, 0.36f, 0.9f) : SurfaceInset, highlightFocus ? AccentCyanFocus : AccentGold, 14, 0f, 32f, useMono: true);
+            }
+            return btn;
+        }
 
         public static Color Hex(string hex)
         {
@@ -697,9 +798,16 @@ namespace PitchLegend.UI
             }
             else
             {
-                Text lbl = CreateText("Txt", pill.transform, text, fontSize, textColor, TextAnchor.MiddleCenter, FontStyle.Bold, useMono: useMono);
-                StretchFill(lbl.rectTransform, 12f, 2f, 12f, 2f);
+                HorizontalLayoutGroup hlg = pill.gameObject.AddComponent<HorizontalLayoutGroup>();
+                hlg.padding = new RectOffset(14, 14, 4, 4);
+                hlg.childAlignment = TextAnchor.MiddleCenter;
+                hlg.childControlWidth = true;
+                hlg.childControlHeight = true;
+                hlg.childForceExpandWidth = minWidth > 0f;
+                hlg.childForceExpandHeight = true;
+                CreateText("Txt", pill.transform, text, fontSize, textColor, TextAnchor.MiddleCenter, FontStyle.Bold, useMono: useMono);
             }
+            if (minWidth <= 0f) le.flexibleWidth = 0f;
             return pill;
         }
 

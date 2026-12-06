@@ -59,14 +59,20 @@ namespace PitchLegend.Simulation
 
         public float GetSponsorPayoutMultiplier()
         {
+            if (Save == null) return 1f;
             float mult = 1f + Save.agentTier * 0.15f;
-            if (Save == null) return mult;
             for (int i = 0; i < _shopCatalog.Count; i++)
             {
                 if (!_shopCatalog[i].isConsumable && Save.OwnsItem(_shopCatalog[i].id))
                     mult += _shopCatalog[i].sponsorPayoutPct;
             }
             return mult;
+        }
+
+        public float GetTotalXpMultiplier()
+        {
+            if (Save == null) return Mod != null ? Mod.xpMultiplier : 1f;
+            return Mod.xpMultiplier * GetShopXpMultiplier() * GetOriginXpMultiplier() * GetPersonalityXpMultiplier();
         }
 
         public int GetWeeklyTrainingAllowance()
@@ -117,6 +123,12 @@ namespace PitchLegend.Simulation
             else if (item.category == ShopCategory.Coaching) AddPersonalityPoints(PersonalityType.Virtuoso, 14);
             else if (item.category == ShopCategory.Medical) AddPersonalityPoints(PersonalityType.Heartbeat, 12);
             else AddPersonalityPoints(PersonalityType.Maverick, 8);
+
+            if (item.shootingBonus > 0 || item.passingBonus > 0 || item.dribblingBonus > 0 ||
+                item.paceBonus > 0 || item.physicalBonus > 0 || item.defendingBonus > 0)
+            {
+                SyncUserInClubSquad();
+            }
 
             SyncUserInClubSquad();
             RefreshSponsorOffers();

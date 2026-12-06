@@ -54,6 +54,7 @@ namespace PitchLegend.UI
                 s.stats.pace.level = Mathf.Min(99, s.stats.pace.level + 3);
                 s.stats.physical.level = Mathf.Min(99, s.stats.physical.level + 3);
                 s.stats.defending.level = Mathf.Min(99, s.stats.defending.level + 3);
+                _engine.SyncUserInClubSquad();
                 ConfigAndSaveService.SaveCareer(s); ShowToast("+3 all stats!"); RefreshCareerHub();
             }, 58f);
             UIStyle.CreateSecondaryButton("AddFans", sbRow2, "+10,000 Fans", () => { s.fans += 10000; _engine.RefreshSponsorOffers(); ConfigAndSaveService.SaveCareer(s); ShowToast("+10,000 Fans!"); RefreshCareerHub(); }, 58f);

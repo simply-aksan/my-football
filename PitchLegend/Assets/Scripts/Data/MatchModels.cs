@@ -87,6 +87,7 @@ namespace PitchLegend.Data
         public int heartbeatEarned;
         public int objectivesCompletedCount;
         public string objectivesSummary;
+        public string penaltySummary;
         public List<string> keyEvents = new List<string>();
     }
 }

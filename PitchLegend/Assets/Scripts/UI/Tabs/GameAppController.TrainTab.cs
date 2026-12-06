@@ -23,7 +23,7 @@ namespace PitchLegend.UI
             Transform hero = UIStyle.CreateIllustratedCard("TrainBanner", content, "bg_training_pitch", out _, pad: 22, spacing: 6f, scrimAlpha: 0.66f);
             UIStyle.CreateEyebrow(hero, "TRAINING GROUND", UIStyle.AccentEmerald);
             UIStyle.CreateSectionTitle(hero, $"{s.trainingSessionsLeftThisWeek} of {maxSlots} Sessions Available");
-            UIStyle.CreateText("Sub", hero, $"XP Multiplier {_mod.xpMultiplier * _engine.GetShopXpMultiplier():0.00}x  •  Club Facilities Lv.{fac}/5  •  Cost: {(_mod.unlimitedStamina ? "0 HP" : $"{Mathf.RoundToInt(18f * (1f - _engine.GetShopStaminaDrainDiscount() * 0.5f))} HP")}", 17, UIStyle.TextSecondary, useMono: true);
+            UIStyle.CreateText("Sub", hero, $"XP Multiplier {_engine.GetTotalXpMultiplier():0.00}x  •  Club Facilities Lv.{fac}/5  •  Cost: {(_mod.unlimitedStamina ? "0 HP" : $"{Mathf.RoundToInt(18f * (1f - _engine.GetShopStaminaDrainDiscount() * 0.5f))} HP")}", 17, UIStyle.TextSecondary, useMono: true);
 
             // Live Hexagon 6-Attribute Radar Chart
             RadarChartGraphic.BuildWidget(content, s.stats, height: 270f);
@@ -109,6 +109,17 @@ namespace PitchLegend.UI
                 if (i > 0) UIStyle.CreateDivider(psc, 2f);
 
                 RectTransform psRow = UIStyle.CreateHorizontalRow($"PS_{psId}", psc, 12f, false);
+
+                // Authentic FC Hexagonal PlayStyle / Gold PlayStyle+ Game Badge!
+                Sprite hexSp = UIStyle.LoadUISprite(rank == PlayStyleRank.Plus ? "hex_playstyle_plus" : "hex_playstyle_base");
+                Image hexImg = UIStyle.CreatePanel("HexBadge", psRow, rank == PlayStyleRank.Locked ? new Color(1f, 1f, 1f, 0.28f) : Color.white, false);
+                if (hexSp != null) hexImg.sprite = hexSp;
+                LayoutElement hexLe = hexImg.gameObject.AddComponent<LayoutElement>();
+                hexLe.minWidth = 64f; hexLe.preferredWidth = 64f; hexLe.minHeight = 64f; hexLe.preferredHeight = 64f;
+                string badgeCode = rank == PlayStyleRank.Plus ? $"{def.shortCode}+" : def.shortCode;
+                Text hexTxt = UIStyle.CreateText("HC", hexImg.transform, badgeCode, 15, rank == PlayStyleRank.Plus ? UIStyle.AccentGold : UIStyle.TextPrimary, TextAnchor.MiddleCenter, FontStyle.Bold, useMono: true, dropShadow: true);
+                UIStyle.StretchFill(hexTxt.rectTransform);
+
                 RectTransform psCol = UIStyle.CreateRect("Col", psRow);
                 psCol.gameObject.AddComponent<LayoutElement>().flexibleWidth = 1f;
                 VerticalLayoutGroup psv = psCol.gameObject.AddComponent<VerticalLayoutGroup>();

@@ -13,9 +13,10 @@ namespace PitchLegend.UI
     {        private enum AppScreen { Title, CreatePlayer, CareerHub, LiveMatch }
         private enum CareerTab { Home = 0, Train = 1, Shop = 2, League = 3, Club = 4, Mod = 5 }
         private enum ShopSubTab { Gear, Coaching, Lifestyle, Medical, Invest, AgentSponsor }
-        private enum HomeFeedTab { Timeline, Social }
+        private enum HomeFeedTab { Social, Timeline }
         private enum LeagueSubTab { Table, Scorers, Assists, Gloves, Ratings, TeamStats }
-        private enum ClubSubTab { MySquad, ContractTarget, Honors }
+        private enum ClubSubTab { PitchXI, MySquad, ContractTarget, Honors }
+        private enum AvatarSubTab { FaceSkin, HairBeard, EyesFlair }
 
         private WorldConfig _world;
         private ModConfig _mod;
@@ -24,17 +25,23 @@ namespace PitchLegend.UI
         private AppScreen _screen = AppScreen.Title;
         private CareerTab _activeTab = CareerTab.Home;
         private ShopSubTab _shopSubTab = ShopSubTab.Gear;
-        private HomeFeedTab _homeFeedTab = HomeFeedTab.Timeline;
+        private HomeFeedTab _homeFeedTab = HomeFeedTab.Social;
         private LeagueSubTab _leagueSubTab = LeagueSubTab.Table;
-        private ClubSubTab _clubSubTab = ClubSubTab.MySquad;
+        private ClubSubTab _clubSubTab = ClubSubTab.PitchXI;
+        private AvatarSubTab _avatarSubTab = AvatarSubTab.FaceSkin;
+        private int _socialCarouselIndex = 0;
+        private float _createScrollPos = 1f;
+        private float _editAppScrollPos = 1f;
         private int _selectedSlotForCreate = 1;
         private int _leagueFilterTier = 3;
         private string _toastMessage = "";
         private float _toastTimer = 0f;
 
-        // Create Player draft state
+        // Create Player draft state (Sims / FC / FM Character Studio + Starting Age)
         private string _draftName = "Alex Pratama";
-        private int _draftAvatarIndex = 0;
+        private CharacterAppearance _draftAppearance = new CharacterAppearance();
+        private int _draftAge = 17;
+        private bool _draftAgeManualOverride = false;
         private int _draftPosIndex = 0;
         private int _draftNatIndex = 0;
         private int _draftArchIndex = 1;
@@ -55,6 +62,7 @@ namespace PitchLegend.UI
 
         // Persistent CareerHub views
         private RectTransform _hubRoot;
+        private Image _clubAmbientGlow;
         private TopHudView _topHud;
         private BottomDockView _bottomDock;
         private readonly Dictionary<CareerTab, ScrollRect> _tabScrolls = new Dictionary<CareerTab, ScrollRect>();
@@ -63,6 +71,7 @@ namespace PitchLegend.UI
         private readonly Dictionary<CareerTab, float> _savedScrollPos = new Dictionary<CareerTab, float>();
 
         // Live Match UI refs
+        private ScrollRect _matchScroll;
         private TacticalPitchView _pitchView;
         private Text _matchScoreText;
         private Text _matchMinuteText;
@@ -70,6 +79,9 @@ namespace PitchLegend.UI
         private Text _matchCommentaryText;
         private RectTransform _keyMomentBox;
         private Button _matchContinueBtn;
+        private Button _matchSpd1Btn;
+        private Button _matchSpd2Btn;
+        private Button _matchSpd4Btn;
         private MatchKeyMoment _renderedKeyMoment;
 
         private static readonly string[] AvatarKeys = { "avatar_player", "avatar_player_2", "avatar_player_3", "avatar_player_4" };
@@ -94,7 +106,7 @@ namespace PitchLegend.UI
         {
             if (_modalLayer != null && _modalLayer.gameObject.activeSelf)
             {
-                if (_engine.Save == null || (!_engine.Save.seasonEndedWaitingSummary && !_engine.Save.isRetired))
+                if (_engine.Save == null || (!_engine.Save.seasonEndedWaitingSummary && !_engine.Save.isRetired && !_engine.Save.awaitingOpeningClubChoice))
                     CloseModal();
                 return;
             }
@@ -194,6 +206,7 @@ namespace PitchLegend.UI
         private void ResetHubCache()
         {
             _hubRoot = null;
+            _clubAmbientGlow = null;
             _topHud = null;
             _bottomDock = null;
             _tabScrolls.Clear();
@@ -214,7 +227,7 @@ namespace PitchLegend.UI
         // =====================================================================
         // 3. PERSISTENT EDITORIAL CAREER HUB (SLIM 144px HEADER + PURE 5-TAB BAR)
         // =====================================================================
-        private void EnterCareerHub()
+        private void EnterCareerHub(bool suppressAutoModals = false)
         {
             _screen = AppScreen.CareerHub;
             CareerSaveData s = _engine.Save;
@@ -225,6 +238,16 @@ namespace PitchLegend.UI
                 ClearContainer(_screenContainer);
                 _hubRoot = UIStyle.CreateRect("HubRoot", _screenContainer);
                 UIStyle.StretchFill(_hubRoot);
+
+                // FC 26 / FC 27 Atmospheric Stadium Backdrop + Dynamic Club-Colored Ambient Glow!
+                UIStyle.CreateHeroBackdrop(_hubRoot, "bg_fc_hub_backdrop", 0.42f);
+                _clubAmbientGlow = UIStyle.CreatePanel("ClubAmbientGlow", _hubRoot, new Color(0.06f, 0.72f, 0.50f, 0.16f), false);
+                _clubAmbientGlow.sprite = UIStyle.CircleSprite;
+                _clubAmbientGlow.raycastTarget = false;
+                _clubAmbientGlow.rectTransform.anchorMin = new Vector2(-0.25f, 0.58f);
+                _clubAmbientGlow.rectTransform.anchorMax = new Vector2(0.85f, 1.18f);
+                _clubAmbientGlow.rectTransform.offsetMin = Vector2.zero;
+                _clubAmbientGlow.rectTransform.offsetMax = Vector2.zero;
 
                 _topHud = TopHudView.Build(_hubRoot, ShowPlayerProfileModal, () =>
                 {
@@ -254,7 +277,7 @@ namespace PitchLegend.UI
                 _bottomDock = BottomDockView.Build(_hubRoot);
             }
 
-            RefreshCareerHub(animateTabFade: true);
+            RefreshCareerHub(animateTabFade: true, suppressAutoModals: suppressAutoModals);
         }
 
         private void SwitchCareerTab(CareerTab target)
@@ -267,9 +290,9 @@ namespace PitchLegend.UI
             RefreshCareerHub(animateTabFade: true);
         }
 
-        private void RefreshCareerHub(bool animateTabFade = false)
+        private void RefreshCareerHub(bool animateTabFade = false, bool suppressAutoModals = false)
         {
-            if (_hubRoot == null || _engine.Save == null) { EnterCareerHub(); return; }
+            if (_hubRoot == null || _engine.Save == null) { EnterCareerHub(suppressAutoModals); return; }
 
             CareerSaveData s = _engine.Save;
             if (_tabScrolls.TryGetValue(_activeTab, out ScrollRect curSr) && curSr != null && curSr.gameObject.activeSelf)
@@ -278,6 +301,12 @@ namespace PitchLegend.UI
             }
 
             _topHud.Refresh(_engine, _mod, _activeTab == CareerTab.Mod);
+            if (_clubAmbientGlow != null)
+            {
+                ClubConfig uClub = _engine.GetUserClub();
+                Color cCol = uClub != null ? UIStyle.Hex(uClub.primaryColor) : UIStyle.AccentEmerald;
+                _clubAmbientGlow.color = new Color(cCol.r, cCol.g, cCol.b, 0.14f);
+            }
 
             foreach (KeyValuePair<CareerTab, ScrollRect> kv in _tabScrolls)
             {
@@ -329,8 +358,15 @@ namespace PitchLegend.UI
                 () => SwitchCareerTab(CareerTab.League),
                 () => SwitchCareerTab(CareerTab.Club));
 
-            if (s.seasonEndedWaitingSummary) ShowSeasonSummaryModal();
-            else if (s.isRetired) ShowRetiredModal();
+            if (!suppressAutoModals)
+            {
+                if (s.seasonEndedWaitingSummary) ShowSeasonSummaryModal();
+                else if (s.isRetired) ShowRetiredModal();
+                else if (s.awaitingOpeningClubChoice && s.openingOffers != null && s.openingOffers.Count > 0 && !_modalLayer.gameObject.activeSelf)
+                    ShowOpeningClubOffersModal();
+                else if (!s.manager.isActive && s.pendingPopupEvent != null && s.pendingPopupEvent.active && !_modalLayer.gameObject.activeSelf)
+                    ShowStoryEventPopupModal();
+            }
         }
 
 

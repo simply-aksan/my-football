@@ -57,12 +57,13 @@ namespace PitchLegend.UI.Views
             bool isMgr = s.manager.isActive;
             int trainLeft = isMgr ? s.manager.squadSessionsLeftThisWeek : s.trainingSessionsLeftThisWeek;
             bool clubAlert = !isMgr && (s.transferOffers.Count > 0 || s.contractRenewalAvailable);
+            bool homeAlert = !isMgr && ((s.pendingPopupEvent != null && s.pendingPopupEvent.active) || (s.activeDilemma != null && s.activeDilemma.active));
 
-            AddMinimalTab("Home", "home", "HOME", activeTabIndex == 0, onHomeTab, false, null);
-            AddMinimalTab("Train", isMgr ? "settings" : "train", isMgr ? "TACTICS" : "TRAIN", activeTabIndex == 1, onTrainTab, trainLeft > 0, trainLeft > 0 ? trainLeft.ToString() : null);
-            AddMinimalTab("Shop", "shop", isMgr ? "MARKET" : "SHOP", activeTabIndex == 2, onShopTab, false, null);
-            AddMinimalTab("League", "league", "LEAGUE", activeTabIndex == 3, onLeagueTab, false, null);
-            AddMinimalTab("Club", "club", "CLUB", activeTabIndex == 4, onClubTab, clubAlert, clubAlert ? "!" : null);
+            AddMinimalTab("Home", "home", "CENTRAL", activeTabIndex == 0, onHomeTab, homeAlert, homeAlert ? "!" : null);
+            AddMinimalTab("Train", isMgr ? "settings" : "train", isMgr ? "TACTICS" : "DEVELOP", activeTabIndex == 1, onTrainTab, trainLeft > 0, trainLeft > 0 ? trainLeft.ToString() : null);
+            AddMinimalTab("Shop", "shop", isMgr ? "MARKET" : "OFFICE", activeTabIndex == 2, onShopTab, false, null);
+            AddMinimalTab("League", "league", "LEAGUES", activeTabIndex == 3, onLeagueTab, false, null);
+            AddMinimalTab("Club", "club", "SQUAD", activeTabIndex == 4, onClubTab, clubAlert, clubAlert ? "!" : null);
         }
 
         private void AddMinimalTab(string id, string iconKey, string label, bool active, Action onClick, bool showDot, string badgeText)

@@ -50,6 +50,10 @@ namespace PitchLegend.Simulation
             int tier = Save.GetClubTier(clubId);
             Save.isRetired = false;
             Save.seasonEndedWaitingSummary = false;
+            Save.awaitingOpeningClubChoice = false;
+            if (Save.activeDilemma != null) Save.activeDilemma.active = false;
+            if (Save.pendingPopupEvent != null) Save.pendingPopupEvent.active = false;
+            Save.currentMatchObjectives.Clear();
             Save.manager.isActive = true;
             Save.manager.clubId = clubId;
             Save.manager.clubBudget = tier == 1 ? 4500000 : (tier == 2 ? 1500000 : 450000);
@@ -62,6 +66,7 @@ namespace PitchLegend.Simulation
             Save.manager.monthWins = 0;
             Save.manager.monthMatches = 0;
 
+            SyncUserInClubSquad();
             RefreshManagerTransferMarket();
             AddNews($"APPOINTED MANAGER: {club.name}",
                 $"Club legend {Save.playerName} takes charge of {club.name} in Division {tier} with a ${Save.manager.clubBudget:N0} transfer warchest!");

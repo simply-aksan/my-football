@@ -100,14 +100,12 @@ namespace PitchLegend.UI
 
     public class DesktopPortraitPreviewController : MonoBehaviour
     {
-#if UNITY_STANDALONE_WIN && !UNITY_EDITOR
         private static readonly Vector2Int[] Presets =
         {
             new Vector2Int(405, 720),
             new Vector2Int(486, 864),
             new Vector2Int(540, 960)
         };
-#endif
 
 #pragma warning disable CS0414
         private int _presetIdx = 1; // 486x864 fits safely on 1080p laptops with taskbar!
