@@ -94,7 +94,11 @@ namespace PitchLegend.UI
                 UIStyle.CreateClubCrest("HC", bugRow, ctx.homeClub, 60f, _engine.Save.GetClubTier(ctx.fixture.homeClubId));
             }
 
-            _matchScoreText = UIStyle.CreateText("Score", bugRow, $"{ctx.HomeShort}  0 - 0  {ctx.AwayShort}", 42, Color.white, TextAnchor.MiddleCenter, FontStyle.Bold, useMono: true, dropShadow: true, outline: true);
+            _matchScoreText = UIStyle.CreateText("Score", bugRow, $"{ctx.HomeShort}  0 - 0  {ctx.AwayShort}", 36, Color.white, TextAnchor.MiddleCenter, FontStyle.Bold, useMono: true, dropShadow: true, outline: true);
+            _matchScoreText.resizeTextForBestFit = true;
+            _matchScoreText.resizeTextMinSize = 22;
+            _matchScoreText.resizeTextMaxSize = 36;
+            _matchScoreText.verticalOverflow = VerticalWrapMode.Truncate;
             _matchScoreText.gameObject.AddComponent<LayoutElement>().flexibleWidth = 1f;
 
             if (ctx.isWorldCupMatch || ctx.isInternationalMatch)

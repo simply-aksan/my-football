@@ -98,28 +98,28 @@ namespace PitchLegend.UI
                 if (nextMatch.isWorldCupMatch || nextMatch.isInternationalMatch)
                 {
                     string hNat = nextMatch.HomeName.Replace(" NT", "").Replace(" U-23", "");
-                    UIStyle.CreateFlagIcon("HFlag", homeCol, hNat, 104f, 70f);
+                    UIStyle.CreateFlagIcon("HFlag", homeCol, hNat, 94f, 64f);
                 }
                 else if (nextMatch.isScoutingTrialMatch)
                 {
-                    UIStyle.CreateFlagIcon("HFlag", homeCol, s.nationality, 104f, 70f);
+                    UIStyle.CreateFlagIcon("HFlag", homeCol, s.nationality, 94f, 64f);
                 }
-                else UIStyle.CreateClubCrest("HCrest", homeCol, nextMatch.homeClub, 106f, s.GetClubTier(nextMatch.fixture.homeClubId));
-                UIStyle.CreateText("HomeBig", homeCol, nextMatch.HomeName.ToUpperInvariant(), 18, Color.white, TextAnchor.MiddleCenter, FontStyle.Bold, dropShadow: true, outline: true);
-                UIStyle.CreatePillBadge("HOvr", homeCol, $"OVR {nextMatch.homeRating}", UIStyle.SurfaceInset, UIStyle.AccentGold, 14, 96f, 28f, useMono: true);
+                else UIStyle.CreateClubCrest("HCrest", homeCol, nextMatch.homeClub, 96f, s.GetClubTier(nextMatch.fixture.homeClubId));
+                UIStyle.CreateText("HomeBig", homeCol, nextMatch.HomeName.ToUpperInvariant(), 17, Color.white, TextAnchor.MiddleCenter, FontStyle.Bold, dropShadow: true, outline: true);
+                UIStyle.CreatePillBadge("HOvr", homeCol, $"OVR {nextMatch.homeRating}", UIStyle.SurfaceInset, UIStyle.AccentGold, 14, 92f, 28f, useMono: true);
 
                 // Center VS Emblem
                 RectTransform vsWrap = UIStyle.CreateRect("VsWrap", vsStage);
                 LayoutElement vsLe = vsWrap.gameObject.AddComponent<LayoutElement>();
-                vsLe.minWidth = 90f; vsLe.preferredWidth = 90f;
-                vsLe.minHeight = 90f; vsLe.preferredHeight = 90f;
+                vsLe.minWidth = 80f; vsLe.preferredWidth = 80f;
+                vsLe.minHeight = 80f; vsLe.preferredHeight = 80f;
                 Image vsImg = vsWrap.gameObject.AddComponent<Image>();
                 Sprite vsSp = UIStyle.LoadUISprite("game_vs_badge");
                 if (vsSp != null) vsImg.sprite = vsSp;
                 else { vsImg.sprite = UIStyle.CircleSprite; vsImg.color = UIStyle.PrestigeSurface; }
                 vsImg.preserveAspect = true;
                 vsImg.raycastTarget = false;
-                Text vsTxt = UIStyle.CreateText("VsTxt", vsWrap, "VS", 26, UIStyle.AccentEmerald, TextAnchor.MiddleCenter, FontStyle.Bold, useMono: true);
+                Text vsTxt = UIStyle.CreateText("VsTxt", vsWrap, "VS", 24, UIStyle.AccentEmerald, TextAnchor.MiddleCenter, FontStyle.Bold, useMono: true);
                 UIStyle.StretchFill(vsTxt.rectTransform);
 
                 // Away Column
@@ -134,15 +134,15 @@ namespace PitchLegend.UI
                 if (nextMatch.isWorldCupMatch || nextMatch.isInternationalMatch)
                 {
                     string aNat = nextMatch.AwayName.Replace(" NT", "").Replace(" U-23", "");
-                    UIStyle.CreateFlagIcon("AFlag", awayCol, aNat, 104f, 70f);
+                    UIStyle.CreateFlagIcon("AFlag", awayCol, aNat, 94f, 64f);
                 }
                 else if (nextMatch.isScoutingTrialMatch)
                 {
-                    UIStyle.CreateIcon("AScout", awayCol, "star", UIStyle.AccentGold, 82f);
+                    UIStyle.CreateIcon("AScout", awayCol, "star", UIStyle.AccentGold, 76f);
                 }
-                else UIStyle.CreateClubCrest("ACrest", awayCol, nextMatch.awayClub, 106f, s.GetClubTier(nextMatch.fixture.awayClubId));
-                UIStyle.CreateText("AwayBig", awayCol, nextMatch.AwayName.ToUpperInvariant(), 18, Color.white, TextAnchor.MiddleCenter, FontStyle.Bold, dropShadow: true, outline: true);
-                UIStyle.CreatePillBadge("AOvr", awayCol, $"OVR {nextMatch.awayRating}", UIStyle.SurfaceInset, UIStyle.AccentSky, 14, 96f, 28f, useMono: true);
+                else UIStyle.CreateClubCrest("ACrest", awayCol, nextMatch.awayClub, 96f, s.GetClubTier(nextMatch.fixture.awayClubId));
+                UIStyle.CreateText("AwayBig", awayCol, nextMatch.AwayName.ToUpperInvariant(), 17, Color.white, TextAnchor.MiddleCenter, FontStyle.Bold, dropShadow: true, outline: true);
+                UIStyle.CreatePillBadge("AOvr", awayCol, $"OVR {nextMatch.awayRating}", UIStyle.SurfaceInset, UIStyle.AccentSky, 14, 92f, 28f, useMono: true);
 
                 string roleLine;
                 if (nextMatch.isScoutingTrialMatch)
@@ -183,8 +183,8 @@ namespace PitchLegend.UI
                     RefreshCareerHub(suppressAutoModals: showPostMatch);
                     if (showPostMatch) ShowPostMatchModal(outcome);
                 }, 86f);
-                simBtn.GetComponent<LayoutElement>().minWidth = 205f;
-                simBtn.GetComponent<LayoutElement>().preferredWidth = 205f;
+                simBtn.GetComponent<LayoutElement>().minWidth = 166f;
+                simBtn.GetComponent<LayoutElement>().preferredWidth = 166f;
             }
             else
             {
@@ -210,8 +210,8 @@ namespace PitchLegend.UI
                     ConfigAndSaveService.SaveCareer(_engine.Save);
                     RefreshCareerHub();
                 }, 70f);
-                oneWk.GetComponent<LayoutElement>().minWidth = 170f;
-                oneWk.GetComponent<LayoutElement>().preferredWidth = 170f;
+                oneWk.GetComponent<LayoutElement>().minWidth = 148f;
+                oneWk.GetComponent<LayoutElement>().preferredWidth = 148f;
             }
 
             // SMART CALENDAR MULTI-SIM BAR (Auto-stops on Derbies, Cups, International Call-Ups, Transfer Bids & Drama!)
@@ -338,7 +338,7 @@ namespace PitchLegend.UI
                 Color dCol = delta > 0 ? UIStyle.AccentEmerald : (delta < 0 ? UIStyle.DangerText : UIStyle.AccentGold);
 
                 RectTransform ovrTop = UIStyle.CreateHorizontalRow("OvrTop", left, 10f, false);
-                UIStyle.CreateOvrShield("BentoSh", ovrTop, s.GetOverall() + delta, s.position.ToString(), 68f, 78f);
+                UIStyle.CreateOvrShield("BentoSh", ovrTop, s.GetOverall() + delta, s.position.ToString(), 60f, 70f);
                 RectTransform ovCol = UIStyle.CreateRect("OvCol", ovrTop);
                 ovCol.gameObject.AddComponent<LayoutElement>().flexibleWidth = 1f;
                 VerticalLayoutGroup ovv = ovCol.gameObject.AddComponent<VerticalLayoutGroup>();
@@ -455,8 +455,8 @@ namespace PitchLegend.UI
                 Text metrics = UIStyle.CreateText("Metrics", engRow, $"♡ {FormatCompactNumber(feat.likes)}   •   {FormatCompactNumber(comments)} REPLIES", 16, UIStyle.AccentGold, TextAnchor.MiddleLeft, FontStyle.Bold, useMono: true);
                 metrics.gameObject.AddComponent<LayoutElement>().flexibleWidth = 1f;
 
-                Button cmBtn = UIStyle.CreateSecondaryButton("ShowCm", engRow, "+ Show Comments", () => ShowSocialCommentsModal(feat), 46f);
-                cmBtn.GetComponent<LayoutElement>().minWidth = 200f;
+                Button cmBtn = UIStyle.CreateSecondaryButton("ShowCm", engRow, "+ Comments", () => ShowSocialCommentsModal(feat), 46f);
+                cmBtn.GetComponent<LayoutElement>().minWidth = 162f;
 
                 if (cap > 1)
                 {
@@ -466,7 +466,7 @@ namespace PitchLegend.UI
                         _socialCarouselIndex = (_socialCarouselIndex - 1 + cap) % cap;
                         RefreshCareerHub();
                     }, 46f);
-                    pBtn.GetComponent<LayoutElement>().minWidth = 130f;
+                    pBtn.GetComponent<LayoutElement>().minWidth = 116f;
 
                     Text dots = UIStyle.CreateText("Dots", navRow, $"Post {_socialCarouselIndex + 1} of {cap}", 15, UIStyle.TextSecondary, TextAnchor.MiddleCenter, FontStyle.Bold, useMono: true);
                     dots.gameObject.AddComponent<LayoutElement>().flexibleWidth = 1f;
@@ -476,7 +476,7 @@ namespace PitchLegend.UI
                         _socialCarouselIndex = (_socialCarouselIndex + 1) % cap;
                         RefreshCareerHub();
                     }, 46f);
-                    nBtn.GetComponent<LayoutElement>().minWidth = 130f;
+                    nBtn.GetComponent<LayoutElement>().minWidth = 116f;
                 }
             }
             else

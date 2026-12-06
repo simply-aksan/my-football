@@ -25,18 +25,19 @@ namespace PitchLegend.UI
             PortraitOutfitMode lockMode = s.manager.isActive ? PortraitOutfitMode.ManagerSuit : (s.worldCup != null && s.worldCup.active ? PortraitOutfitMode.NationalTeam : PortraitOutfitMode.AutoClub);
             PlayerCardWidget.Build(locker, s.playerName, s.nationality, s.position,
                 s.manager.isActive ? s.GetClubRating(s.manager.clubId) : s.GetOverall(),
-                s.stats, club, tier, s.manager.isActive, height: 335f, avatarArtKey: s.GetAvatarArtKey(),
+                s.stats, club, tier, s.manager.isActive, height: 316f, avatarArtKey: s.GetAvatarArtKey(),
                 customAppearance: s.appearance, forcedOutfit: lockMode,
                 showCaptainArmband: _engine.IsPlayerCaptainForOutfit(lockMode),
                 showAging: s.age >= 32 && s.appearance != null && s.appearance.enableAging);
 
-            RectTransform editBar = UIStyle.CreateHorizontalRow("EditBar", locker, 10f, false);
-            UIStyle.CreateFlagIcon("MyNatFlag", editBar, s.nationality, 44f, 30f);
+            RectTransform editBar = UIStyle.CreateHorizontalRow("EditBar", locker, 8f, false);
+            UIStyle.CreateFlagIcon("MyNatFlag", editBar, s.nationality, 40f, 27f);
             string valTxt = s.manager.isActive ? "HEAD COACH" : $"VAL ${FormatCompactNumber(s.marketValue)}";
-            Text originInfo = UIStyle.CreateText("OrigInfo", editBar, $"{s.nationality}  •  Age {s.age}  •  {valTxt}", 16, UIStyle.AccentGold, TextAnchor.MiddleLeft, FontStyle.Bold, useMono: true);
+            Text originInfo = UIStyle.CreateText("OrigInfo", editBar, $"{s.nationality}  •  Age {s.age}  •  {valTxt}", 15, UIStyle.AccentGold, TextAnchor.MiddleLeft, FontStyle.Bold, useMono: true);
             originInfo.gameObject.AddComponent<LayoutElement>().flexibleWidth = 1f;
-            Button editLookBtn = UIStyle.CreatePrestigeButton("EditLook", editBar, "VIP Barber Studio", ShowEditAppearanceModal, 48f);
-            editLookBtn.GetComponent<LayoutElement>().minWidth = 215f;
+            Button editLookBtn = UIStyle.CreatePrestigeButton("EditLook", editBar, "VIP Barber", ShowEditAppearanceModal, 48f);
+            editLookBtn.GetComponent<LayoutElement>().minWidth = 166f;
+            editLookBtn.GetComponent<LayoutElement>().preferredWidth = 166f;
 
             RectTransform cTabs = UIStyle.CreateHorizontalRow("ClubSubTabs", content, 8f);
             ClubSubTab[] subVals = { ClubSubTab.PitchXI, ClubSubTab.MySquad, ClubSubTab.ContractTarget, ClubSubTab.Honors };
@@ -324,34 +325,34 @@ namespace PitchLegend.UI
                 hlg.childForceExpandHeight = false;
 
                 Color posCol = GetPositionColor(m.position);
-                AddCell(row.transform, m.position.ToString(), 50f, posCol, TextAnchor.MiddleCenter, FontStyle.Bold, useMono: true);
+                AddCell(row.transform, m.position.ToString(), 44f, posCol, TextAnchor.MiddleCenter, FontStyle.Bold, useMono: true);
 
                 string tag = m.isUser ? " [YOU]" : (isRival ? " [RIVAL]" : "");
                 string nameStr = $"#{m.shirtNumber} {m.name}{tag} ({m.age}y)";
-                Text nm = AddCell(row.transform, nameStr, 220f, m.isUser ? UIStyle.AccentGold : UIStyle.TextPrimary, TextAnchor.MiddleLeft, m.isUser || isRival ? FontStyle.Bold : FontStyle.Normal);
+                Text nm = AddCell(row.transform, nameStr, 120f, m.isUser ? UIStyle.AccentGold : UIStyle.TextPrimary, TextAnchor.MiddleLeft, m.isUser || isRival ? FontStyle.Bold : FontStyle.Normal);
                 nm.GetComponent<LayoutElement>().flexibleWidth = 1f;
 
                 string formStr = m.formDelta > 0 ? $"▲{m.formDelta}" : (m.formDelta < 0 ? $"▼{Mathf.Abs(m.formDelta)}" : "");
                 Color ovrCol = m.formDelta > 0 ? UIStyle.AccentEmerald : (m.formDelta < 0 ? UIStyle.DangerText : UIStyle.AccentGold);
-                AddCell(row.transform, $"{m.DynamicOverall}{formStr}", 68f, ovrCol, TextAnchor.MiddleCenter, FontStyle.Bold, useMono: true);
+                AddCell(row.transform, $"{m.DynamicOverall}{formStr}", 58f, ovrCol, TextAnchor.MiddleCenter, FontStyle.Bold, useMono: true);
 
                 string statStr = m.position == PlayerPosition.GK ? $"{m.seasonCleanSheets}CS" : $"{m.seasonGoals}G/{m.seasonAssists}A";
-                AddCell(row.transform, statStr, 86f, UIStyle.TextSecondary, TextAnchor.MiddleCenter, FontStyle.Normal, useMono: true);
+                AddCell(row.transform, statStr, 74f, UIStyle.TextSecondary, TextAnchor.MiddleCenter, FontStyle.Normal, useMono: true);
 
                 string rtgStr = m.seasonApps > 0 ? m.AverageRating.ToString("0.0") : "—";
-                AddCell(row.transform, rtgStr, 54f, m.AverageRating >= 7.4f ? UIStyle.AccentGold : UIStyle.TextSecondary, TextAnchor.MiddleRight, FontStyle.Bold, useMono: true);
+                AddCell(row.transform, rtgStr, 46f, m.AverageRating >= 7.4f ? UIStyle.AccentGold : UIStyle.TextSecondary, TextAnchor.MiddleRight, FontStyle.Bold, useMono: true);
             }
         }
 
         private void AddSquadHeaderRow(Transform parent)
         {
             RectTransform hdr = UIStyle.CreateHorizontalRow("SqHdr", parent, 6f, false);
-            AddCell(hdr, "POS", 50f, UIStyle.TextMuted, TextAnchor.MiddleCenter, FontStyle.Bold, useMono: true);
-            Text nm = AddCell(hdr, "PLAYER (AGE)", 220f, UIStyle.TextMuted, TextAnchor.MiddleLeft, FontStyle.Bold);
+            AddCell(hdr, "POS", 44f, UIStyle.TextMuted, TextAnchor.MiddleCenter, FontStyle.Bold, useMono: true);
+            Text nm = AddCell(hdr, "PLAYER (AGE)", 120f, UIStyle.TextMuted, TextAnchor.MiddleLeft, FontStyle.Bold);
             nm.GetComponent<LayoutElement>().flexibleWidth = 1f;
-            AddCell(hdr, "OVR", 68f, UIStyle.TextMuted, TextAnchor.MiddleCenter, FontStyle.Bold, useMono: true);
-            AddCell(hdr, "STAT", 86f, UIStyle.TextMuted, TextAnchor.MiddleCenter, FontStyle.Bold, useMono: true);
-            AddCell(hdr, "RTG", 54f, UIStyle.TextMuted, TextAnchor.MiddleRight, FontStyle.Bold, useMono: true);
+            AddCell(hdr, "OVR", 58f, UIStyle.TextMuted, TextAnchor.MiddleCenter, FontStyle.Bold, useMono: true);
+            AddCell(hdr, "STAT", 74f, UIStyle.TextMuted, TextAnchor.MiddleCenter, FontStyle.Bold, useMono: true);
+            AddCell(hdr, "RTG", 46f, UIStyle.TextMuted, TextAnchor.MiddleRight, FontStyle.Bold, useMono: true);
         }
 
         private static Color GetPositionColor(PlayerPosition p)

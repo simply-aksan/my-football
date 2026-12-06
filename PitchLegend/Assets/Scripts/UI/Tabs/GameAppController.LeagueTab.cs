@@ -160,10 +160,10 @@ namespace PitchLegend.UI
                 {
                     LeaguePlayerStatRow sc = top5[i];
                     RectTransform sr = UIStyle.CreateHorizontalRow($"Sc_{i}", sCard, 10f, false);
-                    AddCell(sr, $"{i + 1}.", 32f, UIStyle.TextMuted, TextAnchor.MiddleLeft, FontStyle.Bold, useMono: true);
-                    Text pn = UIStyle.CreateText("N", sr, $"{sc.playerName}  ({sc.clubShort} • {sc.position})", 18, sc.isUser ? UIStyle.AccentGold : UIStyle.TextPrimary, TextAnchor.MiddleLeft, sc.isUser ? FontStyle.Bold : FontStyle.Normal);
+                    AddCell(sr, $"{i + 1}.", 28f, UIStyle.TextMuted, TextAnchor.MiddleLeft, FontStyle.Bold, useMono: true);
+                    Text pn = UIStyle.CreateText("N", sr, $"{sc.playerName}  ({sc.clubShort} • {sc.position})", 16, sc.isUser ? UIStyle.AccentGold : UIStyle.TextPrimary, TextAnchor.MiddleLeft, sc.isUser ? FontStyle.Bold : FontStyle.Normal);
                     UIStyle.EnsureLayoutElement(pn).flexibleWidth = 1f;
-                    AddCell(sr, $"{sc.goals}G  {sc.assists}A", 110f, sc.isUser ? UIStyle.AccentEmerald : UIStyle.TextSecondary, TextAnchor.MiddleRight, FontStyle.Bold, useMono: true);
+                    AddCell(sr, $"{sc.goals}G {sc.assists}A", 92f, sc.isUser ? UIStyle.AccentEmerald : UIStyle.TextSecondary, TextAnchor.MiddleRight, FontStyle.Bold, useMono: true);
                 }
             }
             else if (_leagueSubTab == LeagueSubTab.TeamStats)
@@ -211,14 +211,14 @@ namespace PitchLegend.UI
             UIStyle.CreateSectionTitle(card, lgName);
             UIStyle.CreateDivider(card, 2f);
 
-            RectTransform hdr = UIStyle.CreateHorizontalRow("LHdr", card, 6f, false);
-            AddCell(hdr, "#", 32f, UIStyle.TextMuted, TextAnchor.MiddleCenter, FontStyle.Bold, useMono: true);
-            AddCell(hdr, "POS", 48f, UIStyle.TextMuted, TextAnchor.MiddleCenter, FontStyle.Bold, useMono: true);
-            Text pH = AddCell(hdr, "PLAYER / CLUB", 200f, UIStyle.TextMuted, TextAnchor.MiddleLeft, FontStyle.Bold);
+            RectTransform hdr = UIStyle.CreateHorizontalRow("LHdr", card, 5f, false);
+            AddCell(hdr, "#", 28f, UIStyle.TextMuted, TextAnchor.MiddleCenter, FontStyle.Bold, useMono: true);
+            AddCell(hdr, "POS", 44f, UIStyle.TextMuted, TextAnchor.MiddleCenter, FontStyle.Bold, useMono: true);
+            Text pH = AddCell(hdr, "PLAYER / CLUB", 120f, UIStyle.TextMuted, TextAnchor.MiddleLeft, FontStyle.Bold);
             pH.GetComponent<LayoutElement>().flexibleWidth = 1f;
-            AddCell(hdr, "APP", 48f, UIStyle.TextMuted, TextAnchor.MiddleCenter, FontStyle.Bold, useMono: true);
-            AddCell(hdr, "OVR", 48f, UIStyle.TextMuted, TextAnchor.MiddleCenter, FontStyle.Bold, useMono: true);
-            AddCell(hdr, colHeader, 68f, UIStyle.AccentGold, TextAnchor.MiddleRight, FontStyle.Bold, useMono: true);
+            AddCell(hdr, "APP", 42f, UIStyle.TextMuted, TextAnchor.MiddleCenter, FontStyle.Bold, useMono: true);
+            AddCell(hdr, "OVR", 42f, UIStyle.TextMuted, TextAnchor.MiddleCenter, FontStyle.Bold, useMono: true);
+            AddCell(hdr, colHeader, 56f, UIStyle.AccentGold, TextAnchor.MiddleRight, FontStyle.Bold, useMono: true);
 
             for (int i = 0; i < rows.Count; i++)
             {
@@ -232,8 +232,8 @@ namespace PitchLegend.UI
                 rowBtn.onClick.AddListener(() => ShowClubSquadModal(cid));
 
                 HorizontalLayoutGroup hlg = rowBg.gameObject.AddComponent<HorizontalLayoutGroup>();
-                hlg.padding = new RectOffset(6, 8, 4, 4);
-                hlg.spacing = 6f;
+                hlg.padding = new RectOffset(6, 6, 4, 4);
+                hlg.spacing = 5f;
                 hlg.childAlignment = TextAnchor.MiddleCenter;
                 hlg.childControlWidth = true;
                 hlg.childControlHeight = true;
@@ -241,12 +241,12 @@ namespace PitchLegend.UI
                 hlg.childForceExpandHeight = false;
 
                 Color rankCol = i == 0 ? UIStyle.AccentGold : (i < 3 ? UIStyle.AccentEmerald : UIStyle.TextMuted);
-                AddCell(rowBg.transform, (i + 1).ToString(), 32f, rankCol, TextAnchor.MiddleCenter, FontStyle.Bold, useMono: true);
-                AddCell(rowBg.transform, r.position.ToString(), 48f, UIStyle.AccentSky, TextAnchor.MiddleCenter, FontStyle.Bold, useMono: true);
-                Text nm = AddCell(rowBg.transform, $"{r.playerName}  ({r.clubShort})", 200f, r.isUser ? UIStyle.AccentGold : UIStyle.TextPrimary, TextAnchor.MiddleLeft, r.isUser ? FontStyle.Bold : FontStyle.Normal);
+                AddCell(rowBg.transform, (i + 1).ToString(), 28f, rankCol, TextAnchor.MiddleCenter, FontStyle.Bold, useMono: true);
+                AddCell(rowBg.transform, r.position.ToString(), 44f, UIStyle.AccentSky, TextAnchor.MiddleCenter, FontStyle.Bold, useMono: true);
+                Text nm = AddCell(rowBg.transform, $"{r.playerName} ({r.clubShort})", 120f, r.isUser ? UIStyle.AccentGold : UIStyle.TextPrimary, TextAnchor.MiddleLeft, r.isUser ? FontStyle.Bold : FontStyle.Normal);
                 nm.GetComponent<LayoutElement>().flexibleWidth = 1f;
-                AddCell(rowBg.transform, r.apps.ToString(), 48f, UIStyle.TextSecondary, TextAnchor.MiddleCenter, FontStyle.Normal, useMono: true);
-                AddCell(rowBg.transform, r.overall.ToString(), 48f, UIStyle.TextSecondary, TextAnchor.MiddleCenter, FontStyle.Bold, useMono: true);
+                AddCell(rowBg.transform, r.apps.ToString(), 42f, UIStyle.TextSecondary, TextAnchor.MiddleCenter, FontStyle.Normal, useMono: true);
+                AddCell(rowBg.transform, r.overall.ToString(), 42f, UIStyle.TextSecondary, TextAnchor.MiddleCenter, FontStyle.Bold, useMono: true);
 
                 string primaryVal;
                 if (subTab == LeagueSubTab.Assists) primaryVal = r.assists.ToString();
@@ -254,7 +254,7 @@ namespace PitchLegend.UI
                 else if (subTab == LeagueSubTab.Ratings) primaryVal = r.apps > 0 ? r.averageRating.ToString("0.00") : "—";
                 else primaryVal = r.goals.ToString();
 
-                AddCell(rowBg.transform, primaryVal, 68f, r.isUser || i == 0 ? UIStyle.AccentGold : UIStyle.AccentEmerald, TextAnchor.MiddleRight, FontStyle.Bold, useMono: true);
+                AddCell(rowBg.transform, primaryVal, 56f, r.isUser || i == 0 ? UIStyle.AccentGold : UIStyle.AccentEmerald, TextAnchor.MiddleRight, FontStyle.Bold, useMono: true);
             }
         }
 
@@ -294,21 +294,21 @@ namespace PitchLegend.UI
                 btn.onClick.AddListener(() => ShowClubSquadModal(cid));
 
                 HorizontalLayoutGroup hlg = rowImg.gameObject.AddComponent<HorizontalLayoutGroup>();
-                hlg.padding = new RectOffset(8, 8, 4, 4);
-                hlg.spacing = 8f;
+                hlg.padding = new RectOffset(6, 6, 4, 4);
+                hlg.spacing = 6f;
                 hlg.childAlignment = TextAnchor.MiddleCenter;
                 hlg.childControlWidth = true;
                 hlg.childControlHeight = true;
                 hlg.childForceExpandWidth = false;
                 hlg.childForceExpandHeight = false;
 
-                UIStyle.CreateClubCrest("Cr", rowImg.transform, cfg, 34f, s.GetClubTier(cid));
-                Text cn = AddCell(rowImg.transform, row.clubName, 190f, isUser ? UIStyle.AccentGold : UIStyle.TextPrimary, TextAnchor.MiddleLeft, isUser ? FontStyle.Bold : FontStyle.Normal);
+                UIStyle.CreateClubCrest("Cr", rowImg.transform, cfg, 30f, s.GetClubTier(cid));
+                Text cn = AddCell(rowImg.transform, row.clubName, 120f, isUser ? UIStyle.AccentGold : UIStyle.TextPrimary, TextAnchor.MiddleLeft, isUser ? FontStyle.Bold : FontStyle.Normal);
                 cn.GetComponent<LayoutElement>().flexibleWidth = 1f;
-                AddCell(rowImg.transform, $"OVR {s.GetClubRating(cid)}", 76f, UIStyle.TextMuted, TextAnchor.MiddleCenter, FontStyle.Bold, useMono: true);
-                AddCell(rowImg.transform, $"{row.goalsFor}GF", 58f, UIStyle.AccentEmerald, TextAnchor.MiddleCenter, FontStyle.Bold, useMono: true);
-                AddCell(rowImg.transform, $"{row.goalsAgainst}GA", 58f, UIStyle.DangerText, TextAnchor.MiddleCenter, FontStyle.Bold, useMono: true);
-                AddCell(rowImg.transform, $"{row.cleanSheets}CS", 56f, UIStyle.AccentSky, TextAnchor.MiddleRight, FontStyle.Bold, useMono: true);
+                AddCell(rowImg.transform, $"OVR {s.GetClubRating(cid)}", 66f, UIStyle.TextMuted, TextAnchor.MiddleCenter, FontStyle.Bold, useMono: true);
+                AddCell(rowImg.transform, $"{row.goalsFor}GF", 48f, UIStyle.AccentEmerald, TextAnchor.MiddleCenter, FontStyle.Bold, useMono: true);
+                AddCell(rowImg.transform, $"{row.goalsAgainst}GA", 48f, UIStyle.DangerText, TextAnchor.MiddleCenter, FontStyle.Bold, useMono: true);
+                AddCell(rowImg.transform, $"{row.cleanSheets}CS", 46f, UIStyle.AccentSky, TextAnchor.MiddleRight, FontStyle.Bold, useMono: true);
             }
         }
 
@@ -323,8 +323,8 @@ namespace PitchLegend.UI
                 b.onClick.AddListener(onClick);
             }
             HorizontalLayoutGroup hlg = rowImg.gameObject.AddComponent<HorizontalLayoutGroup>();
-            hlg.padding = new RectOffset(8, 8, 4, 4);
-            hlg.spacing = 6f;
+            hlg.padding = new RectOffset(6, 6, 4, 4);
+            hlg.spacing = 5f;
             hlg.childAlignment = TextAnchor.MiddleCenter;
             hlg.childControlWidth = true;
             hlg.childControlHeight = true;
@@ -332,17 +332,17 @@ namespace PitchLegend.UI
             hlg.childForceExpandHeight = false;
 
             FontStyle fs = highlight ? FontStyle.Bold : FontStyle.Normal;
-            AddCell(rowImg.transform, pos, 32f, rankCol, TextAnchor.MiddleCenter, FontStyle.Bold, useMono: true);
-            if (club != null) UIStyle.CreateClubCrest("Cr", rowImg.transform, club, 34f, tier);
-            else AddCell(rowImg.transform, "", 34f, Color.clear, TextAnchor.MiddleCenter, FontStyle.Normal);
+            AddCell(rowImg.transform, pos, 28f, rankCol, TextAnchor.MiddleCenter, FontStyle.Bold, useMono: true);
+            if (club != null) UIStyle.CreateClubCrest("Cr", rowImg.transform, club, 30f, tier);
+            else AddCell(rowImg.transform, "", 30f, Color.clear, TextAnchor.MiddleCenter, FontStyle.Normal);
 
-            Text clubTxt = AddCell(rowImg.transform, clubName, 190f, highlight ? UIStyle.AccentGold : UIStyle.TextPrimary, TextAnchor.MiddleLeft, fs);
+            Text clubTxt = AddCell(rowImg.transform, clubName, 120f, highlight ? UIStyle.AccentGold : UIStyle.TextPrimary, TextAnchor.MiddleLeft, fs);
             clubTxt.GetComponent<LayoutElement>().flexibleWidth = 1f;
-            AddCell(rowImg.transform, p, 38f, UIStyle.TextSecondary, TextAnchor.MiddleCenter, fs, useMono: true);
-            AddCell(rowImg.transform, gd, 50f, UIStyle.TextSecondary, TextAnchor.MiddleCenter, fs, useMono: true);
-            Text formCell = AddCell(rowImg.transform, form, 96f, UIStyle.TextMuted, TextAnchor.MiddleCenter, FontStyle.Bold, useMono: true);
+            AddCell(rowImg.transform, p, 32f, UIStyle.TextSecondary, TextAnchor.MiddleCenter, fs, useMono: true);
+            AddCell(rowImg.transform, gd, 44f, UIStyle.TextSecondary, TextAnchor.MiddleCenter, fs, useMono: true);
+            Text formCell = AddCell(rowImg.transform, form, 82f, UIStyle.TextMuted, TextAnchor.MiddleCenter, FontStyle.Bold, useMono: true);
             formCell.supportRichText = true;
-            AddCell(rowImg.transform, pts, 48f, highlight ? UIStyle.AccentGold : UIStyle.TextPrimary, TextAnchor.MiddleRight, FontStyle.Bold, useMono: true);
+            AddCell(rowImg.transform, pts, 42f, highlight ? UIStyle.AccentGold : UIStyle.TextPrimary, TextAnchor.MiddleRight, FontStyle.Bold, useMono: true);
         }
 
         private static string FormatColorCodedForm(List<string> recentForm)
@@ -362,7 +362,11 @@ namespace PitchLegend.UI
 
         private Text AddCell(Transform parent, string text, float width, Color color, TextAnchor align, FontStyle style, bool useMono = false)
         {
-            Text t = UIStyle.CreateText("C", parent, text, 18, color, align, style, useMono: useMono);
+            Text t = UIStyle.CreateText("C", parent, text, 16, color, align, style, useMono: useMono);
+            t.resizeTextForBestFit = true;
+            t.resizeTextMinSize = 11;
+            t.resizeTextMaxSize = 16;
+            t.verticalOverflow = VerticalWrapMode.Truncate;
             LayoutElement le = t.gameObject.AddComponent<LayoutElement>();
             le.minWidth = width;
             le.preferredWidth = width;

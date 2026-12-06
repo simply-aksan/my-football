@@ -31,9 +31,9 @@ namespace PitchLegend.UI
             hbv.spacing = 8f;
             hbv.childControlWidth = true;
             hbv.childControlHeight = true;
-            UIStyle.CreateRibbonHeader(heroBlock, "REAL WORLD FOOTBALL UNIVERSE  •  v8.0", UIStyle.AccentEmerald);
-            UIStyle.CreateText("Title", heroBlock, "PITCH LEGEND", 70, Color.white, TextAnchor.MiddleCenter, FontStyle.Bold, dropShadow: true);
-            UIStyle.CreateText("Sub", heroBlock, "11 LEAGUES  •  202 CLUBS  •  48 NATIONS  •  MERITOCRATIC BALLON D'OR", 15, UIStyle.AccentGold, TextAnchor.MiddleCenter, FontStyle.Bold, useMono: true);
+            UIStyle.CreateRibbonHeader(heroBlock, "REAL WORLD FOOTBALL UNIVERSE  •  v8.1", UIStyle.AccentEmerald);
+            UIStyle.CreateText("Title", heroBlock, "PITCH LEGEND", 60, Color.white, TextAnchor.MiddleCenter, FontStyle.Bold, dropShadow: true);
+            UIStyle.CreateText("Sub", heroBlock, "11 LEAGUES  •  202 CLUBS  •  48 NATIONS  •  MERITOCRATIC BALLON D'OR", 14, UIStyle.AccentGold, TextAnchor.MiddleCenter, FontStyle.Bold, useMono: true);
 
             UIStyle.CreateBroadcastSectionHeader(content, "SELECT CAREER PROFILE", UIStyle.AccentCyanFocus);
 
@@ -98,8 +98,8 @@ namespace PitchLegend.UI
                         ShowTitleScreen();
                     }, 74f);
                     LayoutElement delLe = UIStyle.EnsureLayoutElement(delBtn);
-                    delLe.minWidth = 186f;
-                    delLe.preferredWidth = 186f;
+                    delLe.minWidth = 148f;
+                    delLe.preferredWidth = 148f;
                     delLe.flexibleWidth = 0f;
                 }
                 else
@@ -124,8 +124,8 @@ namespace PitchLegend.UI
                         _createScrollPos = 1f;
                         ShowCreatePlayerScreen();
                     }, 66f);
-                    newBtn.GetComponent<LayoutElement>().minWidth = 220f;
-                    newBtn.GetComponent<LayoutElement>().preferredWidth = 220f;
+                    newBtn.GetComponent<LayoutElement>().minWidth = 176f;
+                    newBtn.GetComponent<LayoutElement>().preferredWidth = 176f;
                 }
             }
         }
@@ -215,7 +215,7 @@ namespace PitchLegend.UI
             UIStyle.CreateRibbonHeader(content, "PRO FOOTBALL CHARACTER CREATION STUDIO", UIStyle.AccentCyanFocus);
             Transform cardStage = UIStyle.CreateIllustratedCard("ProStage", content, "bg_locker_room", out _, pad: 14, spacing: 8f, scrimAlpha: 0.48f);
             PlayerCardWidget.Build(cardStage, _draftName, currentNat, previewPos, previewStats.CalculateOverall(previewPos), previewStats, null, 3,
-                _studioOutfitPreview == PortraitOutfitMode.ManagerSuit, height: 356f, customAppearance: _draftAppearance,
+                _studioOutfitPreview == PortraitOutfitMode.ManagerSuit, height: 316f, customAppearance: _draftAppearance,
                 forcedOutfit: _studioOutfitPreview, showCaptainArmband: _studioCaptainPreview, showAging: _studioAgingPreview);
 
             // Live Outfit / Captain / Aging Preview Bar right below card!
@@ -233,8 +233,8 @@ namespace PitchLegend.UI
                 ShowCreatePlayerScreen();
             }, 48f);
             LayoutElement rndLe = UIStyle.EnsureLayoutElement(rndBtn);
-            rndLe.minWidth = 172f;
-            rndLe.preferredWidth = 172f;
+            rndLe.minWidth = 146f;
+            rndLe.preferredWidth = 146f;
             rndLe.flexibleWidth = 0f;
 
             // 6 Instant Archetype Preset Chips (2 rows of 3)
@@ -265,9 +265,9 @@ namespace PitchLegend.UI
             UIStyle.CreateDivider(idCard);
             UIStyle.CreateEyebrow(idCard, "NATIONALITY  •  TAP COUNTRY TO OPEN 48-NATION FLAG SELECTOR");
             RectTransform natRow = UIStyle.CreateHorizontalRow("NatRow", idCard, 10f, false);
-            Button prevNat = UIStyle.CreateSecondaryButton("PrevNat", natRow, "<", () => { _draftNatIndex = (_draftNatIndex - 1 + nats.Count) % nats.Count; ShowCreatePlayerScreen(); }, 64f);
-            prevNat.GetComponent<LayoutElement>().minWidth = 76f;
-            prevNat.GetComponent<LayoutElement>().preferredWidth = 76f;
+            Button prevNat = UIStyle.CreateSecondaryButton("PrevNat", natRow, "<", () => { _draftNatIndex = (_draftNatIndex - 1 + nats.Count) % nats.Count; ShowCreatePlayerScreen(); }, 62f);
+            prevNat.GetComponent<LayoutElement>().minWidth = 64f;
+            prevNat.GetComponent<LayoutElement>().preferredWidth = 64f;
 
             Image natBtnBg = UIStyle.CreatePanel("NatPickerBtn", natRow, UIStyle.SurfaceElevated, true);
             Sprite focusSp = UIStyle.LoadUISprite("card_focus_cyan");
@@ -304,9 +304,9 @@ namespace PitchLegend.UI
             thLe.preferredWidth = 84f;
             thLe.flexibleWidth = 0f;
 
-            Button nextNat = UIStyle.CreateSecondaryButton("NextNat", natRow, ">", () => { _draftNatIndex = (_draftNatIndex + 1) % nats.Count; ShowCreatePlayerScreen(); }, 64f);
-            nextNat.GetComponent<LayoutElement>().minWidth = 76f;
-            nextNat.GetComponent<LayoutElement>().preferredWidth = 76f;
+            Button nextNat = UIStyle.CreateSecondaryButton("NextNat", natRow, ">", () => { _draftNatIndex = (_draftNatIndex + 1) % nats.Count; ShowCreatePlayerScreen(); }, 62f);
+            nextNat.GetComponent<LayoutElement>().minWidth = 64f;
+            nextNat.GetComponent<LayoutElement>().preferredWidth = 64f;
 
             // STARTING AGE
             UIStyle.CreateDivider(idCard);
@@ -323,9 +323,9 @@ namespace PitchLegend.UI
                 _draftAgeManualOverride = true;
                 ShowCreatePlayerScreen();
             }, 56f);
-            ageMinus.GetComponent<LayoutElement>().minWidth = 110f;
+            ageMinus.GetComponent<LayoutElement>().minWidth = 96f;
 
-            Text ageDisp = UIStyle.CreateText("AgeVal", ageRow, $"AGE {_draftAge}", 28, UIStyle.AccentGold, TextAnchor.MiddleCenter, FontStyle.Bold, useMono: true);
+            Text ageDisp = UIStyle.CreateText("AgeVal", ageRow, $"AGE {_draftAge}", 26, UIStyle.AccentGold, TextAnchor.MiddleCenter, FontStyle.Bold, useMono: true);
             ageDisp.gameObject.AddComponent<LayoutElement>().flexibleWidth = 1f;
 
             Button agePlus = UIStyle.CreateSecondaryButton("AgeInc", ageRow, "+1 YR", () =>
@@ -334,7 +334,7 @@ namespace PitchLegend.UI
                 _draftAgeManualOverride = true;
                 ShowCreatePlayerScreen();
             }, 56f);
-            agePlus.GetComponent<LayoutElement>().minWidth = 110f;
+            agePlus.GetComponent<LayoutElement>().minWidth = 96f;
 
             RectTransform agePresets = UIStyle.CreateHorizontalRow("AgePresets", idCard, 8f);
             int[] quickAges = { 16, 18, 21, 24 };

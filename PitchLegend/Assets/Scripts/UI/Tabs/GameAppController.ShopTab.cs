@@ -46,19 +46,19 @@ namespace PitchLegend.UI
             {
                 UIStyle.CreateRarityCard("BarberShortcutCard", content, UIStyle.AccentGold, out _, 18, 10f, isGoldPrestige: true);
                 Transform bc = content.Find("BarberShortcutCard");
-                RectTransform bRow = UIStyle.CreateHorizontalRow("BRow", bc, 14f, false);
-                UIStyle.CreateArtThumbnail("BIc", bRow, "icon_barber_studio", 96f, UIStyle.AccentGold);
+                RectTransform bRow = UIStyle.CreateHorizontalRow("BRow", bc, 12f, false);
+                UIStyle.CreateArtThumbnail("BIc", bRow, "icon_barber_studio", 82f, UIStyle.AccentGold);
                 RectTransform bCol = UIStyle.CreateRect("BCol", bRow);
                 bCol.gameObject.AddComponent<LayoutElement>().flexibleWidth = 1f;
                 VerticalLayoutGroup bv = bCol.gameObject.AddComponent<VerticalLayoutGroup>();
                 bv.spacing = 4f;
                 UIStyle.CreateEyebrow(bCol, "CELEBRITY STYLING & INK", UIStyle.AccentGold);
-                UIStyle.CreateText("BN", bCol, "VIP BARBER & STYLE STUDIO", 21, Color.white, TextAnchor.MiddleLeft, FontStyle.Bold, dropShadow: true);
-                UIStyle.CreateText("BD", bCol, "Edit 13 appearance categories anytime & unlock signature Ombre dyes, Carbon Mask, Studs & Tattoos!", 15, UIStyle.Hex("#CBD5E1"));
-                Button openBar = UIStyle.CreatePrestigeButton("OpenBar", bRow, "OPEN STUDIO", ShowEditAppearanceModal, 60f);
+                UIStyle.CreateText("BN", bCol, "VIP BARBER & STYLE STUDIO", 19, Color.white, TextAnchor.MiddleLeft, FontStyle.Bold, dropShadow: true);
+                UIStyle.CreateText("BD", bCol, "Edit 13 appearance categories anytime & unlock signature Ombre dyes, Carbon Mask, Studs & Tattoos!", 14, UIStyle.Hex("#CBD5E1"));
+                Button openBar = UIStyle.CreatePrestigeButton("OpenBar", bRow, "OPEN STUDIO", ShowEditAppearanceModal, 58f);
                 LayoutElement obLe = UIStyle.EnsureLayoutElement(openBar);
-                obLe.minWidth = 186f;
-                obLe.preferredWidth = 186f;
+                obLe.minWidth = 152f;
+                obLe.preferredWidth = 152f;
                 obLe.flexibleWidth = 0f;
             }
             List<ShopItemConfig> catalog = _engine.GetShopCatalog();
@@ -78,7 +78,7 @@ namespace PitchLegend.UI
                 Transform card = content.Find($"Item_{itemId}");
                 RectTransform row = UIStyle.CreateHorizontalRow("Row", card, 14f, false);
 
-                UIStyle.CreateArtThumbnail("Icon", row, item.iconKey, 108f, rarityCol);
+                UIStyle.CreateArtThumbnail("Icon", row, item.iconKey, 88f, rarityCol);
 
                 RectTransform col = UIStyle.CreateRect("Col", row);
                 col.gameObject.AddComponent<LayoutElement>().flexibleWidth = 1f;
@@ -112,8 +112,8 @@ namespace PitchLegend.UI
                 {
                     buyBtn = UIStyle.CreateSecondaryButton("CantBuy", row, $"${FormatCompactNumber(price)}", () => ShowToast($"Need ${price:N0}."), 66f);
                 }
-                buyBtn.GetComponent<LayoutElement>().minWidth = 158f;
-                buyBtn.GetComponent<LayoutElement>().preferredWidth = 158f;
+                buyBtn.GetComponent<LayoutElement>().minWidth = 132f;
+                buyBtn.GetComponent<LayoutElement>().preferredWidth = 132f;
             }
         }
 
@@ -137,7 +137,7 @@ namespace PitchLegend.UI
                 UIStyle.CreateCard($"Inv_{invId}", content, out _, 18, 10f);
                 Transform card = content.Find($"Inv_{invId}");
                 RectTransform row = UIStyle.CreateHorizontalRow("Row", card, 14f, false);
-                UIStyle.CreateArtThumbnail("Ic", row, inv.iconKey, 94f, owned ? UIStyle.AccentGold : UIStyle.BorderHairline);
+                UIStyle.CreateArtThumbnail("Ic", row, inv.iconKey, 80f, owned ? UIStyle.AccentGold : UIStyle.BorderHairline);
 
                 RectTransform col = UIStyle.CreateRect("Col", row);
                 col.gameObject.AddComponent<LayoutElement>().flexibleWidth = 1f;
@@ -166,8 +166,8 @@ namespace PitchLegend.UI
                 {
                     btn = UIStyle.CreateSecondaryButton("NoCash", row, $"${FormatCompactNumber(price)}", () => ShowToast($"Need ${price:N0}."), 62f);
                 }
-                btn.GetComponent<LayoutElement>().minWidth = 152f;
-                btn.GetComponent<LayoutElement>().preferredWidth = 152f;
+                btn.GetComponent<LayoutElement>().minWidth = 132f;
+                btn.GetComponent<LayoutElement>().preferredWidth = 132f;
             }
         }
 
@@ -246,7 +246,7 @@ namespace PitchLegend.UI
                 Button signBtn = unlocked
                     ? UIStyle.CreatePrimaryButton("SignSp", row, "SIGN", () => { ShowToast(_engine.SignSponsorDeal(spId)); ConfigAndSaveService.SaveCareer(_engine.Save); RefreshCareerHub(); }, 60f)
                     : UIStyle.CreateSecondaryButton("LockSp", row, $"{FormatCompactNumber(sp.minFansRequired)} Fans", null, 60f);
-                signBtn.GetComponent<LayoutElement>().minWidth = 156f;
+                signBtn.GetComponent<LayoutElement>().minWidth = 134f;
                 signBtn.interactable = unlocked;
             }
         }
@@ -277,7 +277,7 @@ namespace PitchLegend.UI
                 Button signBtn = s.manager.clubBudget >= fee
                     ? UIStyle.CreatePrimaryButton("Sign", row, $"${FormatCompactNumber(fee)}", () => { ShowToast(_engine.ManagerSignPlayer(tid)); ConfigAndSaveService.SaveCareer(s); RefreshCareerHub(); }, 62f)
                     : UIStyle.CreateSecondaryButton("NoBud", row, $"${FormatCompactNumber(fee)}", () => ShowToast("Club budget too low."), 62f);
-                signBtn.GetComponent<LayoutElement>().minWidth = 160f;
+                signBtn.GetComponent<LayoutElement>().minWidth = 136f;
             }
             UIStyle.CreateSecondaryButton("ScoutNew", content, "Refresh Scout Shortlist", () => { _engine.RefreshManagerTransferMarket(); ConfigAndSaveService.SaveCareer(s); ShowToast("Fresh shortlist loaded."); RefreshCareerHub(); }, 62f);
         }

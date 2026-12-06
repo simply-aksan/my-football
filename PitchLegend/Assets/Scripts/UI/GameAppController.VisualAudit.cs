@@ -186,8 +186,81 @@ namespace PitchLegend.UI
             SwitchCareerTab(CareerTab.Mod);
             yield return WaitSettle(3);
             yield return CaptureFramePng(Path.Combine(outDir, "18_mod_settings_tab.png"));
-            SwitchCareerTab(CareerTab.Home);
-            yield return WaitSettle(2);
+
+            // 18B. EXPLICIT DOUBLE-CLICK & TRIPLE-CLICK STRESS AUDIT (Regression-proofs user-reported disappearing UI bug!)
+            // Click EVERY menu button twice (and Settings 3x + toggle twice), wait past end-of-frame Destroy(),
+            // and ASSERT primary cards retain non-empty active children!
+            int dcFails = 0;
+
+            // Settings button x3 (currently on Mod -> click closes to Home -> click opens Mod -> toggle twice!)
+            ClickTopHudButton("SettingsBtn", errors); // Mod -> Home
+            yield return WaitSettle(3);
+            ClickTopHudButton("SettingsBtn", errors); // Home -> Mod
+            yield return WaitSettle(3);
+            // Click a toggle button inside MultCard twice!
+            Transform modContent = _tabContents[CareerTab.Mod];
+            Button noInjBtn = modContent.Find("MultCard/Tog_No Injuries/State")?.GetComponent<Button>();
+            if (noInjBtn != null) noInjBtn.onClick.Invoke();
+            yield return WaitSettle(3);
+            noInjBtn = modContent.Find("MultCard/Tog_No Injuries/State")?.GetComponent<Button>();
+            if (noInjBtn != null) noInjBtn.onClick.Invoke();
+            yield return WaitSettle(3);
+            if (!AssertCardPopulated(modContent, "MultCard", 8, "Settings/Mod double-toggle", errors)) dcFails++;
+            if (!AssertCardPopulated(modContent, "SandboxCard", 3, "Settings/Mod double-toggle", errors)) dcFails++;
+            if (!AssertCardPopulated(modContent, "JsonCard", 3, "Settings/Mod double-toggle", errors)) dcFails++;
+
+            // League tab x2 (first click opens League, second click re-taps League!)
+            _leagueSubTab = LeagueSubTab.Table;
+            ClickBottomDockButton("Nav_League", errors);
+            yield return WaitSettle(3);
+            ClickBottomDockButton("Nav_League", errors);
+            yield return WaitSettle(3);
+            if (!AssertCardPopulated(_tabContents[CareerTab.League], "TableCard", 8, "League double-click", errors)) dcFails++;
+            if (!AssertCardPopulated(_tabContents[CareerTab.League], "ScorersPreview", 2, "League double-click", errors)) dcFails++;
+
+            // Club/Squad tab x2
+            _clubSubTab = ClubSubTab.PitchXI;
+            ClickBottomDockButton("Nav_Club", errors);
+            yield return WaitSettle(3);
+            ClickBottomDockButton("Nav_Club", errors);
+            yield return WaitSettle(3);
+            if (!AssertCardPopulated(_tabContents[CareerTab.Club], "PitchClubHdr", 1, "Club double-click", errors)) dcFails++;
+            if (!AssertCardPopulated(_tabContents[CareerTab.Club], "TacticalPitch433", 10, "Club double-click", errors)) dcFails++;
+
+            // Train tab x2
+            ClickBottomDockButton("Nav_Train", errors);
+            yield return WaitSettle(3);
+            ClickBottomDockButton("Nav_Train", errors);
+            yield return WaitSettle(3);
+            if (!AssertCardPopulated(_tabContents[CareerTab.Train], "TrainBanner", 1, "Train double-click", errors)) dcFails++;
+            if (!AssertCardPopulated(_tabContents[CareerTab.Train], "TRow_0/Drill_Shooting", 3, "Train double-click", errors)) dcFails++;
+            if (!AssertCardPopulated(_tabContents[CareerTab.Train], "RestCard", 1, "Train double-click", errors)) dcFails++;
+
+            // Shop/Office tab x2
+            _shopSubTab = ShopSubTab.Lifestyle;
+            ClickBottomDockButton("Nav_Shop", errors);
+            yield return WaitSettle(3);
+            ClickBottomDockButton("Nav_Shop", errors);
+            yield return WaitSettle(3);
+            if (!AssertCardPopulated(_tabContents[CareerTab.Shop], "BarberShortcutCard", 1, "Shop double-click", errors)) dcFails++;
+            if (!AssertCardPopulated(_tabContents[CareerTab.Shop], "ShopCats", 6, "Shop double-click", errors)) dcFails++;
+
+            // Home/Lobby tab x2
+            ClickBottomDockButton("Nav_Home", errors);
+            yield return WaitSettle(3);
+            ClickBottomDockButton("Nav_Home", errors);
+            yield return WaitSettle(3);
+            if (!AssertCardPopulated(_tabContents[CareerTab.Home], "BentoRow/LeftBento", 2, "Home double-click", errors)) dcFails++;
+            if (!AssertCardPopulated(_tabContents[CareerTab.Home], "BentoRow/RightBento", 2, "Home double-click", errors)) dcFails++;
+
+            // Also verify BottomDock NavRow still has exactly 5 clean buttons (no zombie duplicates!)
+            Transform dockNavRow = _bottomDock != null ? _bottomDock.transform.Find("NavRow") : null;
+            if (dockNavRow == null || dockNavRow.childCount != 5)
+            {
+                dcFails++;
+                errors.Add($"[DOUBLE_CLICK] BottomDock NavRow childCount={dockNavRow?.childCount ?? -1} (expected 5)!");
+            }
+            checks.Add($"DOUBLE_CLICK_STRESS={(dcFails == 0 ? "PASS" : $"FAIL({dcFails})")}");
 
             // 12. VIP Barber & Pro Style Studio Modal
             _avatarSubTab = AvatarSubTab.HairBeard;
@@ -308,6 +381,44 @@ namespace PitchLegend.UI
             btn.onClick.Invoke();
         }
 
+        private void ClickTopHudButton(string btnName, List<string> errors)
+        {
+            if (_topHud == null)
+            {
+                errors.Add($"[ASSERT] _topHud is null when trying to click {btnName}");
+                return;
+            }
+            Transform tf = _topHud.transform.Find(btnName);
+            Button btn = tf != null ? tf.GetComponent<Button>() : null;
+            if (btn == null)
+            {
+                errors.Add($"[ASSERT] Could not find TopHud button {btnName}");
+                return;
+            }
+            btn.onClick.Invoke();
+        }
+
+        private bool AssertCardPopulated(Transform root, string relativePath, int minChildren, string context, List<string> errors)
+        {
+            Transform target = root != null ? root.Find(relativePath) : null;
+            if (target == null || !target.gameObject.activeInHierarchy)
+            {
+                errors.Add($"[DOUBLE_CLICK:{context}] Missing or inactive card '{relativePath}' after repeated clicks!");
+                return false;
+            }
+            int activeChildren = 0;
+            for (int i = 0; i < target.childCount; i++)
+            {
+                if (target.GetChild(i).gameObject.activeSelf) activeChildren++;
+            }
+            if (activeChildren < minChildren)
+            {
+                errors.Add($"[DOUBLE_CLICK:{context}] Card '{relativePath}' went hollow/empty ({activeChildren} active children < {minChildren})!");
+                return false;
+            }
+            return true;
+        }
+
         private string VerifyTopHudGeometry(List<string> errors)
         {
             if (_topHud == null) { errors.Add("[ASSERT] _topHud is null"); return "TOPHUD_CHECK=FAIL"; }
@@ -338,7 +449,7 @@ namespace PitchLegend.UI
             float w = _safeRoot.rect.width;
             float h = _safeRoot.rect.height;
             float ratio = h > 0 ? w / h : 0f;
-            bool ok = w <= 1090f && ratio <= 0.60f;
+            bool ok = w <= 830f && ratio <= 0.60f;
             if (!ok) errors.Add($"[VIEWPORT] Wide window SafeRoot stretched to {w:0}x{h:0} (ratio {ratio:0.00})!");
             return $"WIDE_VIEWPORT={(ok ? "PASS" : "FAIL")} (SafeRoot={w:0}x{h:0}, ratio={ratio:0.000}, Screen={Screen.width}x{Screen.height})";
         }

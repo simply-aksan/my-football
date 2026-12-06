@@ -55,16 +55,16 @@ namespace PitchLegend.UI
                     Color accent = drillAccents[idx];
                     AttributeValue attr = s.stats.GetByTraining(drill);
 
-                    UIStyle.CreateRarityCard($"Drill_{drill}", row, accent, out _, 18, 10f);
+                    UIStyle.CreateRarityCard($"Drill_{drill}", row, accent, out _, 14, 8f);
                     Transform card = row.Find($"Drill_{drill}");
                     LayoutElement cardLe = UIStyle.EnsureLayoutElement(card);
                     cardLe.minWidth = 0f; cardLe.preferredWidth = 0f; cardLe.flexibleWidth = 1f;
 
-                    RectTransform top = UIStyle.CreateHorizontalRow("Top", card, 10f, false);
-                    UIStyle.CreateArtThumbnail("DrillIc", top, drillArtKeys[idx], 56f, accent);
+                    RectTransform top = UIStyle.CreateHorizontalRow("Top", card, 8f, false);
+                    UIStyle.CreateArtThumbnail("DrillIc", top, drillArtKeys[idx], 46f, accent);
                     Text nt = UIStyle.CreateEyebrow(top, drill.ToString(), accent);
                     nt.gameObject.AddComponent<LayoutElement>().flexibleWidth = 1f;
-                    UIStyle.CreateText("Lv", top, attr.level.ToString(), 36, attr.level >= 80 ? UIStyle.AccentGold : Color.white, TextAnchor.MiddleRight, FontStyle.Bold, useMono: true, dropShadow: true, outline: true);
+                    UIStyle.CreateText("Lv", top, attr.level.ToString(), 32, attr.level >= 80 ? UIStyle.AccentGold : Color.white, TextAnchor.MiddleRight, FontStyle.Bold, useMono: true, dropShadow: true, outline: true);
 
                     UIStyle.CreateProgressBar("Bar", card, attr.NormalizedProgress(), accent, 12f);
 
@@ -86,7 +86,7 @@ namespace PitchLegend.UI
             UIStyle.CreateCard("RestCard", content, out _, 20, 10f);
             Transform rc = content.Find("RestCard");
             RectTransform rr = UIStyle.CreateHorizontalRow("RR", rc, 14f, false);
-            UIStyle.CreateArtThumbnail("PhysIc", rr, "drill_physio", 74f, UIStyle.AccentEmerald);
+            UIStyle.CreateArtThumbnail("PhysIc", rr, "drill_physio", 64f, UIStyle.AccentEmerald);
             RectTransform rCol = UIStyle.CreateRect("RCol", rr);
             rCol.gameObject.AddComponent<LayoutElement>().flexibleWidth = 1f;
             VerticalLayoutGroup rv = rCol.gameObject.AddComponent<VerticalLayoutGroup>();
@@ -102,7 +102,7 @@ namespace PitchLegend.UI
                 ShowToast(res);
                 RefreshCareerHub();
             }, 64f, iconKey: "bolt");
-            restBtn.GetComponent<LayoutElement>().minWidth = 175f;
+            restBtn.GetComponent<LayoutElement>().minWidth = 140f;
             restBtn.interactable = s.trainingSessionsLeftThisWeek > 0;
 
             // Personality Profile Card (Maverick / Virtuoso / Heartbeat)
@@ -139,7 +139,7 @@ namespace PitchLegend.UI
                 Image hexImg = UIStyle.CreatePanel("HexBadge", psRow, rank == PlayStyleRank.Locked ? new Color(1f, 1f, 1f, 0.28f) : Color.white, false);
                 if (hexSp != null) hexImg.sprite = hexSp;
                 LayoutElement hexLe = hexImg.gameObject.AddComponent<LayoutElement>();
-                hexLe.minWidth = 64f; hexLe.preferredWidth = 64f; hexLe.minHeight = 64f; hexLe.preferredHeight = 64f;
+                hexLe.minWidth = 54f; hexLe.preferredWidth = 54f; hexLe.minHeight = 54f; hexLe.preferredHeight = 54f;
                 string badgeCode = rank == PlayStyleRank.Plus ? $"{def.shortCode}+" : def.shortCode;
                 Text hexTxt = UIStyle.CreateText("HC", hexImg.transform, badgeCode, 15, rank == PlayStyleRank.Plus ? UIStyle.AccentGold : UIStyle.TextPrimary, TextAnchor.MiddleCenter, FontStyle.Bold, useMono: true, dropShadow: true);
                 UIStyle.StretchFill(hexTxt.rectTransform);
@@ -175,8 +175,8 @@ namespace PitchLegend.UI
                 {
                     psBtn = UIStyle.CreateSecondaryButton("UnEq", psRow, "EQUIP", () => { ShowToast(_engine.ToggleEquipPlayStyle(psId)); ConfigAndSaveService.SaveCareer(s); RefreshCareerHub(); }, 54f);
                 }
-                psBtn.GetComponent<LayoutElement>().minWidth = 138f;
-                psBtn.GetComponent<LayoutElement>().preferredWidth = 138f;
+                psBtn.GetComponent<LayoutElement>().minWidth = 116f;
+                psBtn.GetComponent<LayoutElement>().preferredWidth = 116f;
             }
         }
 

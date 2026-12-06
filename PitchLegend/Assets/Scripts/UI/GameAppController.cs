@@ -168,7 +168,7 @@ namespace PitchLegend.UI
 
             _canvasScaler = canvasGo.GetComponent<CanvasScaler>();
             _canvasScaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
-            _canvasScaler.referenceResolution = new Vector2(1080f, 1920f);
+            _canvasScaler.referenceResolution = new Vector2(820f, 1458f);
             _canvasScaler.screenMatchMode = CanvasScaler.ScreenMatchMode.MatchWidthOrHeight;
             _canvasScaler.matchWidthOrHeight = 0f;
 
@@ -238,7 +238,14 @@ namespace PitchLegend.UI
 
         private void ClearContainer(Transform t)
         {
-            for (int i = t.childCount - 1; i >= 0; i--) Destroy(t.GetChild(i).gameObject);
+            if (t == null) return;
+            for (int i = t.childCount - 1; i >= 0; i--)
+            {
+                Transform child = t.GetChild(i);
+                child.SetParent(null, false);
+                child.gameObject.SetActive(false);
+                Destroy(child.gameObject);
+            }
         }
 
         private void ResetHubCache()
@@ -285,12 +292,12 @@ namespace PitchLegend.UI
                 RectTransform bodyArea = UIStyle.CreateRect("BodyArea", _hubRoot);
                 bodyArea.anchorMin = new Vector2(0f, 0f);
                 bodyArea.anchorMax = new Vector2(1f, 1f);
-                bodyArea.offsetMin = new Vector2(0f, 128f);
-                bodyArea.offsetMax = new Vector2(0f, -142f);
+                bodyArea.offsetMin = new Vector2(0f, 120f);
+                bodyArea.offsetMax = new Vector2(0f, -132f);
 
                 foreach (CareerTab tab in Enum.GetValues(typeof(CareerTab)))
                 {
-                    ScrollRect sr = UIStyle.CreateVerticalScrollView($"Tab_{tab}", bodyArea, out RectTransform content, 16f, 18);
+                    ScrollRect sr = UIStyle.CreateVerticalScrollView($"Tab_{tab}", bodyArea, out RectTransform content, 14f, 14);
                     UIStyle.StretchFill(sr.GetComponent<RectTransform>());
                     PanelFadeIn fader = sr.gameObject.AddComponent<PanelFadeIn>();
                     sr.gameObject.SetActive(false);
@@ -317,8 +324,10 @@ namespace PitchLegend.UI
             {
                 _savedScrollPos[_activeTab] = oldSr.verticalNormalizedPosition;
             }
+            bool sameTab = _activeTab == target;
             _activeTab = target;
-            RefreshCareerHub(animateTabFade: true);
+            if (sameTab) _savedScrollPos[target] = 1f;
+            RefreshCareerHub(animateTabFade: !sameTab);
         }
 
         private void RefreshCareerHub(bool animateTabFade = false, bool suppressAutoModals = false)

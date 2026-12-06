@@ -372,7 +372,7 @@ namespace PitchLegend.UI
             bool effCapt = _studioCaptainPreview || _engine.IsPlayerCaptainForOutfit(_studioOutfitPreview);
             bool effAge = _studioAgingPreview || (s.age >= 32 && s.appearance.enableAging);
             Sprite sp = CharacterPortraitRenderer.GetPortrait(s.appearance, club, s.nationality, _studioOutfitPreview, effCapt, effAge);
-            UIStyle.CreateCircularPortrait("BigPrev", prevRow, sp, 198f, UIStyle.AccentEmerald);
+            UIStyle.CreateCircularPortrait("BigPrev", prevRow, sp, 160f, UIStyle.AccentEmerald);
 
             RectTransform pCol = UIStyle.CreateRect("PCol", prevRow);
             pCol.gameObject.AddComponent<LayoutElement>().flexibleWidth = 1f;
@@ -428,8 +428,8 @@ namespace PitchLegend.UI
                             ShowEditAppearanceModalInternal(preserveScroll: true);
                         }, 50f)
                         : UIStyle.CreateSecondaryButton("NoCash", vRow, $"${FormatCompactNumber(price)}", () => ShowToast($"Need ${price:N0} or {item.freeAtFans:N0} Fans!"), 50f);
-                    uBtn.GetComponent<LayoutElement>().minWidth = 136f;
-                    uBtn.GetComponent<LayoutElement>().preferredWidth = 136f;
+                    uBtn.GetComponent<LayoutElement>().minWidth = 116f;
+                    uBtn.GetComponent<LayoutElement>().preferredWidth = 116f;
                 }
             }
 
@@ -636,8 +636,8 @@ namespace PitchLegend.UI
                     CloseModal();
                     RefreshCareerHub();
                 }, 48f);
-                pick.GetComponent<LayoutElement>().minWidth = 128f;
-                pick.GetComponent<LayoutElement>().preferredWidth = 128f;
+                pick.GetComponent<LayoutElement>().minWidth = 110f;
+                pick.GetComponent<LayoutElement>().preferredWidth = 110f;
             }
 
             UIStyle.CreateGhostButton("CancelPick", scrollContent, "Cancel", UIStyle.TextSecondary, CloseModal, 56f);
@@ -665,14 +665,14 @@ namespace PitchLegend.UI
             RectTransform card = OpenScrollableModalCard($"SEASON {s.seasonNumber} WORLD FOOTBALL AWARDS GALA", isCompactGala ? 0.22f : 0.045f, isCompactGala ? 0.78f : 0.955f);
             Transform banner = UIStyle.CreateIllustratedCard("GalaArt", card, "evt_luxury_gala", out _, pad: 20, spacing: 10f, scrimAlpha: 0.52f);
             UIStyle.CreateEyebrow(banner, "THÉÂTRE DU CHÂTELET  •  GLOBAL MERITOCRACY CEREMONY", UIStyle.AccentGold, TextAnchor.MiddleCenter);
-            RectTransform icRow = UIStyle.CreateHorizontalRow("CerIcons", banner, 10f, false);
+            RectTransform icRow = UIStyle.CreateHorizontalRow("CerIcons", banner, 8f, false);
             Sprite galaMe = UIStyle.ResolvePlayerPortrait(s, _engine.GetUserClub(), forcedOutfit: PortraitOutfitMode.GalaTuxedo);
-            UIStyle.CreateSpriteThumbnail("GalaMe", icRow, galaMe, 86f, UIStyle.AccentGold);
-            UIStyle.CreateArtThumbnail("T1", icRow, "trophy_ballondor", 70f, UIStyle.AccentGold);
-            UIStyle.CreateArtThumbnail("T2", icRow, "trophy_playmaker", 70f, UIStyle.AccentCyanFocus);
-            UIStyle.CreateArtThumbnail("T3", icRow, "trophy_kopa", 70f, UIStyle.AccentCyanFocus);
-            UIStyle.CreateArtThumbnail("T4", icRow, "trophy_yashin", 70f, UIStyle.AccentGold);
-            UIStyle.CreateArtThumbnail("T5", icRow, "trophy_club_worldcup", 70f, UIStyle.AccentGold);
+            UIStyle.CreateSpriteThumbnail("GalaMe", icRow, galaMe, 70f, UIStyle.AccentGold);
+            UIStyle.CreateArtThumbnail("T1", icRow, "trophy_ballondor", 56f, UIStyle.AccentGold);
+            UIStyle.CreateArtThumbnail("T2", icRow, "trophy_playmaker", 56f, UIStyle.AccentCyanFocus);
+            UIStyle.CreateArtThumbnail("T3", icRow, "trophy_kopa", 56f, UIStyle.AccentCyanFocus);
+            UIStyle.CreateArtThumbnail("T4", icRow, "trophy_yashin", 56f, UIStyle.AccentGold);
+            UIStyle.CreateArtThumbnail("T5", icRow, "trophy_club_worldcup", 56f, UIStyle.AccentGold);
 
             if (!s.manager.isActive && s.lastBallonDorRanking != null && s.lastBallonDorRanking.Count > 0)
             {
@@ -813,15 +813,15 @@ namespace PitchLegend.UI
             if (sp != null) { shell.sprite = sp; shell.type = Image.Type.Sliced; shell.color = Color.white; }
 
             RectTransform rt = shell.rectTransform;
-            rt.anchorMin = new Vector2(0.035f, minY);
-            rt.anchorMax = new Vector2(0.965f, maxY);
+            rt.anchorMin = new Vector2(0.025f, minY);
+            rt.anchorMax = new Vector2(0.975f, maxY);
             rt.offsetMin = Vector2.zero;
             rt.offsetMax = Vector2.zero;
             shell.gameObject.AddComponent<PanelFadeIn>();
 
-            ScrollRect sr = UIStyle.CreateVerticalScrollView("ModalScroll", shell.transform, out RectTransform content, 14f, 22);
+            ScrollRect sr = UIStyle.CreateVerticalScrollView("ModalScroll", shell.transform, out RectTransform content, 14f, 16);
             VerticalLayoutGroup mVlg = content.GetComponent<VerticalLayoutGroup>();
-            if (mVlg != null) mVlg.padding = new RectOffset(22, 22, 22, 44);
+            if (mVlg != null) mVlg.padding = new RectOffset(16, 16, 18, 36);
             UIStyle.StretchFill(sr.GetComponent<RectTransform>());
             UIStyle.CreateRibbonHeader(content, title, UIStyle.AccentGold);
             return content;
