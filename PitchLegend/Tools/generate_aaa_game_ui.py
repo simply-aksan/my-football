@@ -15,19 +15,6 @@ def lerp_col(c1, c2, t):
     return tuple(int(lerp(c1[i], c2[i], t)) for i in range(len(c1)))
 
 
-def chamfer_poly(x0, y0, x1, y1, ch):
-    return [
-        (x0 + ch, y0),
-        (x1 - ch, y0),
-        (x1, y0 + ch),
-        (x1, y1 - ch),
-        (x1 - ch, y1),
-        (x0 + ch, y1),
-        (x0, y1 - ch),
-        (x0, y0 + ch),
-    ]
-
-
 def draw_vertical_grad_masked(w, h, top_col, bot_col, mask_img):
     grad = Image.new("RGBA", (w, h), (0, 0, 0, 0))
     px = grad.load()
@@ -40,211 +27,182 @@ def draw_vertical_grad_masked(w, h, top_col, bot_col, mask_img):
     return out
 
 
-def make_chamfer_panel(filename, w, h, chamfer, top_col, bot_col, border_col, rim_glow_col, corner_col, lip_col=None, outer_glow=None):
-    S = 2  # 2x supersampling -> crisp anti-aliased bevels
-    W, H = w * S, h * S
-    ch = chamfer * S
-    pad = 8 * S
-    img = Image.new("RGBA", (W, H), (0, 0, 0, 0))
-
-    # Optional outer neon aura
-    if outer_glow is not None:
-        glow = Image.new("RGBA", (W, H), (0, 0, 0, 0))
-        gd = ImageDraw.Draw(glow)
-        gd.polygon(chamfer_poly(pad - 2 * S, pad - 2 * S, W - pad + 2 * S, H - pad + 2 * S, ch + 2 * S), fill=outer_glow)
-        glow = glow.filter(ImageFilter.GaussianBlur(radius=6 * S))
-        img = Image.alpha_composite(img, glow)
-
-    # Bottom physical 3D shadow lip
-    if lip_col is not None:
-        lip_layer = Image.new("RGBA", (W, H), (0, 0, 0, 0))
-        ld = ImageDraw.Draw(lip_layer)
-        ld.polygon(chamfer_poly(pad, pad + 5 * S, W - pad, H - pad + 5 * S, ch), fill=lip_col)
-        img = Image.alpha_composite(img, lip_layer)
-
-    # Main chamfered body mask
-    mask = Image.new("L", (W, H), 0)
-    md = ImageDraw.Draw(mask)
-    poly = chamfer_poly(pad, pad, W - pad, H - pad, ch)
-    md.polygon(poly, fill=255)
-
-    body = draw_vertical_grad_masked(W, H, top_col, bot_col, mask)
-    img = Image.alpha_composite(img, body)
-
-    # Top glass specular sheen strip (subtle horizontal highlight inside top edge)
-    sheen = Image.new("RGBA", (W, H), (0, 0, 0, 0))
-    sd = ImageDraw.Draw(sheen)
-    sd.rectangle([pad + ch, pad + 2 * S, W - pad - ch, pad + 10 * S], fill=(rim_glow_col[0], rim_glow_col[1], rim_glow_col[2], 42))
-    sd.line([(pad + ch, pad + 2 * S), (W - pad - ch, pad + 2 * S)], fill=(rim_glow_col[0], rim_glow_col[1], rim_glow_col[2], 185), width=2 * S)
-    # Apply mask so sheen stays strictly inside chamfer
-    sheen_clipped = Image.new("RGBA", (W, H), (0, 0, 0, 0))
-    sheen_clipped.paste(sheen, (0, 0), mask)
-    img = Image.alpha_composite(img, sheen_clipped)
-
-    # Crisp 1.5px metallic border outline
-    bdr = Image.new("RGBA", (W, H), (0, 0, 0, 0))
-    bd = ImageDraw.Draw(bdr)
-    pts = poly + [poly[0]]
-    bd.line(pts, fill=border_col, width=2 * S, joint="curve")
-
-    # Tech sports corner accent brackets (strictly inside 9-slice corner regions!)
-    cl = 14 * S
-    cw = 3 * S
-    # Top-left bracket
-    bd.line([(pad, pad + ch + cl), (pad, pad + ch), (pad + ch, pad), (pad + ch + cl, pad)], fill=corner_col, width=cw)
-    # Top-right bracket
-    bd.line([(W - pad - ch - cl, pad), (W - pad - ch, pad), (W - pad, pad + ch), (W - pad, pad + ch + cl)], fill=corner_col, width=cw)
-    # Bottom-left subtle tick
-    bd.line([(pad, H - pad - ch - cl // 2), (pad, H - pad - ch), (pad + ch, H - pad), (pad + ch + cl // 2, H - pad)], fill=(corner_col[0], corner_col[1], corner_col[2], 140), width=2 * S)
-    # Bottom-right subtle tick
-    bd.line([(W - pad - ch - cl // 2, H - pad), (W - pad - ch, H - pad), (W - pad, H - pad - ch), (W - pad, H - pad - ch - cl // 2)], fill=(corner_col[0], corner_col[1], corner_col[2], 140), width=2 * S)
-
-    img = Image.alpha_composite(img, bdr)
-    final = img.resize((w, h), Image.Resampling.LANCZOS)
-    final.save(os.path.join(OUT_DIR, filename))
-    print(f"Generated {filename} ({w}x{h})")
-
-
-def make_tactile_button(filename, w, h, chamfer, top_col, mid_col, bot_col, lip_col, rim_col, gloss_alpha=72, outer_glow=None):
+def make_matte_panel(filename, w, h, radius, top_col, bot_col, border_col, top_edge_col=None, shadow_alpha=95, border_w=1.5):
+    """Opsi A (#3 + #5): Silky matte rounded stadium card with crisp 1px hairline border & zero sci-fi brackets."""
     S = 2
     W, H = w * S, h * S
-    ch = chamfer * S
-    pad_x = 6 * S
-    pad_top = 4 * S
-    lip_h = 8 * S
-    pad_bot = 6 * S + lip_h
-
+    r = radius * S
+    pad = 6 * S
     img = Image.new("RGBA", (W, H), (0, 0, 0, 0))
 
-    if outer_glow is not None:
-        gl = Image.new("RGBA", (W, H), (0, 0, 0, 0))
-        gd = ImageDraw.Draw(gl)
-        gd.polygon(chamfer_poly(pad_x, pad_top, W - pad_x, H - pad_bot + lip_h, ch), fill=outer_glow)
-        gl = gl.filter(ImageFilter.GaussianBlur(radius=5 * S))
-        img = Image.alpha_composite(img, gl)
-
-    # 3D physical bottom depth extrusion (lip)
-    lip_layer = Image.new("RGBA", (W, H), (0, 0, 0, 0))
-    ld = ImageDraw.Draw(lip_layer)
-    ld.polygon(chamfer_poly(pad_x, pad_top + lip_h, W - pad_x, H - pad_bot + lip_h, ch), fill=lip_col)
-    img = Image.alpha_composite(img, lip_layer)
-
-    # Main button face mask
-    mask = Image.new("L", (W, H), 0)
-    md = ImageDraw.Draw(mask)
-    poly = chamfer_poly(pad_x, pad_top, W - pad_x, H - pad_bot, ch)
-    md.polygon(poly, fill=255)
-
-    # 3-stop rich sports gradient
-    grad = Image.new("RGBA", (W, H), (0, 0, 0, 0))
-    px = grad.load()
-    y0, y1 = pad_top, H - pad_bot
-    span = max(1, y1 - y0)
-    for y in range(y0, y1 + 1):
-        t = (y - y0) / span
-        if t < 0.48:
-            c = lerp_col(top_col, mid_col, t / 0.48)
-        else:
-            c = lerp_col(mid_col, bot_col, (t - 0.48) / 0.52)
-        for x in range(W):
-            px[x, y] = c
-    face = Image.new("RGBA", (W, H), (0, 0, 0, 0))
-    face.paste(grad, (0, 0), mask)
-    img = Image.alpha_composite(img, face)
-
-    # Glossy upper broadcast bevel band (gives unmistakable AAA game button feel!)
-    gloss = Image.new("RGBA", (W, H), (0, 0, 0, 0))
-    gdr = ImageDraw.Draw(gloss)
-    gdr.rectangle([pad_x, pad_top, W - pad_x, pad_top + int(span * 0.44)], fill=(255, 255, 255, gloss_alpha))
-    gdr.line([(pad_x + ch, pad_top + 2 * S), (W - pad_x - ch, pad_top + 2 * S)], fill=(255, 255, 255, min(240, gloss_alpha * 3)), width=2 * S)
-    gloss_c = Image.new("RGBA", (W, H), (0, 0, 0, 0))
-    gloss_c.paste(gloss, (0, 0), mask)
-    img = Image.alpha_composite(img, gloss_c)
-
-    # Crisp rim border
-    bdr = Image.new("RGBA", (W, H), (0, 0, 0, 0))
-    bd = ImageDraw.Draw(bdr)
-    pts = poly + [poly[0]]
-    bd.line(pts, fill=rim_col, width=2 * S, joint="curve")
-    img = Image.alpha_composite(img, bdr)
-
-    final = img.resize((w, h), Image.Resampling.LANCZOS)
-    final.save(os.path.join(OUT_DIR, filename))
-    print(f"Generated {filename} ({w}x{h})")
-
-
-def make_pill(filename, w, h, top_col, bot_col, rim_col, glow_col=None):
-    S = 2
-    W, H = w * S, h * S
-    pad = 4 * S
-    r = (H - pad * 2) // 2
-    img = Image.new("RGBA", (W, H), (0, 0, 0, 0))
-    if glow_col is not None:
-        gl = Image.new("RGBA", (W, H), (0, 0, 0, 0))
-        ImageDraw.Draw(gl).rounded_rectangle([pad, pad, W - pad, H - pad], radius=r, fill=glow_col)
-        gl = gl.filter(ImageFilter.GaussianBlur(radius=4 * S))
-        img = Image.alpha_composite(img, gl)
+    if shadow_alpha > 0:
+        sh = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+        ImageDraw.Draw(sh).rounded_rectangle([pad, pad + 3 * S, W - pad, H - pad + 3 * S], radius=r, fill=(0, 0, 0, shadow_alpha))
+        sh = sh.filter(ImageFilter.GaussianBlur(radius=4 * S))
+        img = Image.alpha_composite(img, sh)
 
     mask = Image.new("L", (W, H), 0)
     ImageDraw.Draw(mask).rounded_rectangle([pad, pad, W - pad, H - pad], radius=r, fill=255)
     body = draw_vertical_grad_masked(W, H, top_col, bot_col, mask)
     img = Image.alpha_composite(img, body)
 
-    sheen = Image.new("RGBA", (W, H), (0, 0, 0, 0))
-    ImageDraw.Draw(sheen).rectangle([pad, pad, W - pad, pad + (H - pad * 2) // 2], fill=(255, 255, 255, 22))
-    sc = Image.new("RGBA", (W, H), (0, 0, 0, 0))
-    sc.paste(sheen, (0, 0), mask)
-    img = Image.alpha_composite(img, sc)
+    if top_edge_col is not None:
+        hl = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+        ImageDraw.Draw(hl).line([(pad + r, pad + S), (W - pad - r, pad + S)], fill=top_edge_col, width=2 * S)
+        hc = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+        hc.paste(hl, (0, 0), mask)
+        img = Image.alpha_composite(img, hc)
 
     bdr = Image.new("RGBA", (W, H), (0, 0, 0, 0))
-    ImageDraw.Draw(bdr).rounded_rectangle([pad, pad, W - pad, H - pad], radius=r, outline=rim_col, width=2 * S)
+    ImageDraw.Draw(bdr).rounded_rectangle([pad, pad, W - pad, H - pad], radius=r, outline=border_col, width=max(2, int(round(border_w * S))))
     img = Image.alpha_composite(img, bdr)
+
+    img.resize((w, h), Image.Resampling.LANCZOS).save(os.path.join(OUT_DIR, filename))
+    print(f"Generated {filename} ({w}x{h})")
+
+
+def make_tactile_matte_button(filename, w, h, radius, top_col, bot_col, lip_col, rim_col, top_hl_alpha=42):
+    """Opsi A (#3 + #5 + #2): Bold modern rounded pill/rect tactile sports CTA button."""
+    S = 2
+    W, H = w * S, h * S
+    r = radius * S
+    pad_x = 5 * S
+    pad_top = 4 * S
+    lip_h = 5 * S
+    pad_bot = 5 * S + lip_h
+
+    img = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+
+    # Crisp subtle physical bottom depth lip (tactile game feel from #2, ultra-clean like #3/#5)
+    lip = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    ImageDraw.Draw(lip).rounded_rectangle([pad_x, pad_top + lip_h, W - pad_x, H - pad_bot + lip_h], radius=r, fill=lip_col)
+    img = Image.alpha_composite(img, lip)
+
+    mask = Image.new("L", (W, H), 0)
+    ImageDraw.Draw(mask).rounded_rectangle([pad_x, pad_top, W - pad_x, H - pad_bot], radius=r, fill=255)
+    face = draw_vertical_grad_masked(W, H, top_col, bot_col, mask)
+    img = Image.alpha_composite(img, face)
+
+    # Subtle matte top specular rim (no glossy 2010 plastic shine!)
+    if top_hl_alpha > 0:
+        hl = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+        ImageDraw.Draw(hl).line([(pad_x + r, pad_top + 2 * S), (W - pad_x - r, pad_top + 2 * S)], fill=(255, 255, 255, top_hl_alpha), width=2 * S)
+        hc = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+        hc.paste(hl, (0, 0), mask)
+        img = Image.alpha_composite(img, hc)
+
+    bdr = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    ImageDraw.Draw(bdr).rounded_rectangle([pad_x, pad_top, W - pad_x, H - pad_bot], radius=r, outline=rim_col, width=2 * S)
+    img = Image.alpha_composite(img, bdr)
+
+    img.resize((w, h), Image.Resampling.LANCZOS).save(os.path.join(OUT_DIR, filename))
+    print(f"Generated {filename} ({w}x{h})")
+
+
+def make_pill(filename, w, h, top_col, bot_col, rim_col, border_w=1.5):
+    S = 2
+    W, H = w * S, h * S
+    pad = 4 * S
+    r = (H - pad * 2) // 2
+    img = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+
+    mask = Image.new("L", (W, H), 0)
+    ImageDraw.Draw(mask).rounded_rectangle([pad, pad, W - pad, H - pad], radius=r, fill=255)
+    body = draw_vertical_grad_masked(W, H, top_col, bot_col, mask)
+    img = Image.alpha_composite(img, body)
+
+    bdr = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    ImageDraw.Draw(bdr).rounded_rectangle([pad, pad, W - pad, H - pad], radius=r, outline=rim_col, width=max(2, int(round(border_w * S))))
+    img = Image.alpha_composite(img, bdr)
+
+    img.resize((w, h), Image.Resampling.LANCZOS).save(os.path.join(OUT_DIR, filename))
+    print(f"Generated {filename} ({w}x{h})")
+
+
+def make_floating_pill_dock(filename, w=512, h=128):
+    """Signature #3 Floating Rounded Pill Bottom Navigation Dock."""
+    S = 2
+    W, H = w * S, h * S
+    pad_x, pad_y = 6 * S, 8 * S
+    r = (H - pad_y * 2) // 2
+    img = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+
+    sh = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    ImageDraw.Draw(sh).rounded_rectangle([pad_x, pad_y + 4 * S, W - pad_x, H - pad_y + 4 * S], radius=r, fill=(0, 0, 0, 175))
+    sh = sh.filter(ImageFilter.GaussianBlur(radius=5 * S))
+    img = Image.alpha_composite(img, sh)
+
+    mask = Image.new("L", (W, H), 0)
+    ImageDraw.Draw(mask).rounded_rectangle([pad_x, pad_y, W - pad_x, H - pad_y], radius=r, fill=255)
+    body = draw_vertical_grad_masked(W, H, (20, 28, 24, 248), (13, 19, 16, 252), mask)
+    img = Image.alpha_composite(img, body)
+
+    hl = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    ImageDraw.Draw(hl).line([(pad_x + r, pad_y + 2 * S), (W - pad_x - r, pad_y + 2 * S)], fill=(255, 255, 255, 34), width=2 * S)
+    hc = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    hc.paste(hl, (0, 0), mask)
+    img = Image.alpha_composite(img, hc)
+
+    bdr = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    ImageDraw.Draw(bdr).rounded_rectangle([pad_x, pad_y, W - pad_x, H - pad_y], radius=r, outline=(44, 62, 53, 235), width=2 * S)
+    img = Image.alpha_composite(img, bdr)
+
+    img.resize((w, h), Image.Resampling.LANCZOS).save(os.path.join(OUT_DIR, filename))
+    print(f"Generated {filename} ({w}x{h})")
+
+
+def make_dock_active_pill(filename, w=160, h=112):
+    """Signature #3 Solid Electric Volt Lime Capsule for Active Bottom Dock Tab."""
+    S = 2
+    W, H = w * S, h * S
+    pad = 6 * S
+    r = (H - pad * 2) // 2
+    img = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+
+    mask = Image.new("L", (W, H), 0)
+    ImageDraw.Draw(mask).rounded_rectangle([pad, pad, W - pad, H - pad], radius=r, fill=255)
+    body = draw_vertical_grad_masked(W, H, (194, 255, 36, 255), (168, 240, 14, 255), mask)
+    img = Image.alpha_composite(img, body)
+
+    bdr = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    ImageDraw.Draw(bdr).rounded_rectangle([pad, pad, W - pad, H - pad], radius=r, outline=(224, 255, 128, 210), width=2 * S)
+    img = Image.alpha_composite(img, bdr)
+
     img.resize((w, h), Image.Resampling.LANCZOS).save(os.path.join(OUT_DIR, filename))
     print(f"Generated {filename} ({w}x{h})")
 
 
 def make_vs_badge(filename, size=160):
+    """Signature #3 Bold Circular Matte-Black VS Medallion with Crisp Volt Lime Ring."""
     S = 2
     N = size * S
-    cx, cy = N / 2, N / 2
+    pad = 12 * S
     img = Image.new("RGBA", (N, N), (0, 0, 0, 0))
 
-    # Outer cyan/gold energy burst glow
-    gl = Image.new("RGBA", (N, N), (0, 0, 0, 0))
-    gd = ImageDraw.Draw(gl)
-    hex_out = [(cx + math.cos(math.radians(a)) * (N * 0.43), cy + math.sin(math.radians(a)) * (N * 0.43)) for a in range(30, 390, 60)]
-    gd.polygon(hex_out, fill=(56, 217, 217, 130))
-    gl = gl.filter(ImageFilter.GaussianBlur(radius=9 * S))
-    img = Image.alpha_composite(img, gl)
+    # Subtle elevation shadow
+    sh = Image.new("RGBA", (N, N), (0, 0, 0, 0))
+    ImageDraw.Draw(sh).ellipse([pad, pad + 4 * S, N - pad, N - pad + 4 * S], fill=(0, 0, 0, 160))
+    sh = sh.filter(ImageFilter.GaussianBlur(radius=6 * S))
+    img = Image.alpha_composite(img, sh)
 
-    # Metallic Gold outer hexagon
+    # Outer Volt Lime ring
     d = ImageDraw.Draw(img)
-    hex_gold = [(cx + math.cos(math.radians(a)) * (N * 0.42), cy + math.sin(math.radians(a)) * (N * 0.42)) for a in range(30, 390, 60)]
-    d.polygon(hex_gold, fill=(245, 185, 38, 255))
+    d.ellipse([pad, pad, N - pad, N - pad], fill=(182, 255, 26, 255))
 
-    # Dark obsidian inner hexagon
-    hex_in = [(cx + math.cos(math.radians(a)) * (N * 0.36), cy + math.sin(math.radians(a)) * (N * 0.36)) for a in range(30, 390, 60)]
-    d.polygon(hex_in, fill=(10, 18, 32, 255))
+    # Inner deep matte obsidian circle
+    in_pad = pad + 6 * S
+    d.ellipse([in_pad, in_pad, N - in_pad, N - in_pad], fill=(12, 18, 15, 255))
 
-    # Diagonal lightning accent stripe across center
-    mask = Image.new("L", (N, N), 0)
-    ImageDraw.Draw(mask).polygon(hex_in, fill=255)
-    stripe = Image.new("RGBA", (N, N), (0, 0, 0, 0))
-    sd = ImageDraw.Draw(stripe)
-    sd.polygon([(cx + 12 * S, cy - 60 * S), (cx + 28 * S, cy - 60 * S), (cx - 12 * S, cy + 60 * S), (cx - 28 * S, cy + 60 * S)], fill=(16, 185, 129, 75))
-    sc = Image.new("RGBA", (N, N), (0, 0, 0, 0))
-    sc.paste(stripe, (0, 0), mask)
-    img = Image.alpha_composite(img, sc)
-
-    # Crisp inner cyan ring
-    d2 = ImageDraw.Draw(img)
-    d2.line(hex_in + [hex_in[0]], fill=(56, 217, 217, 220), width=2 * S)
+    # Subtle inner hairline
+    in2 = in_pad + 4 * S
+    d.ellipse([in2, in2, N - in2, N - in2], outline=(48, 68, 56, 180), width=2 * S)
 
     img.resize((size, size), Image.Resampling.LANCZOS).save(os.path.join(OUT_DIR, filename))
     print(f"Generated {filename} ({size}x{size})")
 
 
 def make_ovr_shield(filename, w=128, h=148):
+    """Clean Modern Stadium Crest Badge (Matte Charcoal + Crisp Brushed Gold/Lime Bezel)."""
     S = 2
     W, H = w * S, h * S
     img = Image.new("RGBA", (W, H), (0, 0, 0, 0))
@@ -252,7 +210,7 @@ def make_ovr_shield(filename, w=128, h=148):
     def shield_pts(inset):
         x0, x1 = inset, W - inset
         y0, y1 = inset, H - inset
-        ym = y0 + int((y1 - y0) * 0.64)
+        ym = y0 + int((y1 - y0) * 0.66)
         cx = W // 2
         return [
             (x0 + 14 * S, y0),
@@ -264,27 +222,21 @@ def make_ovr_shield(filename, w=128, h=148):
             (x0, y0 + 14 * S),
         ]
 
-    # Subtle gold glow
-    gl = Image.new("RGBA", (W, H), (0, 0, 0, 0))
-    ImageDraw.Draw(gl).polygon(shield_pts(6 * S), fill=(251, 191, 36, 100))
-    gl = gl.filter(ImageFilter.GaussianBlur(radius=5 * S))
-    img = Image.alpha_composite(img, gl)
-
-    # Gold outer bezel
+    # Brushed gold bezel
     mask_out = Image.new("L", (W, H), 0)
     ImageDraw.Draw(mask_out).polygon(shield_pts(8 * S), fill=255)
-    gold_bezel = draw_vertical_grad_masked(W, H, (254, 240, 138, 255), (180, 110, 12, 255), mask_out)
+    gold_bezel = draw_vertical_grad_masked(W, H, (248, 206, 78, 255), (194, 134, 18, 255), mask_out)
     img = Image.alpha_composite(img, gold_bezel)
 
-    # Obsidian deep core
+    # Matte stadium pitch-black core
     mask_in = Image.new("L", (W, H), 0)
-    ImageDraw.Draw(mask_in).polygon(shield_pts(14 * S), fill=255)
-    core = draw_vertical_grad_masked(W, H, (28, 38, 62, 255), (9, 14, 26, 255), mask_in)
+    ImageDraw.Draw(mask_in).polygon(shield_pts(13 * S), fill=255)
+    core = draw_vertical_grad_masked(W, H, (24, 33, 29, 255), (11, 16, 14, 255), mask_in)
     img = Image.alpha_composite(img, core)
 
-    # Top gloss sheen inside shield
+    # Clean top edge sheen
     sh = Image.new("RGBA", (W, H), (0, 0, 0, 0))
-    ImageDraw.Draw(sh).rectangle([0, 0, W, int(H * 0.42)], fill=(255, 255, 255, 34))
+    ImageDraw.Draw(sh).rectangle([0, 0, W, int(H * 0.36)], fill=(255, 255, 255, 16))
     sc = Image.new("RGBA", (W, H), (0, 0, 0, 0))
     sc.paste(sh, (0, 0), mask_in)
     img = Image.alpha_composite(img, sc)
@@ -293,66 +245,35 @@ def make_ovr_shield(filename, w=128, h=148):
     print(f"Generated {filename} ({w}x{h})")
 
 
-def make_dock_bar(filename, w=512, h=128):
+def make_ribbon_banner(filename, w=512, h=88):
+    """Clean Editorial Pill/Rounded Header Strip (replaces sci-fi hexagon banner)."""
     S = 2
     W, H = w * S, h * S
+    pad = 5 * S
+    r = 18 * S
     img = Image.new("RGBA", (W, H), (0, 0, 0, 0))
-    pad_x, pad_y = 8 * S, 8 * S
-    r = 26 * S
-
-    # Outer dark shadow
-    sh = Image.new("RGBA", (W, H), (0, 0, 0, 0))
-    ImageDraw.Draw(sh).rounded_rectangle([pad_x, pad_y + 3 * S, W - pad_x, H - pad_y + 3 * S], radius=r, fill=(0, 0, 0, 190))
-    sh = sh.filter(ImageFilter.GaussianBlur(radius=5 * S))
-    img = Image.alpha_composite(img, sh)
-
-    # Smoked obsidian stadium glass body
-    mask = Image.new("L", (W, H), 0)
-    ImageDraw.Draw(mask).rounded_rectangle([pad_x, pad_y, W - pad_x, H - pad_y], radius=r, fill=255)
-    body = draw_vertical_grad_masked(W, H, (17, 26, 46, 245), (7, 11, 22, 252), mask)
-    img = Image.alpha_composite(img, body)
-
-    # Top cyan-silver rim highlight
-    hl = Image.new("RGBA", (W, H), (0, 0, 0, 0))
-    ImageDraw.Draw(hl).line([(pad_x + r, pad_y + 2 * S), (W - pad_x - r, pad_y + 2 * S)], fill=(90, 215, 230, 170), width=2 * S)
-    hc = Image.new("RGBA", (W, H), (0, 0, 0, 0))
-    hc.paste(hl, (0, 0), mask)
-    img = Image.alpha_composite(img, hc)
-
-    # Crisp glass outline
-    bdr = Image.new("RGBA", (W, H), (0, 0, 0, 0))
-    ImageDraw.Draw(bdr).rounded_rectangle([pad_x, pad_y, W - pad_x, H - pad_y], radius=r, outline=(48, 72, 112, 210), width=2 * S)
-    img = Image.alpha_composite(img, bdr)
-    img.resize((w, h), Image.Resampling.LANCZOS).save(os.path.join(OUT_DIR, filename))
-    print(f"Generated {filename} ({w}x{h})")
-
-
-def make_dock_active_pill(filename, w=160, h=112):
-    S = 2
-    W, H = w * S, h * S
-    img = Image.new("RGBA", (W, H), (0, 0, 0, 0))
-    pad = 8 * S
-    r = 22 * S
-
-    gl = Image.new("RGBA", (W, H), (0, 0, 0, 0))
-    ImageDraw.Draw(gl).rounded_rectangle([pad, pad, W - pad, H - pad], radius=r, fill=(16, 215, 165, 120))
-    gl = gl.filter(ImageFilter.GaussianBlur(radius=6 * S))
-    img = Image.alpha_composite(img, gl)
 
     mask = Image.new("L", (W, H), 0)
     ImageDraw.Draw(mask).rounded_rectangle([pad, pad, W - pad, H - pad], radius=r, fill=255)
-    body = draw_vertical_grad_masked(W, H, (20, 74, 82, 230), (10, 38, 48, 235), mask)
+    body = draw_vertical_grad_masked(W, H, (23, 33, 28, 246), (15, 22, 19, 252), mask)
     img = Image.alpha_composite(img, body)
 
+    # Crisp Volt Lime accent pill on left & right inner edge
+    acc = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    ad = ImageDraw.Draw(acc)
+    ad.rounded_rectangle([pad + 10 * S, pad + 18 * S, pad + 16 * S, H - pad - 18 * S], radius=3 * S, fill=(182, 255, 26, 235))
+    ad.rounded_rectangle([W - pad - 16 * S, pad + 18 * S, W - pad - 10 * S, H - pad - 18 * S], radius=3 * S, fill=(182, 255, 26, 235))
+    img = Image.alpha_composite(img, acc)
+
     bdr = Image.new("RGBA", (W, H), (0, 0, 0, 0))
-    ImageDraw.Draw(bdr).rounded_rectangle([pad, pad, W - pad, H - pad], radius=r, outline=(56, 235, 200, 235), width=2 * S)
+    ImageDraw.Draw(bdr).rounded_rectangle([pad, pad, W - pad, H - pad], radius=r, outline=(46, 66, 56, 230), width=2 * S)
     img = Image.alpha_composite(img, bdr)
+
     img.resize((w, h), Image.Resampling.LANCZOS).save(os.path.join(OUT_DIR, filename))
     print(f"Generated {filename} ({w}x{h})")
 
 
 def make_progress_sprites():
-    # Track
     w, h = 128, 32
     S = 2
     W, H = w * S, h * S
@@ -360,142 +281,218 @@ def make_progress_sprites():
     img = Image.new("RGBA", (W, H), (0, 0, 0, 0))
     mask = Image.new("L", (W, H), 0)
     ImageDraw.Draw(mask).rounded_rectangle([2, 2, W - 2, H - 2], radius=r, fill=255)
-    body = draw_vertical_grad_masked(W, H, (5, 9, 18, 245), (14, 22, 38, 245), mask)
+    body = draw_vertical_grad_masked(W, H, (10, 15, 13, 248), (16, 24, 20, 248), mask)
     img = Image.alpha_composite(img, body)
     bdr = Image.new("RGBA", (W, H), (0, 0, 0, 0))
-    ImageDraw.Draw(bdr).rounded_rectangle([2, 2, W - 2, H - 2], radius=r, outline=(36, 54, 86, 180), width=2)
+    ImageDraw.Draw(bdr).rounded_rectangle([2, 2, W - 2, H - 2], radius=r, outline=(36, 52, 44, 190), width=2)
     img = Image.alpha_composite(img, bdr)
     img.resize((w, h), Image.Resampling.LANCZOS).save(os.path.join(OUT_DIR, "game_progress_track.png"))
 
-    # Glossy white tintable energy fill
     img2 = Image.new("RGBA", (W, H), (0, 0, 0, 0))
-    body2 = draw_vertical_grad_masked(W, H, (255, 255, 255, 255), (188, 204, 220, 255), mask)
+    body2 = draw_vertical_grad_masked(W, H, (255, 255, 255, 255), (218, 228, 222, 255), mask)
     img2 = Image.alpha_composite(img2, body2)
-    sh = Image.new("RGBA", (W, H), (0, 0, 0, 0))
-    ImageDraw.Draw(sh).rectangle([0, 2, W, H // 2], fill=(255, 255, 255, 85))
-    sc = Image.new("RGBA", (W, H), (0, 0, 0, 0))
-    sc.paste(sh, (0, 0), mask)
-    img2 = Image.alpha_composite(img2, sc)
     img2.resize((w, h), Image.Resampling.LANCZOS).save(os.path.join(OUT_DIR, "game_progress_fill.png"))
 
-    # Tintable glowing rarity bar
     rb = Image.new("RGBA", (256, 24), (0, 0, 0, 0))
-    ImageDraw.Draw(rb).rounded_rectangle([2, 4, 254, 20], radius=8, fill=(255, 255, 255, 245))
+    ImageDraw.Draw(rb).rounded_rectangle([2, 6, 254, 18], radius=6, fill=(255, 255, 255, 230))
     rb.save(os.path.join(OUT_DIR, "game_rarity_bar.png"))
     print("Generated progress & rarity sprites")
 
 
-def make_ribbon_banner(filename, w=512, h=88):
+def make_minimal_tactical_pitch(filename="pitch_board_vertical.png", w=512, h=680):
+    """Signature #3 + #5 Minimalist Matte Dark Tactical Pitch with subtle mowed stripes & thin crisp lines."""
     S = 2
     W, H = w * S, h * S
+    r = 26 * S
+    pad = 8 * S
     img = Image.new("RGBA", (W, H), (0, 0, 0, 0))
-    ch = 18 * S
-    pad = 6 * S
+
     mask = Image.new("L", (W, H), 0)
-    poly = chamfer_poly(pad, pad, W - pad, H - pad, ch)
-    ImageDraw.Draw(mask).polygon(poly, fill=255)
-    body = draw_vertical_grad_masked(W, H, (24, 39, 68, 248), (11, 18, 34, 252), mask)
+    ImageDraw.Draw(mask).rounded_rectangle([pad, pad, W - pad, H - pad], radius=r, fill=255)
+
+    # Deep stadium forest-charcoal base with subtle horizontal pitch stripes (#5 + #3 fusion!)
+    pitch = Image.new("RGBA", (W, H), (14, 24, 19, 255))
+    pd = ImageDraw.Draw(pitch)
+    stripes = 10
+    sh = (H - pad * 2) / stripes
+    for i in range(stripes):
+        col = (16, 28, 22, 255) if i % 2 == 0 else (12, 21, 17, 255)
+        y0 = int(pad + i * sh)
+        y1 = int(pad + (i + 1) * sh) + 1
+        pd.rectangle([pad, y0, W - pad, y1], fill=col)
+
+    clipped = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    clipped.paste(pitch, (0, 0), mask)
+    img = Image.alpha_composite(img, clipped)
+
+    # Crisp thin tactical markings (like Reference #3 Explore TACTICS!)
+    lines = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    ld = ImageDraw.Draw(lines)
+    lcol = (54, 82, 67, 190)
+    lw = 2 * S
+    mx, my = 28 * S, 28 * S
+    px0, py0, px1, py1 = mx, my, W - mx, H - my
+    pw, ph = px1 - px0, py1 - py0
+    cx, cy = (px0 + px1) // 2, (py0 + py1) // 2
+
+    # Outer touchline
+    ld.rounded_rectangle([px0, py0, px1, py1], radius=10 * S, outline=lcol, width=lw)
+    # Halfway line + center circle + center spot
+    ld.line([(px0, cy), (px1, cy)], fill=lcol, width=lw)
+    cr = int(pw * 0.17)
+    ld.ellipse([cx - cr, cy - cr, cx + cr, cy + cr], outline=lcol, width=lw)
+    ld.ellipse([cx - 5 * S, cy - 5 * S, cx + 5 * S, cy + 5 * S], fill=(182, 255, 26, 175))
+
+    # Top penalty box & 6-yard box
+    box_w = int(pw * 0.56)
+    box_h = int(ph * 0.14)
+    six_w = int(pw * 0.28)
+    six_h = int(ph * 0.055)
+    ld.rectangle([cx - box_w // 2, py0, cx + box_w // 2, py0 + box_h], outline=lcol, width=lw)
+    ld.rectangle([cx - six_w // 2, py0, cx + six_w // 2, py0 + six_h], outline=lcol, width=lw)
+
+    # Bottom penalty box & 6-yard box
+    ld.rectangle([cx - box_w // 2, py1 - box_h, cx + box_w // 2, py1], outline=lcol, width=lw)
+    ld.rectangle([cx - six_w // 2, py1 - six_h, cx + six_w // 2, py1], outline=lcol, width=lw)
+
+    # Outer rounded frame border
+    ld.rounded_rectangle([pad, pad, W - pad, H - pad], radius=r, outline=(46, 68, 56, 225), width=2 * S)
+    img = Image.alpha_composite(img, lines)
+
+    img.resize((w, h), Image.Resampling.LANCZOS).save(os.path.join(OUT_DIR, filename))
+    print(f"Generated {filename} ({w}x{h})")
+
+
+def make_pitch_token_card(filename, is_user=False, w=160, h=192):
+    """Clean Matte Rounded Player Token for 4-3-3 Tactics Board (User token has Volt Lime Halo!)."""
+    S = 2
+    W, H = w * S, h * S
+    pad = 8 * S
+    r = 22 * S
+    img = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+
+    sh = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    ImageDraw.Draw(sh).rounded_rectangle([pad, pad + 4 * S, W - pad, H - pad + 4 * S], radius=r, fill=(0, 0, 0, 145))
+    sh = sh.filter(ImageFilter.GaussianBlur(radius=4 * S))
+    img = Image.alpha_composite(img, sh)
+
+    mask = Image.new("L", (W, H), 0)
+    ImageDraw.Draw(mask).rounded_rectangle([pad, pad, W - pad, H - pad], radius=r, fill=255)
+    if is_user:
+        body = draw_vertical_grad_masked(W, H, (30, 42, 24, 248), (15, 22, 14, 252), mask)
+        bdr_col = (182, 255, 26, 255)
+        bw = 3 * S
+    else:
+        body = draw_vertical_grad_masked(W, H, (24, 34, 29, 242), (14, 20, 17, 248), mask)
+        bdr_col = (54, 74, 64, 225)
+        bw = 2 * S
     img = Image.alpha_composite(img, body)
 
-    # Gold left/right chevron accents
-    acc = Image.new("RGBA", (W, H), (0, 0, 0, 0))
-    ad = ImageDraw.Draw(acc)
-    ad.line([(pad + ch, pad + 2 * S), (W - pad - ch, pad + 2 * S)], fill=(251, 191, 36, 220), width=3 * S)
-    ad.line([(pad + ch, H - pad - 2 * S), (W - pad - ch, H - pad - 2 * S)], fill=(56, 217, 217, 170), width=2 * S)
-    ac = Image.new("RGBA", (W, H), (0, 0, 0, 0))
-    ac.paste(acc, (0, 0), mask)
-    img = Image.alpha_composite(img, ac)
-
     bdr = Image.new("RGBA", (W, H), (0, 0, 0, 0))
-    ImageDraw.Draw(bdr).line(poly + [poly[0]], fill=(245, 185, 38, 225), width=2 * S)
+    ImageDraw.Draw(bdr).rounded_rectangle([pad, pad, W - pad, H - pad], radius=r, outline=bdr_col, width=bw)
     img = Image.alpha_composite(img, bdr)
+
     img.resize((w, h), Image.Resampling.LANCZOS).save(os.path.join(OUT_DIR, filename))
     print(f"Generated {filename} ({w}x{h})")
 
 
 def main():
-    # 1. Chamfered Game UI Armor Panels (9-slice border: 36,36,36,36)
-    make_chamfer_panel(
-        "game_panel_obsidian.png", 256, 256, 16,
-        top_col=(20, 31, 52, 236), bot_col=(10, 16, 30, 246),
-        border_col=(52, 78, 120, 215), rim_glow_col=(160, 215, 255),
-        corner_col=(56, 217, 217, 220), lip_col=(4, 7, 14, 210)
+    # 1. Opsi A Matte Rounded Panels (9-slice border: 38,38,38,38)
+    make_matte_panel(
+        "game_panel_obsidian.png", 256, 256, 22,
+        top_col=(20, 28, 24, 244), bot_col=(15, 21, 18, 248),
+        border_col=(40, 56, 48, 225), top_edge_col=(255, 255, 255, 22), shadow_alpha=85
     )
-    make_chamfer_panel(
-        "game_panel_elevated.png", 256, 256, 18,
-        top_col=(28, 44, 74, 242), bot_col=(13, 21, 39, 250),
-        border_col=(82, 124, 182, 230), rim_glow_col=(180, 245, 255),
-        corner_col=(16, 224, 152, 235), lip_col=(5, 9, 18, 225),
-        outer_glow=(16, 185, 129, 36)
+    make_matte_panel(
+        "game_panel_elevated.png", 256, 256, 24,
+        top_col=(26, 37, 32, 248), bot_col=(18, 26, 22, 252),
+        border_col=(54, 74, 64, 235), top_edge_col=(255, 255, 255, 34), shadow_alpha=110
     )
-    make_chamfer_panel(
-        "game_panel_gold.png", 256, 256, 18,
-        top_col=(56, 42, 18, 244), bot_col=(24, 17, 8, 252),
-        border_col=(245, 185, 38, 240), rim_glow_col=(254, 240, 138),
-        corner_col=(254, 226, 100, 255), lip_col=(14, 9, 3, 235),
-        outer_glow=(245, 158, 11, 68)
+    make_matte_panel(
+        "game_panel_gold.png", 256, 256, 24,
+        top_col=(36, 30, 18, 248), bot_col=(22, 18, 11, 252),
+        border_col=(236, 182, 46, 235), top_edge_col=(255, 236, 160, 48), shadow_alpha=110, border_w=1.8
     )
-    make_chamfer_panel(
-        "game_panel_cyan_focus.png", 256, 256, 16,
-        top_col=(14, 48, 64, 240), bot_col=(8, 24, 38, 248),
-        border_col=(56, 228, 235, 245), rim_glow_col=(180, 255, 255),
-        corner_col=(120, 255, 245, 255), lip_col=(4, 14, 22, 230),
-        outer_glow=(56, 217, 217, 86)
+    make_matte_panel(
+        "game_panel_cyan_focus.png", 256, 256, 22,
+        top_col=(24, 38, 22, 248), bot_col=(15, 24, 15, 252),
+        border_col=(182, 255, 26, 245), top_edge_col=(218, 255, 130, 56), shadow_alpha=100, border_w=1.8
     )
-    make_chamfer_panel(
-        "game_panel_danger.png", 256, 256, 16,
-        top_col=(62, 20, 28, 242), bot_col=(30, 10, 16, 250),
-        border_col=(239, 68, 68, 235), rim_glow_col=(254, 202, 202),
-        corner_col=(252, 120, 120, 255), lip_col=(16, 4, 7, 230),
-        outer_glow=(239, 68, 68, 60)
+    make_matte_panel(
+        "game_panel_danger.png", 256, 256, 22,
+        top_col=(42, 19, 22, 246), bot_col=(26, 12, 14, 252),
+        border_col=(232, 74, 82, 235), top_edge_col=(255, 180, 185, 34), shadow_alpha=95, border_w=1.6
     )
 
-    # 2. Tactile 3D Game CTA Buttons (9-slice border: 36,32,36,32)
-    make_tactile_button(
-        "game_btn_volt.png", 256, 128, 16,
-        top_col=(42, 245, 152, 255), mid_col=(16, 198, 128, 255), bot_col=(5, 142, 94, 255),
-        lip_col=(3, 88, 58, 255), rim_col=(167, 255, 220, 245), gloss_alpha=68,
-        outer_glow=(16, 225, 140, 82)
+    # Also unify legacy card_* & pill_hairline sprites to match Opsi A!
+    make_matte_panel(
+        "card_hairline.png", 128, 128, 16,
+        top_col=(20, 28, 24, 242), bot_col=(15, 21, 18, 248),
+        border_col=(42, 58, 50, 220), top_edge_col=(255, 255, 255, 20), shadow_alpha=45
     )
-    make_tactile_button(
-        "game_btn_gold.png", 256, 128, 16,
-        top_col=(254, 228, 92, 255), mid_col=(245, 174, 24, 255), bot_col=(196, 114, 8, 255),
-        lip_col=(122, 68, 4, 255), rim_col=(255, 248, 196, 250), gloss_alpha=76,
-        outer_glow=(245, 178, 24, 76)
+    make_matte_panel(
+        "card_elevated.png", 128, 128, 18,
+        top_col=(27, 38, 33, 248), bot_col=(19, 27, 23, 252),
+        border_col=(56, 78, 67, 235), top_edge_col=(255, 255, 255, 30), shadow_alpha=65
     )
-    make_tactile_button(
-        "game_btn_steel.png", 256, 128, 14,
-        top_col=(46, 66, 98, 248), mid_col=(28, 42, 68, 250), bot_col=(18, 28, 46, 252),
-        lip_col=(7, 12, 22, 255), rim_col=(104, 142, 196, 215), gloss_alpha=36
+    make_matte_panel(
+        "card_focus_cyan.png", 128, 128, 16,
+        top_col=(24, 38, 22, 248), bot_col=(15, 24, 15, 252),
+        border_col=(182, 255, 26, 245), top_edge_col=(218, 255, 130, 48), shadow_alpha=55, border_w=1.8
     )
-    make_tactile_button(
-        "game_btn_danger.png", 256, 128, 14,
-        top_col=(244, 78, 86, 255), mid_col=(204, 38, 48, 255), bot_col=(148, 20, 30, 255),
-        lip_col=(88, 10, 16, 255), rim_col=(254, 180, 184, 235), gloss_alpha=54,
-        outer_glow=(239, 68, 68, 58)
+    make_matte_panel(
+        "pill_hairline.png", 128, 128, 18,
+        top_col=(18, 26, 22, 246), bot_col=(13, 19, 16, 250),
+        border_col=(52, 72, 62, 235), top_edge_col=(255, 255, 255, 22), shadow_alpha=24
     )
 
-    # 3. HUD Chrome, Floating Dock, Pills, Scorebug, VS Emblem, OVR Shield, Progress & Ribbon
-    make_pill("game_pill_glass.png", 192, 64, (22, 35, 58, 238), (10, 17, 32, 248), (74, 118, 168, 220))
-    make_dock_bar("game_dock_bar.png", 512, 128)
+    # 2. Opsi A Tactile Rounded CTA Buttons (9-slice border: 36,32,36,32)
+    # SIGNATURE #3 / #5 SOLID VOLT LIME PRIMARY BUTTON!
+    make_tactile_matte_button(
+        "game_btn_volt.png", 256, 128, 24,
+        top_col=(196, 255, 42, 255), bot_col=(166, 238, 14, 255),
+        lip_col=(112, 168, 6, 255), rim_col=(224, 255, 136, 225), top_hl_alpha=72
+    )
+    # Brushed Champagne Gold Prestige Button
+    make_tactile_matte_button(
+        "game_btn_gold.png", 256, 128, 24,
+        top_col=(250, 212, 82, 255), bot_col=(226, 166, 24, 255),
+        lip_col=(156, 104, 8, 255), rim_col=(255, 236, 168, 220), top_hl_alpha=64
+    )
+    # Sleek Matte Charcoal Secondary Button
+    make_tactile_matte_button(
+        "game_btn_steel.png", 256, 128, 22,
+        top_col=(34, 46, 40, 250), bot_col=(24, 33, 29, 252),
+        lip_col=(12, 17, 15, 255), rim_col=(62, 82, 72, 225), top_hl_alpha=24
+    )
+    # Clean Matte Crimson Danger Button
+    make_tactile_matte_button(
+        "game_btn_danger.png", 256, 128, 22,
+        top_col=(236, 74, 82, 255), bot_col=(196, 40, 50, 255),
+        lip_col=(124, 20, 28, 255), rim_col=(252, 144, 150, 210), top_hl_alpha=42
+    )
+
+    # 3. HUD Bar, Floating Pill Dock, Active Volt Capsule, Scorebug, VS Medallion, OVR Shield, Tactical Pitch
+    make_pill("game_pill_glass.png", 192, 64, (22, 31, 27, 244), (15, 22, 19, 250), (50, 68, 59, 230))
+    make_floating_pill_dock("game_dock_bar.png", 512, 128)
     make_dock_active_pill("game_dock_active_pill.png", 160, 112)
-    make_chamfer_panel(
-        "game_hud_bar.png", 512, 148, 14,
-        top_col=(18, 28, 48, 244), bot_col=(8, 13, 25, 252),
-        border_col=(62, 98, 148, 225), rim_glow_col=(120, 235, 245),
-        corner_col=(56, 217, 217, 235), lip_col=(3, 5, 11, 220)
+    make_matte_panel(
+        "game_hud_bar.png", 512, 148, 26,
+        top_col=(21, 30, 26, 248), bot_col=(14, 20, 17, 252),
+        border_col=(46, 64, 55, 235), top_edge_col=(255, 255, 255, 28), shadow_alpha=115
     )
-    make_chamfer_panel(
-        "game_scorebug_plate.png", 512, 128, 16,
-        top_col=(22, 36, 62, 248), bot_col=(9, 15, 29, 254),
-        border_col=(88, 142, 204, 235), rim_glow_col=(255, 255, 255),
-        corner_col=(245, 195, 45, 245), lip_col=(4, 7, 14, 235),
-        outer_glow=(56, 189, 248, 52)
+    make_matte_panel(
+        "game_scorebug_plate.png", 512, 128, 24,
+        top_col=(22, 32, 27, 250), bot_col=(13, 19, 16, 254),
+        border_col=(58, 80, 69, 235), top_edge_col=(182, 255, 26, 85), shadow_alpha=120
     )
     make_vs_badge("game_vs_badge.png", 160)
     make_ovr_shield("game_ovr_shield.png", 128, 148)
     make_progress_sprites()
     make_ribbon_banner("game_ribbon_banner.png", 512, 88)
+    make_minimal_tactical_pitch("pitch_board_vertical.png", 512, 680)
+    make_pitch_token_card("pitch_shield_token.png", is_user=False)
+    make_pitch_token_card("pitch_shield_gold.png", is_user=True)
 
 
 if __name__ == "__main__":
